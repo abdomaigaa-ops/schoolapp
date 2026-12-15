@@ -250,9 +250,13 @@ Ces fonctions appartiennent à la plateforme centrale et à ses acteurs habilit�
 - Présentation de la mise en place du LMD à l'UAM, exemple de maquette faisant apparaître CM, TD, TP, TPE et CCT : https://haqaa3.obreal.org/wp-content/uploads/2025/06/Mise-en-place-LMD-a-UAM-Pr-Bisso1.pdf
 - Arrêté nigérien modificatif relatif au cycle Licence (extrait indexé dans la stratégie régionale EMIG) : https://www.cea-emig.ne/wp-content/uploads/2023/12/Strategie_Regionale_EMIG_06_12_2023.pdf
 
-### Réserve réglementaire
+### Réserve réglementaire et divergence à résoudre
 
-Les pages publiques UAM donnent des principes utiles, mais elles ne remplacent pas les textes réglementaires consolidés, les décisions de faculté, les maquettes pédagogiques approuvées ni les règles de chaque année académique. Les valeurs précises (pondérations, seuils, délais, conséquences d'absence, report en session 2, compensation et circuit de validation) doivent être confirmées par les responsables UAM et par les contrats de la plateforme centrale avant activation en production.
+Les sources publiques UAM et les textes nationaux consultés donnent des principes utiles, mais ne remplacent pas les textes consolidés, décisions de faculté, maquettes pédagogiques approuvées ni règles de l'année académique concernée.
+
+Une divergence doit être explicitement résolue avant de paramétrer les crédits : la page publique UAM indique 25 heures par crédit (norme REESAO), tandis que l'extrait de l'arrêté nigérien modificatif de 2019, reproduit dans la stratégie régionale EMIG, indique 20 heures par crédit. **Aucune valeur ne doit être codée en dur sur la base de cette seule lecture.** La plateforme centrale et les autorités pédagogiques doivent confirmer la règle applicable par cycle, diplôme et texte en vigueur.
+
+Les valeurs précises (pondérations, seuils, délais, conséquences d'absence, report en session 2, compensation et circuit de validation) doivent être confirmées par les responsables UAM et par les contrats de la plateforme centrale avant activation en production.
 
 ## 9. Dépendances à fournir par l'équipe plateforme centrale
 
