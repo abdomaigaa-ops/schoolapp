@@ -1,6 +1,6 @@
 import { requireStudent } from "@/lib/session";
 import { etudiantCourant } from "@/features/choix-filiere/server/session";
-import { campagneActive, dernierClassement } from "@/features/choix-filiere/server/repository";
+import { campagnePourEtudiant, dernierClassement } from "@/features/choix-filiere/server/repository";
 import { construireEtat, estConcerne } from "@/features/choix-filiere/domain/rules";
 import { EnTete } from "@/features/choix-filiere/components/EnTete";
 import { FormulaireClassement } from "@/features/choix-filiere/components/FormulaireClassement";
@@ -15,7 +15,7 @@ export default async function PageChoixFiliere() {
   await requireStudent();
   const brand = await getBrand();
   const etudiant = await etudiantCourant();
-  const campagne = await campagneActive();
+  const campagne = await campagnePourEtudiant(etudiant);
   const classement =
     etudiant && campagne && estConcerne(etudiant, campagne)
       ? await dernierClassement(campagne.id, etudiant.id)

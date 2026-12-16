@@ -8,7 +8,7 @@ import {
   estOuverte,
   estPermutationValide,
 } from "../domain/rules";
-import { campagneActive, dernierClassement, enregistrer } from "./repository";
+import { campagnePourEtudiant, dernierClassement, enregistrer } from "./repository";
 import { etudiantCourant } from "./session";
 
 export type ResultatValidation = { ok: true } | { ok: false; message: string };
@@ -29,7 +29,7 @@ export async function validerClassement(
   }
   const etudiant = await etudiantCourant();
   if (!etudiant) return echec("Session expirée. Reconnectez-vous.");
-  const campagne = await campagneActive();
+  const campagne = await campagnePourEtudiant(etudiant);
   // 403 : étudiant non concerné.
   if (!estConcerne(etudiant, campagne)) return echec("Vous n'êtes pas concerné(e).");
   // 403 : hors fenêtre, heure du serveur.

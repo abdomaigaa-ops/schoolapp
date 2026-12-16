@@ -433,7 +433,7 @@ export async function seedUAM(db) {
     include: { filieres: { orderBy: { position: "asc" } } },
   });
   const campagneClose = await db.campagne.create({
-    data: { ouvertureLe: datePasse(38, 8), clotureLe: datePasse(5, 23, 59), niveauxConcernes: "Licence 2",
+    data: { ouvertureLe: datePasse(40, 8), clotureLe: datePasse(10, 23, 59), niveauxConcernes: "Licence 2",
       filieres: { create: nomsFilieres.map((nom, i) => ({ nom, position: i + 1 })) } },
     include: { filieres: { orderBy: { position: "asc" } } },
   });

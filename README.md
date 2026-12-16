@@ -107,3 +107,64 @@ PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed
   `PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed`
   Fichier : `prisma/seed-uam.mjs`. Ne jamais insérer ce jeu dans la base école.
 - Mots de passe de démonstration : `SchoolApp2026` (les deux jeux).
+
+## Jeu de démonstration LMD (UAM) — détails
+
+### Procédure de seed
+
+Base SQLite dédiée : `prisma/prisma/dev-lmd.db` (ne jamais la partager avec la
+base école).
+
+```
+# 1. Créer le schéma (une fois)
+PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:push
+
+# 2. Peupler la base LMD
+PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed
+```
+
+`prisma/seed.mjs` lance alors `prisma/seed-uam.mjs` (clé
+`profilDonnees=UNIVERSITE_LMD`). Ne jamais lancer ce seed sur la base école.
+
+### Remise à zéro (reset)
+
+Le seed est idempotent : il purge ses propres lignes puis recrée tout le jeu.
+Pour repartir de zéro :
+
+```
+PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed
+```
+
+Pour une remise à zéro complète (schéma + données), supprimer le fichier
+`prisma/prisma/dev-lmd.db` puis relancer les deux commandes ci-dessus.
+
+### Comptes de démonstration
+
+Mot de passe commun : `SchoolApp2026`.
+
+| Numéro | Nom | Niveau | Scénario |
+|---|---|---|---|
+| 2403101 | Aminata Diop | L2 MPI | Scénario principal, choix de filière OUVERT |
+| 2403102 | Oumarou Seyni | L2 MPI | Classement VALIDÉ |
+| 2403103 | Mariama Boubacar | L2 MPI | Campagne CLÔTURÉE (écran « Période d'orientation fermée », menu « Inactif », refus en écriture) |
+| 2403104 | Salamatou Idrissa | L1 MPI | NON CONCERNÉE (pas d'historique) |
+
+### Sécurité
+
+- Jeu de démonstration uniquement. **Jamais en production.**
+- Les comptes et le mot de passe `SchoolApp2026` ne doivent pas être déployés
+  sur un environnement de production.
+
+### Dates relatives
+
+Toutes les dates du jeu sont calculées relativement à la date du jour
+(aujourd'hui = J). Seul l'ancrage du semestre est fixe (semestre 1 =
+lundi 28/09/2026 ; semestre 12 = 14–19/12/2026 ; semestre 17 = vacances).
+La campagne clôturée utilise la fenêtre J-40 à J-10.
+
+### Changement de compte
+
+Pour passer d'un compte à l'autre : se déconnecter (bouton dans le menu),
+puis se reconnecter avec le numéro de compte et le mot de passe
+`SchoolApp2026`. En développement, le cookie `schoolapp_student` peut aussi
+être positionné manuellement à l'identifiant de l'étudiant.

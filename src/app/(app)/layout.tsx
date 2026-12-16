@@ -12,7 +12,7 @@ import { Avatar } from "@/components/avatar";
 import { NotificationBadge } from "@/components/notification-badge";
 import { ShellScrollGuard } from "@/components/shell-scroll-guard";
 import { etudiantCourant } from "@/features/choix-filiere/server/session";
-import { campagneActive } from "@/features/choix-filiere/server/repository";
+import { campagnePourEtudiant } from "@/features/choix-filiere/server/repository";
 import { estConcerne, estOuverte } from "@/features/choix-filiere/domain/rules";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // État de l'entrée « Choix de filière » : étudiant concerné et campagne ouverte.
   const etudiant = await etudiantCourant();
-  const campagne = await campagneActive();
+  const campagne = await campagnePourEtudiant(etudiant);
   const choixFiliereActif =
     etudiant !== null &&
     campagne !== null &&
