@@ -22,12 +22,16 @@ const FILTERS: { id: Filter; label: string }[] = [
 const CATEGORY_LABEL: Record<AnnouncementCategory, string> = {
   URGENT: "Urgent",
   EXAMENS: "Examens",
+  INSCRIPTIONS: "Inscriptions",
+  BOURSES: "Bourses",
   INFORMATION: "Information",
 };
 
 const CATEGORY_COLOR: Record<AnnouncementCategory, string> = {
   URGENT: "#B91C1C",
   EXAMENS: "#92400E",
+  INSCRIPTIONS: "#1B4F8F",
+  BOURSES: "#166534",
   INFORMATION: "#4B5563",
 };
 

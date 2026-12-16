@@ -23,7 +23,7 @@ function formatHours(mins: number): string {
 
 // Semestre ancré pour que la semaine 12 = 14–19 déc. 2026.
 const SEMESTER_START = new Date("2026-09-28T00:00:00");
-const WEEKS_COUNT = 14;
+const WEEKS_COUNT = 17;
 const CURRENT_WEEK = 12;
 
 function weekRange(week: number): string {
@@ -360,7 +360,13 @@ export function EmploiDuTempsView({
       </div>
 
       {/* Tableau */}
-      {weekSlots.length === 0 ? (
+      {selectedWeek === 17 ? (
+        <div className="flex-1 bg-white">
+          <p className="py-10 text-center text-[14px] text-[#4B5563]">
+            Semaine de vacances — aucune séance prévue.
+          </p>
+        </div>
+      ) : weekSlots.length === 0 ? (
         <div className="flex-1 bg-white">
           <p className="py-10 text-center text-[14px] text-[#4B5563]">
             Aucune séance cette semaine.

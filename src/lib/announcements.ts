@@ -3,7 +3,7 @@ import { cached } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
 
 /** Catégories d'annonces (affichage : Urgent · Examens · Information). */
-export type AnnouncementCategory = "URGENT" | "EXAMENS" | "INFORMATION";
+export type AnnouncementCategory = "URGENT" | "EXAMENS" | "INSCRIPTIONS" | "BOURSES" | "INFORMATION";
 
 export type AnnouncementView = {
   id: string;
@@ -64,7 +64,7 @@ export async function getStudentAnnouncements(student: {
       title: r.title,
       body: r.body,
       publishedAt: r.publishedAt.toISOString(),
-      category: (["URGENT", "EXAMENS", "INFORMATION"].includes(r.category)
+      category: (["URGENT", "EXAMENS", "INSCRIPTIONS", "BOURSES", "INFORMATION"].includes(r.category)
         ? r.category
         : "INFORMATION") as AnnouncementCategory,
       attachment: r.attachmentName

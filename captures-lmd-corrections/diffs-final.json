@@ -1,0 +1,114 @@
+[
+  {
+    "w": 320,
+    "ancienVsNouveau": {
+      "diff": 0,
+      "total": 256000,
+      "pct": "0.000000"
+    },
+    "ancienBis": {
+      "diff": 0,
+      "total": 256000,
+      "pct": "0.000000"
+    },
+    "nouveauBis": {
+      "diff": 13,
+      "total": 256000,
+      "pct": "0.005078"
+    },
+    "archiveVsAncien": {
+      "diff": 13,
+      "total": 256000,
+      "pct": "0.005078"
+    },
+    "archiveVsNouveau": {
+      "diff": 13,
+      "total": 256000,
+      "pct": "0.005078"
+    }
+  },
+  {
+    "w": 375,
+    "ancienVsNouveau": {
+      "diff": 0,
+      "total": 300000,
+      "pct": "0.000000"
+    },
+    "ancienBis": {
+      "diff": 0,
+      "total": 300000,
+      "pct": "0.000000"
+    },
+    "nouveauBis": {
+      "diff": 0,
+      "total": 300000,
+      "pct": "0.000000"
+    },
+    "archiveVsAncien": {
+      "diff": 0,
+      "total": 300000,
+      "pct": "0.000000"
+    },
+    "archiveVsNouveau": {
+      "diff": 0,
+      "total": 300000,
+      "pct": "0.000000"
+    }
+  },
+  {
+    "w": 430,
+    "ancienVsNouveau": {
+      "diff": 0,
+      "total": 344000,
+      "pct": "0.000000"
+    },
+    "ancienBis": {
+      "diff": 0,
+      "total": 344000,
+      "pct": "0.000000"
+    },
+    "nouveauBis": {
+      "diff": 0,
+      "total": 344000,
+      "pct": "0.000000"
+    },
+    "archiveVsAncien": {
+      "diff": 435,
+      "total": 344000,
+      "pct": "0.126453"
+    },
+    "archiveVsNouveau": {
+      "diff": 435,
+      "total": 344000,
+      "pct": "0.126453"
+    }
+  },
+  {
+    "w": 1440,
+    "ancienVsNouveau": {
+      "diff": 0,
+      "total": 1296000,
+      "pct": "0.000000"
+    },
+    "ancienBis": {
+      "diff": 0,
+      "total": 1296000,
+      "pct": "0.000000"
+    },
+    "nouveauBis": {
+      "diff": 0,
+      "total": 1296000,
+      "pct": "0.000000"
+    },
+    "archiveVsAncien": {
+      "diff": 20,
+      "total": 1296000,
+      "pct": "0.001543"
+    },
+    "archiveVsNouveau": {
+      "diff": 20,
+      "total": 1296000,
+      "pct": "0.001543"
+    }
+  }
+]
