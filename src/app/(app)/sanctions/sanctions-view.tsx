@@ -47,6 +47,47 @@ function dateStr(iso: string): string {
 
 type Toast = { message: string; id: number };
 
+/** Libellé court de la colonne Objet : 38 caractères au plus, jamais coupé. */
+function libelleCourt(objet: string): string {
+  const t = objet.trim().replace(/\s+/g, " ");
+  if (/justification/i.test(t)) return "Justification d'absence";
+  const abs = /^absences?\s+non\s+justifi[ée]e?s?\b/i.exec(t);
+  if (abs) {
+    const mod = /[—–-]\s*(TP|TD|CC|CM|Examen)\b/i.exec(t);
+    return mod ? `Absence non justifiée en ${mod[1].toUpperCase()}` : "Absence non justifiée";
+  }
+  if (t.length <= 38) return t;
+  const seg = t.split(/\s+[—–-]\s+/)[0].trim();
+  if (seg.length <= 38) return seg;
+  const coupe = seg.slice(0, 37);
+  const i = coupe.lastIndexOf(" ");
+  return `${i > 12 ? coupe.slice(0, i) : coupe}…`;
+}
+
+/** Détail de l'objet (matière, code, séance, motif) montré dans le panneau déplié. */
+function detailObjet(e: DisciplineEvent): {
+  matiere?: string;
+  code?: string;
+  seance?: string;
+  motif?: string;
+} {
+  const t = e.titre.trim().replace(/\s+/g, " ");
+  const codeM = /\(\s*([A-Z][A-Z0-9]{1,})\s*\)/.exec(t);
+  const seanceM = /[—–-]\s*(TP|TD|CC|CM|Examen)\b/i.exec(t);
+  const seance = seanceM ? seanceM[1].toUpperCase() : undefined;
+  let matiere: string | undefined;
+  if (seanceM) {
+    matiere = t
+      .slice(seanceM.index + seanceM[0].length)
+      .replace(/\(\s*[A-Z][A-Z0-9]*\s*\)/, "")
+      .trim();
+    if (!matiere) matiere = undefined;
+  }
+  const motif =
+    e.kind === "SANCTION" ? t.split(/\s+[—–-]\s+/)[0].trim() : undefined;
+  return { matiere, code: codeM ? codeM[1] : undefined, seance, motif };
+}
+
 export function SanctionsView({
   studentId,
   program,
@@ -367,15 +408,15 @@ export function SanctionsView({
       </div>
 
       {/* Tableau unique */}
-      <section className="san-sec mt-2 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
-        <div className="flex shrink-0 items-center justify-between gap-1 flex-wrap" style={{ marginBottom: 4 }}>
+      <section className="san-sec bleed mt-2 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+        <div className="san-headbar flex shrink-0 items-center justify-between gap-1 flex-wrap" style={{ marginBottom: 4 }}>
           <h2 className="mb-0 text-[1rem] font-semibold text-[#16202b]">
             Convocations &amp; sanctions
           </h2>
           {filterButton}
         </div>
         <TableScroller
-          cols={["14%", "0px", "0px", "24%", "29%", "27%", "6%"]}
+          cols={["16%", "0px", "0px", "32%", "24%", "21%", "7%"]}
           tableClassName="notes-table abs-sched sanctions-table"
           tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
           ariaLabel="Convocations et sanctions"
@@ -410,6 +451,8 @@ export function SanctionsView({
               const open = isOpen(key);
               const color = STATUS_COLOR[e.statut];
               const isConvocation = e.kind === "CONVOCATION";
+              const court = libelleCourt(e.titre);
+              const extrait = detailObjet(e);
               return (
                 <Fragment key={key}>
                   <tr
@@ -445,12 +488,12 @@ export function SanctionsView({
                         {isConvocation ? "Convocation" : "Sanction"}
                       </span>
                     </td>
-                    <td className="col-module" style={{ textAlign: "left", verticalAlign: "middle" }}>
+                    <td className="col-module col-objet" style={{ textAlign: "left", verticalAlign: "middle" }}>
                       <span
                         className="block leading-snug"
                         style={{ fontWeight: 500, fontSize: 13, color: "#26313d" }}
                       >
-                        {e.titre}
+                        {court}
                       </span>
                       <span
                         className="san-type-m block leading-snug"
@@ -463,12 +506,12 @@ export function SanctionsView({
                         {isConvocation ? "Convocation" : "Sanction"}
                       </span>
                     </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
+                    <td className="san-lieu" style={{ textAlign: "center", verticalAlign: "middle" }}>
                       <span className="text-[#26313d] leading-snug">
                         {isConvocation ? e.lieu : e.decision}
                       </span>
                     </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
+                    <td className="san-statut" style={{ textAlign: "center", verticalAlign: "middle" }}>
                       <span
                         className="font-bold"
                         style={{
@@ -506,6 +549,36 @@ export function SanctionsView({
                             <p className="mb-1">
                               <span className="font-semibold">Référence : </span>
                               {e.ref}
+                            </p>
+                          )}
+                          {court !== e.titre && (
+                            <p className="mb-1">
+                              <span className="font-semibold">Objet : </span>
+                              {e.titre}
+                            </p>
+                          )}
+                          {extrait.motif && (
+                            <p className="mb-1">
+                              <span className="font-semibold">Motif : </span>
+                              {extrait.motif}
+                            </p>
+                          )}
+                          {extrait.matiere && (
+                            <p className="mb-1">
+                              <span className="font-semibold">Matière : </span>
+                              {extrait.matiere}
+                            </p>
+                          )}
+                          {extrait.code && (
+                            <p className="mb-1">
+                              <span className="font-semibold">Code : </span>
+                              {extrait.code}
+                            </p>
+                          )}
+                          {extrait.seance && (
+                            <p className="mb-1">
+                              <span className="font-semibold">Séance : </span>
+                              {extrait.seance}
                             </p>
                           )}
                           {isConvocation ? (

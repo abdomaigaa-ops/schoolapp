@@ -2923,3 +2923,190 @@ th.entete-v {
     transition: none;
   }
 }
+
+
+/* =====================================================================
+   PROMPT 1/4 — CORRECTIONS VISUELLES DE L'ESPACE ÉTUDIANT
+   A. Tableaux pleine largeur « bleed » : le conteneur du tableau, la barre
+      de résumé et la bande d'alerte vont d'un bord à l'autre (mobile :
+      bords de l'écran ; ordinateur : pleine largeur du conteneur .page).
+      Aucun contour latéral, aucun arrondi : seulement le trait
+      horizontal en haut et en bas du tableau.
+   ===================================================================== */
+.bleed {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+@media (min-width: 768px) {
+  .page .docs-sec.bleed,
+  .page .san-sec.bleed,
+  .page .hist-sec.bleed {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
+.san-headbar {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+@media (min-width: 768px) {
+  .san-headbar {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+  }
+}
+
+/* Extrémités gauche/droite : aucun trait vertical sur la première colonne
+   des tableaux Documents, Sanctions & Convocations, Historique. */
+.page .docs-table thead th:first-child,
+.page .docs-table tbody td:first-child,
+.page .sanctions-table thead th:first-child,
+.page .sanctions-table tbody td:first-child,
+.page .hist-cols thead th:first-child,
+.page .hist-cols tbody td:first-child {
+  box-shadow: none !important;
+}
+
+/* ---- B. Documents : cellules lisibles ---- */
+.docs-table th,
+.docs-table td {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+.docs-table td {
+  padding: 7px 8px;
+}
+.docs-table td:first-child {
+  padding-left: 10px;
+  padding-right: 8px;
+  overflow-wrap: normal;
+}
+.docs-table thead th {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.docs-table .doc-status {
+  font-size: 11px;
+}
+.docs-table .doc-ref,
+.docs-table .doc-ref-d {
+  white-space: nowrap;
+}
+.docs-table .doc-legend {
+  white-space: normal;
+}
+@media (min-width: 768px) {
+  .page .docs-table td {
+    padding: 8px 8px;
+  }
+  .page .docs-table td:first-child {
+    padding-left: 12px;
+    padding-right: 8px;
+  }
+  .page .docs-table thead th {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .page .docs-table .doc-status {
+    font-size: 0.8125rem;
+  }
+}
+
+/* ---- C. Sanctions & Convocations : colonnes et textes ---- */
+.sanctions-table th,
+.sanctions-table td {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: manual !important;
+  -webkit-hyphens: manual !important;
+}
+.sanctions-table thead th {
+  white-space: normal;
+}
+.sanctions-table .col-objet {
+  min-width: 96px;
+}
+.sanctions-table td.san-statut {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.sanctions-table td.san-lieu {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+@media (min-width: 768px) {
+  .page .sanctions-table td.san-statut {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .page .sanctions-table td.san-lieu {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* ---- D. Notes : cellule DEF ---- */
+@media (max-width: 767px) {
+  .mod-def-bloc {
+    display: none !important;
+  }
+}
+/* Le motif sous « DEF » (tablette, ordinateur) passe à la ligne au lieu
+   d'être coupé à droite quand la colonne est étroite. */
+.mod-def-bloc {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.mod-def-row td {
+  background-color: #fdf2f2;
+}
+.mod-def-row .mod-def-detail {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  padding: 8px 12px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #26313d;
+}
+.mod-def-detail .mod-def-consigne {
+  margin-top: 2px;
+}
+@media (min-width: 768px) {
+  .mod-def-detail .mod-def-consigne {
+    display: inline;
+    margin-top: 0;
+    margin-left: 8px;
+  }
+}
+
+/* ---- E. Absences LMD : lien « N matières concernées » de la bande ---- */
+.abs-lmd-concernees {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 2px 6px;
+  min-height: 24px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 6px;
+}
+.abs-lmd-concernees:hover {
+  text-decoration-thickness: 2px;
+}
+.abs-lmd-concernees:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

@@ -132,17 +132,22 @@ export function validateBrand(raw: unknown): Brand {
   const cfg = raw as Record<string, unknown>;
   const contact = (cfg.contactScolarite ?? {}) as Record<string, unknown>;
   const email = cleanString(contact.email, 120, DEFAULT_BRAND.contactScolarite.email);
+  const profilEtablissement = parseProfil(
+    cfg.profilEtablissement ?? process.env.PROFIL_ETABLISSEMENT,
+  );
+  // Profil UNIVERSITE_LMD : aucune mention légale par défaut (vide) tant que
+  // le texte nigérien n'est pas fourni dans la configuration de la marque.
+  const legalLineDefaut =
+    profilEtablissement === "UNIVERSITE_LMD" ? "" : DEFAULT_BRAND.legalLine;
 
   return {
-    profilEtablissement: parseProfil(
-      cfg.profilEtablissement ?? process.env.PROFIL_ETABLISSEMENT,
-    ),
+    profilEtablissement,
     appName: cleanString(cfg.appName, MAX_NAME, DEFAULT_BRAND.appName),
     schoolName: cleanString(cfg.schoolName, MAX_NAME, DEFAULT_BRAND.schoolName),
     schoolFullName: cleanString(cfg.schoolFullName, MAX_NAME, DEFAULT_BRAND.schoolFullName),
     tagline: cleanString(cfg.tagline, 160, DEFAULT_BRAND.tagline),
     logo: validateLogo(cfg.logo),
-    legalLine: cleanString(cfg.legalLine, MAX_LEGAL, DEFAULT_BRAND.legalLine),
+    legalLine: cleanString(cfg.legalLine, MAX_LEGAL, legalLineDefaut),
     contactScolarite: {
       email: EMAIL_RE.test(email) ? email : DEFAULT_BRAND.contactScolarite.email,
       phone: cleanString(contact.phone, 40, ""),

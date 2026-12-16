@@ -80,9 +80,10 @@ const cards = [
 
 export default async function DashboardPage() {
   const brand = await getBrand();
-  // Libellé de la carte Annonces : le nom de l'école vient de la marque.
+  // Sous-titre générique de la tuile Annonces : jamais tronqué, jamais
+  // « de Université » (le nom de l'établissement est sur l'écran Annonces).
   const cardsWithBrand = cards.map((card) =>
-    card.href === "/annonces" ? { ...card, subtitle: `Actualités de ${brand.schoolName}` } : card,
+    card.href === "/annonces" ? { ...card, subtitle: "Actualités de l'université" } : card,
   );
   const student = await requireStudent();
   const voc = vocabulaire(brand.profilEtablissement);
@@ -159,7 +160,7 @@ export default async function DashboardPage() {
               <p className="dash-card-title mt-1.5 text-[0.8125rem] font-bold leading-tight text-[#16202b]">
                 {card.title}
               </p>
-              <p className="dash-card-sub mt-0.5 line-clamp-1 text-[0.6875rem] leading-snug text-[#5f7083]">
+              <p className="dash-card-sub mt-0.5 text-[0.6875rem] leading-snug text-[#5f7083]">
                 {card.subtitle}
               </p>
             </Link>

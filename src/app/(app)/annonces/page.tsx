@@ -3,6 +3,7 @@ import { getBrand } from "@/lib/brand";
 import { adapter } from "@/lib/adapter";
 import { getStudentAnnouncements } from "@/lib/announcements";
 import { formatYearLabel } from "@/lib/format";
+import { vocabulaire } from "@/lib/vocabulaire";
 import { AnnoncesView } from "./annonces-view";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,12 @@ export default async function AnnoncesPage() {
   const academicYear = formatYearLabel(years[0] ?? "2026/2027");
   const initial = await getStudentAnnouncements(student);
 
+  const voc = vocabulaire(brand.profilEtablissement);
   return (
-    <AnnoncesView schoolName={brand.schoolName} academicYear={academicYear} initial={initial} />
+    <AnnoncesView
+      ecoleDe={voc.schoolNameDe(brand.schoolName)}
+      academicYear={academicYear}
+      initial={initial}
+    />
   );
 }

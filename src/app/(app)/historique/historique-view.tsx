@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { TableScroller } from "@/components/table-scroller";
+import { formatNombre } from "@/lib/format";
 
 type SemRow = {
   /** « S2 » */
@@ -23,6 +24,7 @@ export function HistoriqueView({
   semesters,
   formationLabel,
   formationValeur,
+  separateurDecimal = ".",
 }: {
   pastYears: string[];
   initialYear: string | null;
@@ -30,6 +32,8 @@ export function HistoriqueView({
   formationLabel?: string;
   formationValeur?: string;
   semesters: SemRow[];
+  /** « , » en LMD, « . » à l'école. */
+  separateurDecimal?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [filter, setFilter] = useState<string>(initialYear ?? "ALL");
@@ -154,7 +158,7 @@ export function HistoriqueView({
       </div>
 
       {/* Un seul tableau des semestres antérieurs : l'intérieur seul défile. */}
-      <section className="hist-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+      <section className="hist-sec bleed mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
         <TableScroller
           cols={["36%", "0px", "20%", "0px", "20%", "24%"]}
           tableClassName="notes-table"
@@ -203,7 +207,7 @@ export function HistoriqueView({
                 >
                   <span className="block">{formationValeur ?? program}</span>
                 </td>
-                <td className="num">{s.average === null ? "—" : s.average.toFixed(2)}</td>
+                <td className="num">{s.average === null ? "—" : formatNombre(s.average, 2, separateurDecimal)}</td>
                 <td className="hist-colcred" style={{ verticalAlign: "middle" }}>
                   <span className="block tabular-nums">
                     {s.creditsTotal > 0 ? `${s.creditsEarned} / ${s.creditsTotal}` : "—"}

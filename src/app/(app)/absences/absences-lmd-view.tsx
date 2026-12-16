@@ -38,6 +38,8 @@ import { JustificatifsField, type Justificatif } from "./justificatifs";
 import { deposerJustificatifLmdAction } from "@/app/actions-lmd";
 
 export type AbsenceLmdView = AbsenceView & {
+  /** Code de l'ECUE (matière LMD) tel qu'enregistré sur l'absence. */
+  ecueCode: string;
   /** Modalité LMD (CM/TD/TP/CC/EXAMEN) ; null si inconnue. */
   modalite: ModaliteAbsence | null;
   /** Statut LMD complet (avec REFUSEE) ; null si inconnu. */
@@ -188,6 +190,9 @@ export function AbsencesLmdView({
   typesSeance?: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<Filter>("ALL");
+  // Lien « N matières concernées » de la bande : filtre les lignes sur les
+  // matières au niveau d'alerte le plus grave.
+  const [filtreMatiere, setFiltreMatiere] = useState(false);
   // Lignes dépliées : clé = id de l'absence. Fermées par défaut.
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const [menuOpen, setMenuOpen] = useState(false);
@@ -336,17 +341,63 @@ export function AbsencesLmdView({
     return m;
   }, [compteurs]);
 
-  const filtered = useMemo(() => {
-    if (filter === "ALL") return absences;
-    return absences.filter((a) => statutDe(a) === filter);
-  }, [absences, filter]);
-
   // Bande d'alerte : niveau le plus grave parmi les compteurs serveur.
   const niveauMax: NiveauAlerte = compteurs.reduce<NiveauAlerte>(
     (acc, c) => (NIVEAU_PRIORITE[c.niveau] > NIVEAU_PRIORITE[acc] ? c.niveau : acc),
     "VERT",
   );
   const alerte = ALERTE[niveauMax];
+
+  // Matières concernées : ECUE distinctes dont un compteur est au niveau
+  // d'alerte le plus grave (remplace l'ancienne jauge « 2 / 1 »).
+  const matieresConcernees = useMemo(() => {
+    if (niveauMax === "VERT") return [] as string[];
+    const set = new Set<string>();
+    for (const c of compteurs) {
+      if (c.niveau === niveauMax) set.add(c.ecueCode);
+    }
+    return [...set];
+  }, [compteurs, niveauMax]);
+
+  const filtered = useMemo(() => {
+    let liste = absences;
+    if (filtreMatiere && matieresConcernees.length > 0) {
+      const set = new Set(matieresConcernees);
+      liste = liste.filter((a) => set.has(a.ecueCode || a.courseCode));
+    }
+    if (filter === "ALL") return liste;
+    return liste.filter((a) => statutDe(a) === filter);
+  }, [absences, filter, filtreMatiere, matieresConcernees]);
+
+  // Cumul / Seuil : compte COURANT par matière ET modalité, dans l'ordre
+  // chronologique. Seules les absences comptées (non justifiée, refusée)
+  // incrémentent le compteur ; une absence en attente affiche le compte
+  // courant à sa date (ex. 0 / 0). Les trois absences d'une même matière
+  // affichent donc 1 / 3, 2 / 3, 3 / 3.
+  const cumulParAbsence = useMemo(() => {
+    const map = new Map<string, number>();
+    const groupes = new Map<string, AbsenceLmdView[]>();
+    for (const a of absences) {
+      const cle = `${a.ecueCode || a.courseCode}|${a.modalite ?? a.kind}`;
+      const arr = groupes.get(cle) ?? [];
+      arr.push(a);
+      groupes.set(cle, arr);
+    }
+    for (const arr of groupes.values()) {
+      const tries = [...arr].sort(
+        (x, y) =>
+          new Date(x.date).getTime() - new Date(y.date).getTime() ||
+          x.id.localeCompare(y.id),
+      );
+      let n = 0;
+      for (const a of tries) {
+        const st = statutDe(a);
+        if (st === "NON_JUSTIFIEE" || st === "REFUSEE") n += 1;
+        map.set(a.id, n);
+      }
+    }
+    return map;
+  }, [absences]);
 
   // Résumé : jamais de total global présenté comme un seuil.
 
@@ -549,9 +600,11 @@ export function AbsencesLmdView({
           ) : (
             filtered.map((a) => {
               const st = statutDe(a);
-              const cle = a.modalite ? `${a.courseCode}|${a.modalite}` : null;
+              const codeEcue = a.ecueCode || a.courseCode;
+              const cle = a.modalite ? `${codeEcue}|${a.modalite}` : null;
               const compteur = cle ? compteurParCle.get(cle) : undefined;
-              const cumul = compteur ? `${compteur.comptees} / ${compteur.tolerance ?? "—"}` : `${a.cumul}`;
+              const rang = cumulParAbsence.get(a.id) ?? a.cumul;
+              const cumul = compteur ? `${rang} / ${compteur.tolerance ?? "—"}` : `${rang}`;
               const consequence =
                 compteur?.consequence && compteur.consequence !== "AUCUNE"
                   ? CONSEQUENCE_LABEL[compteur.consequence] ?? compteur.consequence
@@ -732,10 +785,22 @@ export function AbsencesLmdView({
             <span className="block text-[13px] leading-[18px]">{alerte.detail}</span>
           </span>
         </span>
-        <span className="whitespace-nowrap text-[0.75rem] font-bold tabular-nums">
-          {compteurs.filter((c) => c.niveau === "ROUGE").length} /{" "}
-          {compteurs.filter((c) => c.consequence).length}
-        </span>
+        {matieresConcernees.length > 0 ? (
+          <button
+            type="button"
+            className="abs-lmd-concernees text-[0.75rem] font-bold"
+            aria-pressed={filtreMatiere}
+            title={
+              filtreMatiere
+                ? "Afficher toutes les absences"
+                : "Filtrer les absences sur les matières concernées"
+            }
+            onClick={() => setFiltreMatiere((v) => !v)}
+          >
+            {matieresConcernees.length} matière{matieresConcernees.length > 1 ? "s" : ""} concernée{matieresConcernees.length > 1 ? "s" : ""}
+            {filtreMatiere ? " · afficher toutes" : ""}
+          </button>
+        ) : null}
       </div>
 
             {/* Fenêtre « Justifier » (étape 3) : même patron que l'école — glisse du haut sur mobile, fenêtre centrée sur ordinateur (globals.css), formulaire défilable, bouton fixe en bas. */}

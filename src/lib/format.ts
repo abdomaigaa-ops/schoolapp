@@ -40,5 +40,19 @@ export function formatDateTime(date: Date | string | null): string {
 }
 
 export function noteLabel(value: number | null): string {
-  return value === null ? "Non publiée" : value.toFixed(2).replace(".", ",");
+  return value === null ? "Non publiée" : formatNombre(value, 2, ",");
+}
+
+/**
+ * SEUL formateur de nombres de l'application (notes, moyennes, crédits).
+ * Le séparateur décimal vient du profil : « , » pour l'université (LMD),
+ * « . » pour l'école (rendu actuel inchangé).
+ */
+export function formatNombre(
+  valeur: number,
+  decimales: number,
+  separateurDecimal = ".",
+): string {
+  const texte = valeur.toFixed(decimales);
+  return separateurDecimal === "." ? texte : texte.replace(".", separateurDecimal);
 }

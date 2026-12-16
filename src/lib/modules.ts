@@ -720,6 +720,16 @@ export function modulesAffichage(
   }));
 }
 
+/**
+ * SOURCE UNIQUE du semestre affiché (Notes, Accueil, relevé PDF) :
+ * regroupe les lignes en modules, calcule la moyenne pondérée et les crédits.
+ * Les crédits du semestre sont la somme des crédits de ses modules.
+ */
+export function resumeSemestre(lignes: LigneAffichageModule[], regles: ReglesNotation) {
+  const modules = modulesAffichage(lignes, regles);
+  return { modules, ...resumeModules(modules) };
+}
+
 /** Résumé du semestre affiché sous la table : moyenne pondérée (crédits) des modules publiés et nombre de modules validés. */
 export function resumeModules(modules: ModuleAffichage[]): {
   moyenne: number | null;

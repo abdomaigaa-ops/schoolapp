@@ -17,7 +17,7 @@ export function TableClassement({ filieres, bloque, flash, onDeplacer }: Props) 
       cols={["15%", "57%", "28%"]}
       tableClassName="w-full table-fixed border-collapse"
       ariaLabel="Classement des filières"
-      className="cf-table border-y border-[#D6DDE6]"
+      className="cf-table bleed border-y border-[#D6DDE6]"
       head={
         <tr>
           <th className="h-10 bg-[#dbe6f2] px-1.5 text-center text-[13px] font-semibold text-[#1c3552]">

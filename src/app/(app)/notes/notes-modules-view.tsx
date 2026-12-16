@@ -5,8 +5,9 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { type GradeView, type CourseStats, type StatsMetric } from "@/lib/adapter";
 import { courseStatsAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
-import { modulesAffichage, resumeModules } from "@/lib/modules";
-import type { LigneAffichageModule, ModuleAffichage, ReglesNotation, DecisionModule } from "@/lib/modules";
+import { resumeSemestre } from "@/lib/modules";
+import type { LigneAffichageModule, ReglesNotation, DecisionModule } from "@/lib/modules";
+import { formatNombre } from "@/lib/format";
 
 const METRIC_LABEL: Record<StatsMetric, string> = {
   final: "Note finale",
@@ -21,16 +22,16 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 // clés notes-cols).
 const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "0px", "13%"];
 
-function note(value: number | null, digits: number, published: boolean): string {
+function note(value: number | null, digits: number, published: boolean, separateur: string): string {
   if (value === null) return published ? "—" : "…";
-  const s = value.toFixed(digits);
-  const intPart = s.split(".")[0];
+  const s = formatNombre(value, digits, separateur);
+  const intPart = s.split(separateur)[0];
   if (intPart.length === 1) return "\u2007" + s;
   return s;
 }
 
-function fmt(value: number | null): string {
-  return value === null ? "—" : value.toFixed(2);
+function fmt(value: number | null, separateur: string): string {
+  return value === null ? "—" : formatNombre(value, 2, separateur);
 }
 
 function titreCoupe(t: string): string {
@@ -69,16 +70,18 @@ type Props = {
   semester: string;
   /** Règles résolues côté serveur (profil + configuration de la marque). */
   regles: ReglesNotation;
+  /** « , » en LMD, « . » à l'école. */
+  separateurDecimal: string;
 };
 
-export function NotesModulesView({ grades, year, semester, regles }: Props) {
+export function NotesModulesView({ grades, year, semester, regles, separateurDecimal }: Props) {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Anchor | null>(null);
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({});
   const [loading, setLoading] = useState(false);
 
-  // Une ligne par module UE : regroupement et calcul au client.
-  const modules = useMemo<ModuleAffichage[]>(() => {
+  // Une seule fonction calcule les modules, la moyenne et les crédits.
+  const { modules, ...resume } = useMemo(() => {
     const lignes: LigneAffichageModule[] = grades.map((g) => ({
       id: g.id,
       courseCode: g.courseCode,
@@ -97,9 +100,8 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
       motifDefaillance: g.motifDefaillance,
       sourceDefaillance: g.sourceDefaillance,
     }));
-    return modulesAffichage(lignes, regles);
+    return resumeSemestre(lignes, regles);
   }, [grades, regles]);
-  const resume = useMemo(() => resumeModules(modules), [modules]);
 
   // Légende générée depuis les décisions réellement activées.
   const decisionsActivees: { sigle: string; libelle: string; color: string }[] = [
@@ -186,20 +188,20 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
     return (
       <>
         <td className={`num ${cls(clickable("cc"))}`} onClick={() => clickable("cc") && openPopover(codeStat, "cc")}>
-          {note(cc, 1, published)}
+          {note(cc, 1, published, separateurDecimal)}
         </td>
         <td className={`num ${cls(clickable("tp"))}`} onClick={() => clickable("tp") && openPopover(codeStat, "tp")}>
-          {note(tp, 1, published)}
+          {note(tp, 1, published, separateurDecimal)}
         </td>
         <td className={`num ${cls(clickable("value"))}`} onClick={() => clickable("value") && openPopover(codeStat, "value")}>
-          {note(value, 1, published)}
+          {note(value, 1, published, separateurDecimal)}
         </td>
         <td className={`num ${cls(clickable("retake"))}`} onClick={() => clickable("retake") && openPopover(codeStat, "retake")}>
-          {note(retake, 1, published)}
+          {note(retake, 1, published, separateurDecimal)}
         </td>
-        <td className="num col-jury">{note(jury, 1, published)}</td>
+        <td className="num col-jury">{note(jury, 1, published, separateurDecimal)}</td>
         <td className={`col-final font-bold text-[#16202b] ${cls(clickable("final"))}`} onClick={() => clickable("final") && openPopover(codeStat, "final")}>
-          {note(finale, 2, published)}
+          {note(finale, 2, published, separateurDecimal)}
         </td>
         <td className="num col-credits-mod">{credits === null || credits === undefined ? "—" : String(credits)}</td>
       </>
@@ -261,34 +263,65 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
           const multi = m.ecues.length > 1;
           const estOuvert = !!ouverts[m.code];
           const titre = titreCoupe(m.titre);
-          const titreChevron = estOuvert ? "Masquer les matières" : "Afficher les matières";
+          // Un module à plusieurs matières se déplie pour ses matières ; un
+          // module à une seule matière se déplie aussi s'il est DEF, pour
+          // montrer le motif et la consigne (jamais coupés dans la colonne Déc.).
+          const depliable = multi || def;
+          const titreChevron = multi
+            ? estOuvert
+              ? "Masquer les matières"
+              : "Afficher les matières"
+            : estOuvert
+              ? "Masquer le détail du module"
+              : "Afficher le détail du module";
           const onChevronKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
+              e.stopPropagation();
               basculer(m.code);
             }
           };
-          const chevron = multi ? (
+          const chevron = depliable ? (
             <button
               type="button"
               className="mod-chevron-tr"
               aria-label={titreChevron}
               title={titreChevron}
               aria-expanded={estOuvert}
-              onClick={() => basculer(m.code)}
+              onClick={(e) => {
+                e.stopPropagation();
+                basculer(m.code);
+              }}
               onKeyDown={onChevronKey}
             >
               {estOuvert ? "▾" : "›"}
             </button>
           ) : null;
           const motifDef = n.motifDefaillant;
-          const defBloc = n.decision === "DEF" ? (
+          // Bloc sous « DEF » : visible à partir de la tablette seulement ;
+          // sur mobile le détail est dans la ligne dépliée du module.
+          const defBloc = def ? (
             <span className="mod-def-bloc block text-[0.625rem] leading-tight">
               {motifDef ? <span className="mod-def-motif block">{motifDef}</span> : null}
               {n.consigneDefaillant ? (
                 <span className="mod-def-consigne block">{n.consigneDefaillant}</span>
               ) : null}
             </span>
+          ) : null;
+          const defDetail = def ? (
+            <tr key={`${m.code}:detail-def`} className="mod-ecue-row mod-def-row">
+              <td colSpan={10} className="mod-def-detail">
+                {motifDef ? (
+                  <span className="block">
+                    <span className="font-semibold">Motif : </span>
+                    {motifDef}
+                  </span>
+                ) : null}
+                {n.consigneDefaillant ? (
+                  <span className="mod-def-consigne block">{n.consigneDefaillant}</span>
+                ) : null}
+              </td>
+            </tr>
           ) : null;
 
           // Module à une seule matière : la ligne montre ses notes.
@@ -307,7 +340,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
               }
             };
             const cellModule = clickable("final") ? cellClass : "";
-            return (
+            return [
               <tr key={m.code}>
                 <td
                   className={`col-module col-code ${cellModule}`}
@@ -316,11 +349,16 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                   tabIndex={clickable("final") ? 0 : undefined}
                   onKeyDown={onModuleKey}
                 >
-                  <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
-                    {m.codeAffiche}
-                  </span>
-                  <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">
-                    {titreCoupe(ligne.courseTitle)}
+                  <span className="mod-head">
+                    <span className="mod-head-txt">
+                      <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
+                        {m.codeAffiche}
+                      </span>
+                      <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">
+                        {titreCoupe(ligne.courseTitle)}
+                      </span>
+                    </span>
+                    {chevron}
                   </span>
                 </td>
                 <td
@@ -330,7 +368,12 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                   tabIndex={clickable("final") ? 0 : undefined}
                   onKeyDown={onModuleKey}
                 >
-                  <span className="course-title block leading-snug text-[#26313d]">{titreCoupe(ligne.courseTitle)}</span>
+                  <span className="mod-head">
+                    <span className="mod-head-txt">
+                      <span className="course-title block leading-snug text-[#26313d]">{titreCoupe(ligne.courseTitle)}</span>
+                    </span>
+                    {chevron}
+                  </span>
                 </td>
                 {cellulesNotes({
                   cc: ligne.cc,
@@ -348,8 +391,9 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                   <Sigle d={n.decision} />
                   {defBloc}
                 </td>
-              </tr>
-            );
+              </tr>,
+              ...(def && estOuvert ? [defDetail] : []),
+            ];
           }
 
           // Module à plusieurs matières : ligne du module + ECUE dépliables.
@@ -401,6 +445,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                 {defBloc}
               </td>
             </tr>,
+            ...(estOuvert && defDetail ? [defDetail] : []),
             ...(estOuvert
               ? m.ecues.map((e) => {
                   const l = e.ligne;
@@ -433,12 +478,6 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                       })}
                       <td className="col-status">
                         <Sigle d={det?.decision ?? "..."} />
-                        {l.statutDefaillance === "DEFAILLANT" ? (
-                          <span className="mod-def-bloc block text-[0.625rem] leading-tight">
-                            {l.motifDefaillance ? <span className="mod-def-motif block">{l.motifDefaillance}</span> : null}
-                            <span className="mod-def-consigne block">Rattrapage obligatoire</span>
-                          </span>
-                        ) : null}
                       </td>
                     </tr>
                   );
@@ -452,7 +491,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
         <p className="text-[0.75rem] text-[#26313d]">
           Moyenne du semestre :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
-            {resume.moyenne === null ? "—" : resume.moyenne.toFixed(2)}
+            {resume.moyenne === null ? "—" : formatNombre(resume.moyenne, 2, separateurDecimal)}
           </strong>{" "}
           / 20
           {resume.aDefaillant ? " (provisoire)" : ""}
@@ -511,31 +550,31 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[0.75rem]">
                 <dt className="text-[#5f7083]">Moyenne de la promotion</dt>
                 <dd className="text-right font-semibold text-[#16202b]">
-                  {openStats.count === 0 ? "…" : fmt(openStats.average)}
+                  {openStats.count === 0 ? "…" : fmt(openStats.average, separateurDecimal)}
                 </dd>
                 <dt className="text-[#5f7083]">Plus forte note</dt>
                 <dd className="text-right font-semibold text-[#16202b]">
-                  {openStats.count === 0 ? "…" : fmt(openStats.max)}
+                  {openStats.count === 0 ? "…" : fmt(openStats.max, separateurDecimal)}
                 </dd>
                 <dt className="text-[#5f7083]">Plus faible note</dt>
                 <dd className="text-right font-semibold text-[#16202b]">
-                  {openStats.count === 0 ? "…" : fmt(openStats.min)}
+                  {openStats.count === 0 ? "…" : fmt(openStats.min, separateurDecimal)}
                 </dd>
                 <dt className="text-[#5f7083]">Médiane</dt>
                 <dd className="text-right font-semibold text-[#16202b]">
-                  {openStats.count === 0 ? "…" : fmt(openStats.median)}
+                  {openStats.count === 0 ? "…" : fmt(openStats.median, separateurDecimal)}
                 </dd>
                 <dt className="text-[#5f7083]">1er quartile (Q1)</dt>
                 <dd className="text-right font-semibold text-[#16202b]">
-                  {openStats.count === 0 ? "…" : fmt(openStats.q1)}
+                  {openStats.count === 0 ? "…" : fmt(openStats.q1, separateurDecimal)}
                 </dd>
                 <dt className="text-[#5f7083]">3e quartile (Q3)</dt>
                 <dd className="text-right font-semibold text-[#16202b]">
-                  {openStats.count === 0 ? "…" : fmt(openStats.q3)}
+                  {openStats.count === 0 ? "…" : fmt(openStats.q3, separateurDecimal)}
                 </dd>
                 <dt className="text-[#5f7083]">Votre note</dt>
                 <dd className="text-right font-semibold text-[#16202b]">
-                  {openStats.count === 0 ? "…" : fmt(openStats.studentValue)}
+                  {openStats.count === 0 ? "…" : fmt(openStats.studentValue, separateurDecimal)}
                 </dd>
                 <dt className="text-[#5f7083]">Classement</dt>
                 <dd className="text-right font-semibold text-[#16202b]">

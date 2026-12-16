@@ -98,6 +98,7 @@ export default async function HistoriquePage({
       initialYear={initialYear}
       program={voc.enteteMenu({ ...enteteArgs(student, st, "", ""), semestreNum: "" }).replace(/ • Semestre S$/, "") + " • Années antérieures"}
       formationLabel={voc.historiqueColonneFormation}
+      separateurDecimal={voc.separateurDecimal}
       formationValeur={student.program}
       semesters={semesters}
     />

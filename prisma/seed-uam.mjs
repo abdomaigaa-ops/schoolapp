@@ -81,7 +81,7 @@ export async function seedUAM(db){
   const phy=await C("PHY3011","Mécanique du point",6,"Cinématique et dynamique.");
   const inf=await C("INF302","Algorithmique et programmation",6,"Algorithmique, structures de données.");
   const geo=await C("ANG301","Anglais scientifique",3,"Lecture et rédaction scientifique.");
-  const att=await C("STA3011","Statistiques descriptives",3,"En attente de publication (NORMAL).");
+  const att=await C("STA3011","Statistiques descriptives",1,"En attente de publication (NORMAL).");
   // Affectations de démonstration : deux enseignants, deux groupes distincts.
   // Le groupe reprend temporairement Student.group ; le référentiel central
   // fournira un identifiant de groupe canonique et une granularité définitive.

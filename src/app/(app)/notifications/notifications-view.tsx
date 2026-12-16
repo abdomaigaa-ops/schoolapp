@@ -385,7 +385,7 @@ export function NotificationsView({
       </div>
 
       {/* Liste native : seule zone défilante, aucun cadre */}
-      <div ref={listRef} className="page-scroll border-y border-[var(--border)]">
+      <div ref={listRef} className="page-scroll bleed border-y border-[var(--border)]">
         {total === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8d9aa8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

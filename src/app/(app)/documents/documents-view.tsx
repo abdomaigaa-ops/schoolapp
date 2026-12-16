@@ -167,9 +167,9 @@ export function DocumentsView({
         </p>
       </div>
 
-      <section className="docs-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+      <section className="docs-sec bleed mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
         <TableScroller
-          cols={["42%", "0px", "16%", "18%", "24%"]}
+          cols={["44%", "0px", "16%", "17%", "23%"]}
           tableClassName="notes-table docs-table"
           ariaLabel="Demandes de documents"
           className="border-y border-[var(--border)] docs-cols"
@@ -204,7 +204,7 @@ export function DocumentsView({
                 </span>
               </td>
               <td className="docs-colref" style={{ verticalAlign: "middle" }}>
-                <span className="doc-ref-d block">{r.referenceLine}</span>
+                <span className="doc-ref-d block">{r.ref}</span>
                 {r.motif ? <span className="doc-motif block">{r.motif}</span> : null}
               </td>
               <td style={{ verticalAlign: "middle" }}>

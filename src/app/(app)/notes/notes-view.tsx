@@ -5,6 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { type GradeView, type CourseStats, type StatsMetric } from "@/lib/adapter";
 import { courseStatsAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
+import { formatNombre } from "@/lib/format";
 
 const METRIC_LABEL: Record<StatsMetric, string> = {
   final: "Note finale",
@@ -20,14 +21,14 @@ const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "13%"];
 
 function note(value: number | null, digits: number, published: boolean): string {
   if (value === null) return published ? "—" : "…";
-  const s = value.toFixed(digits);
+  const s = formatNombre(value, digits, ".");
   const intPart = s.split(".")[0];
   if (intPart.length === 1) return "\u2007" + s;
   return s;
 }
 
 function fmt(value: number | null): string {
-  return value === null ? "—" : value.toFixed(2);
+  return value === null ? "—" : formatNombre(value, 2, ".");
 }
 
 type Anchor = { code: string; metric: StatsMetric };

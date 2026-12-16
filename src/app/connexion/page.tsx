@@ -41,10 +41,14 @@ export default async function ConnexionPage() {
         </section>
 
         <footer className="login-foot page-foot px-5 pb-3 pt-1 text-center">
-          <p className="text-[0.6875rem] leading-relaxed text-[#7d8b99]">
-            Conformément à la Loi n° 2022-59 relative à la protection des données à caractère personnel (HAPDP), vos informations sont confidentielles et traitées uniquement pour la gestion de votre scolarité. Vous disposez d’un droit d’accès et de rectification auprès de l’administration.
-          </p>
-          <span className="login-foot-sep" aria-hidden="true"> | </span>
+          {brand.legalLine ? (
+            <>
+              <p className="text-[0.6875rem] leading-relaxed text-[#7d8b99]">
+                {brand.legalLine}
+              </p>
+              <span className="login-foot-sep" aria-hidden="true"> | </span>
+            </>
+          ) : null}
           <p className="text-[0.6875rem] text-[#7d8b99]">{brand.schoolName} © {year}</p>
         </footer>
       </div>

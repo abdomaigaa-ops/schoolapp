@@ -9,7 +9,7 @@ export function TableLecture({ filieres }: { filieres: Filiere[] }) {
       cols={["18%", "82%"]}
       tableClassName="w-full table-fixed border-collapse"
       ariaLabel="Classement validé"
-      className="cf-table border-y border-[#D6DDE6]"
+      className="cf-table bleed border-y border-[#D6DDE6]"
       head={
         <tr>
           <th className="h-10 bg-[#dbe6f2] px-1.5 text-center text-[13px] font-semibold text-[#1c3552]">

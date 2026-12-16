@@ -80,6 +80,7 @@ export default async function AbsencesPage() {
             : false;
         return {
           ...base,
+          ecueCode: r.ecueCode ?? base.courseCode,
           modalite,
           statutLmd,
           echeanceJustif: echeance ? echeance.toISOString() : null,

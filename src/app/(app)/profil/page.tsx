@@ -74,7 +74,7 @@ export default async function ProfilePage() {
 
       {/* Liste clé/valeur native : seule zone qui défile si l'écran est trop petit */}
       <div
-        className="page-scroll border-y border-[var(--border)]"
+        className="page-scroll bleed border-y border-[var(--border)]"
         style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "none" }}
       >
         <ul>

@@ -60,11 +60,12 @@ function matchesFilter(a: AnnouncementView, f: Filter): boolean {
  * (seule zone défilante), bas de page fixe. Aucune carte, aucun cadre.
  */
 export function AnnoncesView({
-  schoolName,
+  ecoleDe,
   academicYear,
   initial,
 }: {
-  schoolName: string;
+  /** « de l'Université Abdou Moumouni » (article élidé selon le nom). */
+  ecoleDe: string;
   academicYear: string;
   initial: AnnouncementView[];
 }) {
@@ -239,13 +240,13 @@ export function AnnoncesView({
             )}
           </div>
         </div>
-        <p className="muted mt-0.5 truncate">
-          Actualités de {schoolName} • {academicYear}
+        <p className="muted mt-0.5 leading-snug" style={{ whiteSpace: "normal" }}>
+          Actualités {ecoleDe} • {academicYear}
         </p>
       </div>
 
       {/* Liste native : seule zone défilante, aucun cadre */}
-      <div ref={listRef} className="page-scroll border-y border-[var(--border)]">
+      <div ref={listRef} className="page-scroll bleed border-y border-[var(--border)]">
         {visible.length === 0 ? (
           <p className="px-4 py-10 text-center text-[14px] text-[#4B5563]">
             Aucune annonce pour le moment.

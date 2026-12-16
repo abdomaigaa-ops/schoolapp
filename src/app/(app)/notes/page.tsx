@@ -102,7 +102,13 @@ export default async function NotesPage({
           Aucune note publiée pour ce semestre.
         </p>
       ) : isLMD ? (
-        <NotesModulesView grades={grades} year={year} semester={semester} regles={regles} />
+        <NotesModulesView
+          grades={grades}
+          year={year}
+          semester={semester}
+          regles={regles}
+          separateurDecimal={vocNotes.separateurDecimal}
+        />
       ) : (
         <NotesView grades={grades} year={year} semester={semester} />
       )}

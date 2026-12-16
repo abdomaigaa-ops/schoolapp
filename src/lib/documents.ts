@@ -50,7 +50,7 @@ export type DocumentRow = {
   referenceLine: string;
   motif: string | null;
   status: DocumentStatus;
-  /** « Délivré » · « Refusé » · « En at­tente » (césure douce pour 320 px). */
+  /** « Délivré » · « Refusé » · « En attente ». */
   statusLabel: string;
   dateShort: string;
   dateLegend: string;
@@ -161,10 +161,11 @@ export function toDocumentRow(doc: DocumentSource): DocumentRow {
     ref,
     name: DOCUMENT_TYPE_LABELS[doc.type] ?? doc.type,
     detail,
-    referenceLine: delivered && doc.serialNumber ? `${ref} • N° ${doc.serialNumber}` : ref,
+    // Ligne 3 du mobile : le numéro officiel s'il existe, sinon la référence.
+    referenceLine: delivered && doc.serialNumber ? `N° ${doc.serialNumber}` : ref,
     motif: refused ? (doc.reason?.trim() || "Demande refusée par la scolarité.") : null,
     status: delivered ? "DELIVRE" : refused ? "REFUSE" : "EN_ATTENTE",
-    statusLabel: delivered ? "Délivré" : refused ? "Refusé" : "En at\u00ADtente",
+    statusLabel: delivered ? "Délivré" : refused ? "Refusé" : "En attente",
     dateShort: shortDate(shown),
     dateLegend: delivered ? "délivré le" : "demandé",
     canDownload: delivered,

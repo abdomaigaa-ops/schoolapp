@@ -31,6 +31,14 @@ export type Vocabulaire = {
   historiqueColonneFormation: string;
   /** Texte de fin d'écran des annonces. */
   annoncesNote: string;
+  /**
+   * Nom de l'établissement précédé de « de » avec l'article qui convient :
+   * « de l'Université Abdou Moumouni », « du … », « de la … », « des … ».
+   * Jamais « de Université ».
+   */
+  schoolNameDe: (nom: string) => string;
+  /** Séparateur décimal des notes et moyennes : « , » en LMD, « . » à l'école. */
+  separateurDecimal: string;
   /** Type de séance « Cours » ou « CM / TD / TP ». */
   typeSeance: (kind: string) => string;
   /** Libellés « CM », « TD », « TP » pour les types de séance connus. */
@@ -97,9 +105,32 @@ const ECOLE: Vocabulaire = {
   orientationEntree: "Choix de filière",
   historiqueColonneFormation: "Filière",
   annoncesNote: "filière et votre niveau.",
+  schoolNameDe,
+  separateurDecimal: ".",
   typeSeance: (kind) => kind,
   typesSeance: { Cours: "Cours" },
 };
+
+/**
+ * Nom de l'établissement précédé de « de » avec l'article élidé :
+ * « de l'Université Abdou Moumouni », « du … », « de la … », « des … ».
+ * Jamais « de Université ».
+ */
+export function schoolNameDe(nom: string): string {
+  const n = nom.trim().replace(/\s+/g, " ");
+  if (!n) return "de l'établissement";
+  const article = /^(le|la|les|l['’])\s+(.+)$/i.exec(n);
+  if (article) {
+    const art = article[1].toLowerCase();
+    const reste = article[2];
+    if (art === "le") return `du ${reste}`;
+    if (art === "la") return `de la ${reste}`;
+    if (art === "les") return `des ${reste}`;
+    return `de l'${reste}`;
+  }
+  if (/^[aeiouyàâäéèêëîïôöùûüh]/i.test(n)) return `de l'${n}`;
+  return `de ${n}`;
+}
 
 export function parseProfil(value: unknown): ProfilEtablissement {
   return value === "UNIVERSITE_LMD" ? "UNIVERSITE_LMD" : "ECOLE_INGENIEUR";
@@ -143,6 +174,8 @@ const UNIVERSITE_LMD_VOCAB: Vocabulaire = {
   orientationEntree: "Choix de parcours",
   historiqueColonneFormation: "Filière",
   annoncesNote: "parcours et votre niveau.",
+  schoolNameDe,
+  separateurDecimal: ",",
   typeSeance: (kind) => (kind === "Cours" ? "CM" : kind),
   typesSeance: { Cours: "CM", TD: "TD", TP: "TP", CM: "CM" },
 };
