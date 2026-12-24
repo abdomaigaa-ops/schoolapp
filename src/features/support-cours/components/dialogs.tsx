@@ -95,55 +95,6 @@ export function ModalShell({
     };
   }, []);
 
-  // Gestion du clavier virtuel sur mobile : quand un champ est focalisé,
-  // on scrolle le champ en vue dans le modal et on adapte la hauteur max
-  // au viewport visible pour que le clavier ne cache pas l'input ni les
-  // boutons de validation.
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
-
-    const scrollerChamp = (target: HTMLElement | null) => {
-      if (!target) return;
-      // Laisser le temps au clavier de s'ouvrir.
-      setTimeout(() => {
-        try {
-          target.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        } catch {
-          target.scrollIntoView({ block: "nearest" });
-        }
-      }, 250);
-    };
-
-    const onFocusIn = (event: FocusEvent) => {
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
-        scrollerChamp(target);
-      }
-    };
-    card.addEventListener("focusin", onFocusIn);
-
-    const vv = window.visualViewport;
-    const onResize = () => {
-      if (vv) setViewportHeight(vv.height);
-      const actif = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      if (actif && (actif.tagName === "INPUT" || actif.tagName === "TEXTAREA" || actif.tagName === "SELECT")) {
-        scrollerChamp(actif);
-      }
-    };
-    if (vv) {
-      vv.addEventListener("resize", onResize);
-      setViewportHeight(vv.height);
-    }
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      card.removeEventListener("focusin", onFocusIn);
-      if (vv) vv.removeEventListener("resize", onResize);
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
-
   if (typeof document === "undefined") return null;
 
   return createPortal(
