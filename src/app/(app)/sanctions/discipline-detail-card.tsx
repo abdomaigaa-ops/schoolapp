@@ -24,7 +24,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * Détail d'une sanction ou d'une convocation : même cadre qu'une annonce.
- * Angles droits, fin filet de couleur à gauche selon le statut, mots clés
+ * Coins arrondis (6 px), fin filet de couleur à gauche selon le statut, mots clés
  * colorés, puis le document officiel téléchargeable en bas.
  */
 export function DisciplineDetailCard({
@@ -59,7 +59,7 @@ export function DisciplineDetailCard({
     : `Décision officielle${e.ref ? ` (${e.ref})` : ""}.pdf`;
 
   return (
-    <article className="relative overflow-hidden border border-[#E1E7EE] bg-white shadow-[0_1px_4px_rgba(27,79,143,0.05)]">
+    <article className="relative overflow-hidden rounded-[6px] border border-[#E1E7EE] bg-white shadow-[0_1px_4px_rgba(27,79,143,0.05)]">
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ backgroundColor: tone.line }} />
 
       <div className="px-5 py-5">
