@@ -64,22 +64,22 @@ export default async function DoctorantJalonsPage() {
                 )}
               </section>
 
-              <div className="mt-auto flex shrink-0 flex-wrap gap-2 pt-1">
+              <div className="mt-auto grid shrink-0 grid-cols-3 gap-2 pt-1">
                 <Link
                   href="/doctorant/ma-these/documents"
-                  className="inline-flex h-10 items-center justify-center rounded-[10px] border border-[#8a93a6] bg-white px-3.5 text-[13px] font-semibold text-[#1b4a8a] hover:bg-[#f6f8fb]"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-[10px] border border-[#8a93a6] bg-white px-3.5 text-[13px] font-semibold text-[#1b4a8a] hover:bg-[#f6f8fb]"
                 >
                   Documents
                 </Link>
                 <Link
                   href="/doctorant/ma-these/reunions"
-                  className="inline-flex h-10 items-center justify-center rounded-[10px] border border-[#8a93a6] bg-white px-3.5 text-[13px] font-semibold text-[#1b4a8a] hover:bg-[#f6f8fb]"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-[10px] border border-[#8a93a6] bg-white px-3.5 text-[13px] font-semibold text-[#1b4a8a] hover:bg-[#f6f8fb]"
                 >
                   Réunions
                 </Link>
                 <Link
                   href="/doctorant/messages"
-                  className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#1b4a8a] px-3.5 text-[13px] font-semibold text-white hover:opacity-90"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-[10px] bg-[#1b4a8a] px-3.5 text-[13px] font-semibold text-white hover:opacity-90"
                 >
                   Messages
                 </Link>
