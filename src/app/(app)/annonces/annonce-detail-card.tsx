@@ -4,7 +4,7 @@ import { IconeFichier } from "@/features/support-cours/components/icone-fichier"
 import { ANNONCE_ACCENT, HighlightedBody } from "./annonce-style";
 
 /**
- * Détail d'une annonce : cadre blanc à angles droits, un fin filet de
+ * Détail d'une annonce : cadre blanc aux coins arrondis (6 px), un fin filet de
  * couleur à gauche selon la criticité, mots clés et dates dans cette même couleur.
  * Pièce jointe téléchargeable en bas, puis action éventuelle.
  */
@@ -12,7 +12,7 @@ export function AnnonceDetailCard({ a, downloadHref }: { a: AnnouncementView; do
   const p = ANNONCE_ACCENT[a.category];
   return (
     <article
-      className="relative overflow-hidden border border-[#E1E7EE] bg-white shadow-[0_1px_4px_rgba(27,79,143,0.05)]"
+      className="relative overflow-hidden rounded-[6px] border border-[#E1E7EE] bg-white shadow-[0_1px_4px_rgba(27,79,143,0.05)]"
     >
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ backgroundColor: p.line }} />
 
