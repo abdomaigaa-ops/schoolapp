@@ -197,7 +197,7 @@ function FolderTile({
         }}
         className="group flex w-full touch-manipulation select-none flex-col items-center gap-1.5 rounded-[12px] text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
       >
-        <span className="flex h-[90px] w-full items-end justify-center rounded-[10px] border border-[#b9c6d8] bg-white px-2 pb-1.5 pt-4 transition-colors group-hover:border-[#8fa8c4] group-hover:bg-[#f8fbff] sm:h-[94px]">
+        <span className="flex h-[90px] w-full items-center justify-center rounded-[10px] border border-[#b9c6d8] bg-white px-2 transition-colors group-hover:border-[#8fa8c4] group-hover:bg-[#f8fbff] sm:h-[94px]">
           <IconeDossier rempli={folder.descendantCount > 0} />
         </span>
         <span className="w-full break-words text-center text-[13px] font-bold leading-tight text-[#16202b]">
