@@ -7,6 +7,7 @@ import { getBrand } from "@/lib/brand";
 import { documentDetail, pdfFilename } from "@/lib/documents";
 import { structureEtudiant } from "@/lib/structure";
 import { reglesDepuisMarque, modulesAffichage, resumeModules } from "@/lib/modules";
+import { estJuryActif } from "@/lib/jury";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,8 @@ export async function GET(
         semester: g.semester, year: g.year, published: g.published,
         statutDefaillance: g.statutDefaillance, motifDefaillance: g.motifDefaillance, sourceDefaillance: g.sourceDefaillance,
       }));
-      const mods = modulesAffichage(lignes, regles);
+      const juryActif = sem ? await estJuryActif(year, sem) : false;
+      const mods = modulesAffichage(lignes, regles, { juryActif });
       const resume = resumeModules(mods);
       line("Module — Matiere (ECUE) — Note — Decision — Credits", 10, true, 16);
       for (const m of mods) {
