@@ -18,8 +18,8 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 // Tablette et ordinateur : colonnes séparées (largeurs dans globals.css).
 const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "13%"];
 
-function note(value: number | null, digits: number, published: boolean): string {
-  if (value === null) return published ? "—" : "…";
+function note(value: number | null, digits: number): string {
+  if (value === null) return "—";
   const s = value.toFixed(digits);
   const intPart = s.split(".")[0];
   if (intPart.length === 1) return "\u2007" + s;
@@ -36,10 +36,13 @@ export function NotesView({
   grades,
   year,
   semester,
+  juryActif,
 }: {
   grades: GradeView[];
   year: string;
   semester: string;
+  /** Le jury a activé les décisions (validé / non validé) pour ce semestre. */
+  juryActif: boolean;
 }) {
   const [open, setOpen] = useState<Anchor | null>(null);
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({});
@@ -160,7 +163,7 @@ export function NotesView({
                   if (!published || g.cc !== null) openPopover(g.courseCode, "cc");
                 }}
               >
-                {note(g.cc, 1, g.published)}
+                {note(g.cc, 1)}
               </td>
               <td
                 className={`num ${!published || g.tp !== null ? cellClass : ""}`}
@@ -168,7 +171,7 @@ export function NotesView({
                   if (!published || g.tp !== null) openPopover(g.courseCode, "tp");
                 }}
               >
-                {note(g.tp, 1, g.published)}
+                {note(g.tp, 1)}
               </td>
               <td
                 className={`num ${!published || g.value !== null ? cellClass : ""}`}
@@ -176,7 +179,7 @@ export function NotesView({
                   if (!published || g.value !== null) openPopover(g.courseCode, "value");
                 }}
               >
-                {note(g.value, 1, g.published)}
+                {note(g.value, 1)}
               </td>
               <td
                 className={`num ${!published || g.retake !== null ? cellClass : ""}`}
@@ -184,16 +187,16 @@ export function NotesView({
                   if (!published || g.retake !== null) openPopover(g.courseCode, "retake");
                 }}
               >
-                {note(g.retake, 1, g.published)}
+                {note(g.retake, 1)}
               </td>
-              <td className="num col-jury">{note(g.jury, 1, g.published)}</td>
+              <td className="num col-jury">{note(g.jury, 1)}</td>
               <td
                 className={`col-final font-bold text-[#16202b] ${!published || g.final !== null ? cellClass : ""}`}
                 onClick={() => {
                   if (!published || g.final !== null) openPopover(g.courseCode, "final");
                 }}
               >
-                {note(g.final, 2, g.published)}
+                {note(g.final, 2)}
               </td>
               <td className="col-status">
                 {(() => {
@@ -207,7 +210,12 @@ export function NotesView({
                     g.retake === null &&
                     g.jury === null &&
                     g.final === null;
-                  if (g.status === "ATTENTE") {
+                  if (!juryActif) {
+                    // Décision non activée par le jury : trois points, jamais de verdict.
+                    sigle = "…";
+                    color = "#5F7083";
+                    ariaLabel = celluleVide ? "Note non saisie" : "Décision du jury en attente";
+                  } else if (g.status === "ATTENTE") {
                     // Décision non prise : trois points (les cellules de notes gardent le tiret).
                     sigle = "…";
                     color = "#5F7083";
