@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { ErreurApi } from "@/features/encadrement/server/http";
 import { publierNotesAuxEtudiants } from "@/lib/publication-notes";
-import { DEMO_EVALUATIONS, DEMO_STUDENTS } from "./demo-data";
+import { DEMO_EVALUATIONS, DEMO_STUDENTS, type DemoEvaluation } from "./demo-data";
 
 export type StatutFeuille = "a_saisir" | "enregistre" | "soumis";
 export type EtatFeuilleEnseignant = { statut: StatutFeuille; notes: Record<string, number | null> };
@@ -13,10 +13,26 @@ function statutRow(s: string): StatutFeuille {
   return s === "soumis" ? "soumis" : s === "enregistre" ? "enregistre" : "a_saisir";
 }
 
-function evaluationDemo(evaluationId: string) {
-  const ev = DEMO_EVALUATIONS.find((e) => e.id === evaluationId);
-  if (!ev) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
-  return ev;
+/** Feuille de l'enseignant connecté (type EVAL, dont il est responsable). */
+export async function getFeuillesEnseignant(teacherId: string): Promise<DemoEvaluation[]> {
+  const rows = await db.evaluationCentrale.findMany({
+    where: { type: TYPE_FEUILLE, responsableId: teacherId },
+    orderBy: { id: "asc" },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    code: r.ue,
+    course: r.ueTitre,
+    evaluation: r.intitule,
+    session: "Ordinaire",
+    group: r.groupe,
+    students: DEMO_STUDENTS.length,
+  }));
+}
+
+export async function getFeuilleEnseignant(teacherId: string, evaluationId: string): Promise<DemoEvaluation | null> {
+  const tous = await getFeuillesEnseignant(teacherId);
+  return tous.find((e) => e.id === evaluationId) ?? null;
 }
 
 /** Retrouve les comptes étudiants réels à partir des matricules de la feuille. */
@@ -65,11 +81,17 @@ async function ecrireFeuille(
   valeurs: Record<string, number | null>,
   statutFinal: "enregistre" | "soumis",
 ): Promise<EtatFeuilleEnseignant> {
-  const ev = evaluationDemo(evaluationId);
   const row = await db.evaluationCentrale.findFirst({ where: { id: evaluationId, type: TYPE_FEUILLE } });
-  if (row?.statut === "soumis") {
+  if (!row) {
+    throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
+  }
+  if (row.responsableId !== teacherId) {
+    throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'êtes pas affecté à cette feuille.");
+  }
+  if (row.statut === "soumis") {
     throw new ErreurApi(409, "EVALUATION_SOUMISE", "Cette feuille a déjà été transmise.");
   }
+  const ev = { code: row.ue, course: row.ueTitre, evaluation: row.intitule, group: row.groupe };
   const propres = valeursPropres(valeurs);
   const reels = await etudiantsReels();
   const maintenant = new Date();
