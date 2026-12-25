@@ -3,6 +3,7 @@ import { requireTeacher } from "@/lib/teacher-session";
 import { TeacherAppShell } from "../../teacher-app-shell";
 import { DEMO_EVALUATIONS } from "../demo-data";
 import { TeacherNoteSheet } from "../teacher-note-sheet";
+import { getEtatFeuilleEnseignant } from "../notes-persistance";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +14,12 @@ export default async function TeacherNoteSheetPage({ params }: PageProps) {
   const { evaluationId } = await params;
   const evaluation = DEMO_EVALUATIONS.find((e) => e.id === evaluationId);
   if (!evaluation) notFound();
+  const etat = await getEtatFeuilleEnseignant(evaluation.id);
 
   return (
     <TeacherAppShell teacher={teacher}>
       <section className="page">
-        <TeacherNoteSheet evaluation={evaluation} />
+        <TeacherNoteSheet evaluation={evaluation} initialNotes={etat.notes} initialStatut={etat.statut} />
       </section>
     </TeacherAppShell>
   );
