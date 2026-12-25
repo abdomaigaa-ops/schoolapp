@@ -706,3 +706,4 @@ export function average(grades: GradeView[]) {
     earnedCredits: passed.reduce((sum, g) => sum + g.credits, 0),
     validated: passed.length,
   };
+}
