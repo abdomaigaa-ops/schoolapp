@@ -21,8 +21,8 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 // clés notes-cols).
 const COLS = ["25%", "0px", "9%", "9%", "9%", "9%", "8%", "12%", "0px", "19%"];
 
-function note(value: number | null, digits: number, published: boolean): string {
-  if (value === null) return published ? "—" : "…";
+function note(value: number | null, digits: number): string {
+  if (value === null) return "—";
   const s = value.toFixed(digits);
   const intPart = s.split(".")[0];
   if (intPart.length === 1) return "\u2007" + s;
@@ -70,9 +70,11 @@ type Props = {
   semester: string;
   /** Règles résolues côté serveur (profil + configuration de la marque). */
   regles: ReglesNotation;
+  /** Le jury a activé les décisions (validé / non validé) pour ce semestre. */
+  juryActif: boolean;
 };
 
-export function NotesModulesView({ grades, year, semester, regles }: Props) {
+export function NotesModulesView({ grades, year, semester, regles, juryActif }: Props) {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Anchor | null>(null);
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({});
@@ -94,12 +96,14 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
       credits: g.credits,
       semester: g.semester,
       published: g.published,
+      aCc: g.exigeCc,
+      aTp: g.exigeTp,
       statutDefaillance: g.statutDefaillance,
       motifDefaillance: g.motifDefaillance,
       sourceDefaillance: g.sourceDefaillance,
     }));
-    return modulesAffichage(lignes, regles);
-  }, [grades, regles]);
+    return modulesAffichage(lignes, regles, { juryActif });
+  }, [grades, regles, juryActif]);
   const resume = useMemo(() => resumeModules(modules), [modules]);
 
   // Légende générée depuis les décisions réellement activées.
@@ -182,25 +186,25 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
     credits?: number | null;
     clickable: (metric: StatsMetric) => boolean;
   }) {
-    const { cc, tp, value, retake, jury, finale, published, codeStat, credits, clickable } = opts;
+    const { cc, tp, value, retake, jury, finale, codeStat, credits, clickable } = opts;
     const cls = (on: boolean) => (on ? cellClass : "");
     return (
       <>
         <td className={`num ${cls(clickable("cc"))}`} onClick={() => clickable("cc") && openPopover(codeStat, "cc")}>
-          {note(cc, 1, published)}
+          {note(cc, 1)}
         </td>
         <td className={`num ${cls(clickable("tp"))}`} onClick={() => clickable("tp") && openPopover(codeStat, "tp")}>
-          {note(tp, 1, published)}
+          {note(tp, 1)}
         </td>
         <td className={`num ${cls(clickable("value"))}`} onClick={() => clickable("value") && openPopover(codeStat, "value")}>
-          {note(value, 1, published)}
+          {note(value, 1)}
         </td>
         <td className={`num ${cls(clickable("retake"))}`} onClick={() => clickable("retake") && openPopover(codeStat, "retake")}>
-          {note(retake, 1, published)}
+          {note(retake, 1)}
         </td>
-        <td className="num col-jury">{note(jury, 1, published)}</td>
+        <td className="num col-jury">{note(jury, 1)}</td>
         <td className={`col-final font-bold text-[#16202b] ${cls(clickable("final"))}`} onClick={() => clickable("final") && openPopover(codeStat, "final")}>
-          {note(finale, 2, published)}
+          {note(finale, 2)}
         </td>
         <td className="num col-credits-mod">{credits === null || credits === undefined ? "—" : String(credits)}</td>
       </>
@@ -331,9 +335,11 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
 
           // Module à plusieurs matières : ligne du module + ECUE dépliables.
           const publie = m.ecues.every((e) => e.ligne.published);
+          // Moyenne des notes déjà saisies dans le module : les matières sans
+          // note restent des tirets et n'empêchent pas d'afficher les autres.
           const moyenne = (cle: "cc" | "tp" | "value" | "retake" | "jury"): number | null => {
             const vals = m.ecues.map((e) => e.ligne[cle]).filter((v) => v !== null) as number[];
-            if (!vals.length || !publie) return null;
+            if (!vals.length) return null;
             return Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 100) / 100;
           };
           const clickableModule = (metric: StatsMetric) => {
@@ -434,17 +440,27 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
           </strong>{" "}
           / 20
           {resume.aDefaillant ? " (provisoire)" : ""}
-          {" · "}{resume.valides} / {resume.total} modules validés
-          {resume.creditsTotal > 0 ? ` · Crédits : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
+          {juryActif ? (
+            <>
+              {" · "}{resume.valides} / {resume.total} modules validés
+              {resume.creditsTotal > 0 ? ` · Crédits : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
+            </>
+          ) : null}
         </p>
         <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#6b7b8c]" aria-label="Légende des statuts">
-          {decisionsActivees.map((d, i) => (
-            <span key={d.sigle}>
-              {i > 0 ? " · " : ""}
-              <span style={{ color: d.color, fontWeight: 700 }}>{d.sigle}</span> = {d.libelle}
-            </span>
-          ))}{" "}
-          · Ord. = session ordinaire · Rat. = rattrapage
+          {juryActif ? (
+            <>
+              {decisionsActivees.map((d, i) => (
+                <span key={d.sigle}>
+                  {i > 0 ? " · " : ""}
+                  <span style={{ color: d.color, fontWeight: 700 }}>{d.sigle}</span> = {d.libelle}
+                </span>
+              ))}{" "}
+              · Ord. = session ordinaire · Rat. = rattrapage
+            </>
+          ) : (
+            <>Décisions du jury en attente d’activation pour ce semestre.</>
+          )}
         </p>
       </footer>
 
