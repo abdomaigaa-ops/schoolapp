@@ -5,6 +5,14 @@ import { SemesterPicker } from "./semester-picker";
 import { getBrand } from "@/lib/brand";
 import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
+import {
+  anneeScolaireEnCours,
+  exigencesParMatiere,
+  lignesNotesEtudiant,
+  matieresInscrites,
+  semestresDuNiveau,
+} from "@/lib/matieres";
+import { estJuryActif } from "@/lib/jury";
 
 function entetePageDe(
   brand: VBrand,
@@ -44,33 +52,56 @@ export default async function NotesPage({
   const brand = await getBrand();
   const vocNotes = vocabulaire(brand.profilEtablissement);
   const stNotes = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
+  const anneeCourante = anneeScolaireEnCours();
   const years = await adapter.getYears(student.id);
+  const annees = [...new Set([anneeCourante, ...years])];
   const params = (await searchParams) ?? {};
   const requestedYear = params.y;
 
-  // Validation : l'année demandée doit être une année où l'étudiant était inscrit.
+  // Validation : l'année demandée doit être l'année en cours ou une année de notes.
   let year: string;
-  if (requestedYear && years.includes(requestedYear)) {
+  if (requestedYear && annees.includes(requestedYear)) {
     year = requestedYear;
   } else if (requestedYear) {
     redirect("/historique");
   } else {
-    year = years[0] ?? "2026/2027";
+    year = anneeCourante;
   }
 
   const allGrades = await adapter.getGrades(student.id, year);
-  // Un semestre n'apparaît que s'il a ses propres matières et notes.
-  // On ne recopie jamais les matières d'un autre semestre.
-  const semesters = [...new Set(allGrades.map((g) => g.semester))].sort();
+  // L'étudiant est inscrit aux deux semestres de son niveau (ex. Licence 2 :
+  // S3 et S4). Pour une année passée, on garde les semestres de ses notes.
+  const semestresNiveau = semestresDuNiveau(student.level);
+  const semesters = (
+    year === anneeCourante
+      ? [...new Set([...semestresNiveau, ...allGrades.map((g) => g.semester)])]
+      : [...new Set(allGrades.map((g) => g.semester))]
+  ).sort();
+  const semestresAffiches = semesters.length > 0 ? semesters : semestresNiveau;
   const requested = params.s;
   const semester =
-    requested && semesters.includes(requested)
+    requested && semestresAffiches.includes(requested)
       ? requested
-      : (semesters[0] ?? "S3");
-  const grades = allGrades.filter((g) => g.semester === semester);
-  const stats = average(grades);
+      : (semestresAffiches[0] ?? "S3");
+  const gradesSemestre = allGrades.filter((g) => g.semester === semester);
 
-  const isPastYear = year !== (years[0] ?? year);
+  // Toutes les matières inscrites du semestre apparaissent, même sans note.
+  const matieres = await matieresInscrites(year, semester);
+  const exigences = await exigencesParMatiere([
+    ...matieres.map((m) => m.code),
+    ...gradesSemestre.map((g) => g.courseCode),
+  ]);
+  const grades = lignesNotesEtudiant({
+    grades: gradesSemestre,
+    matieres,
+    exigences,
+    year,
+    semester,
+  });
+  const stats = average(grades);
+  const decisionsJury = await estJuryActif(year, semester);
+
+  const isPastYear = year !== anneeCourante;
   const backHref = isPastYear ? `/historique?y=${encodeURIComponent(year)}` : "/historique";
 
   const isLMD = brand.profilEtablissement === "UNIVERSITE_LMD";
@@ -95,18 +126,24 @@ export default async function NotesPage({
               {vocNotes.entetePage(enteteArgs(student, stNotes, year, semester))}
             </p>
           </div>
-          <SemesterPicker value={semester} options={semesters} />
+          <SemesterPicker value={semester} options={semestresAffiches} />
         </div>
       </div>
 
       {grades.length === 0 ? (
         <p className="px-4 py-6 text-[0.875rem] text-[#5f7083]">
-          Aucune note publiée pour ce semestre.
+          Aucune matière inscrite pour ce semestre.
         </p>
       ) : isLMD ? (
-        <NotesModulesView grades={grades} year={year} semester={semester} regles={regles} />
+        <NotesModulesView
+          grades={grades}
+          year={year}
+          semester={semester}
+          regles={regles}
+          juryActif={decisionsJury}
+        />
       ) : (
-        <NotesView grades={grades} year={year} semester={semester} />
+        <NotesView grades={grades} year={year} semester={semester} juryActif={decisionsJury} />
       )}
 
       {!isLMD && grades.length > 0 ? (
@@ -116,14 +153,17 @@ export default async function NotesPage({
             <strong className="text-[12px] text-[#16202b]">
               {stats.average === null ? "—" : stats.average.toFixed(2)}
             </strong>{" "}
-            / 20 · {stats.validated} / {grades.length} matières validées
+            / 20
+            {decisionsJury ? ` · ${stats.validated} / ${grades.length} matières validées` : ""}
           </p>
-          <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#6b7b8c]" aria-label="Légende des statuts">
-            <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}
-            <span style={{ color: "#0E7490", fontWeight: 700 }}>VRAT</span> = validé au rattrapage ·{" "}
-            <span style={{ color: "#B91C1C", fontWeight: 700 }}>NV</span> = non validé · Ord. = session
-            ordinaire · Rat. = rattrapage
-          </p>
+          {decisionsJury ? (
+            <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#6b7b8c]" aria-label="Légende des statuts">
+              <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}
+              <span style={{ color: "#0E7490", fontWeight: 700 }}>VRAT</span> = validé au rattrapage ·{" "}
+              <span style={{ color: "#B91C1C", fontWeight: 700 }}>NV</span> = non validé · Ord. = session
+              ordinaire · Rat. = rattrapage
+            </p>
+          ) : null}
         </footer>
       ) : null}
     </div>
