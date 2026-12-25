@@ -70,4 +70,8 @@
   .mod-cols tbody .col-code .mod-head-txt {
     padding-right: 0;
   }
+  /* Flèche de déroulement : sur la même ligne que le code. */
+  .mod-cols tbody .col-code .mod-chevron-tr {
+    top: 1px;
+  }
 }
