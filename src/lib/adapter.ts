@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { codeModuleDe, modulesAffichage, REGLES_UNIVERSITE_LMD } from "./modules";
+import { exigencesParMatiere, type ExigencesMatiere } from "./matieres";
 
 /**
  * university-adapter
@@ -49,6 +50,9 @@ export type GradeView = {
   statutDefaillance: StatutDefaillanceView;
   motifDefaillance: string | null;
   sourceDefaillance: SourceDefaillanceView | null;
+  /** La matière comporte un CC / un TP : la note est exigée pour la note finale. */
+  exigeCc?: boolean;
+  exigeTp?: boolean;
 };
 
 type RawNotes = {
@@ -66,8 +70,11 @@ type RawNotes = {
  * L'examen retenu est la meilleure des deux sessions. La note du jury
  * peut relever la note finale (validation par compensation).
  */
-export function computeFinal(g: RawNotes): number | null {
+export function computeFinal(g: RawNotes, exigences?: ExigencesMatiere): number | null {
   if (g.value === null) return null;
+  // Note finale seulement quand toutes les composantes de la matière sont saisies.
+  if (exigences?.exigeCc && g.cc === null) return null;
+  if (exigences?.exigeTp && g.tp === null) return null;
   const exam = g.retake !== null ? Math.max(g.value, g.retake) : g.value;
   let total: number;
   if (g.cc === null) total = exam;
@@ -261,9 +268,9 @@ function gradeView(g: {
   motifDefaillance?: string | null;
   sourceDefaillance?: string | null;
   course: { code: string; title: string };
-}): GradeView {
+}, exigences?: ExigencesMatiere): GradeView {
   const published = g.publishedAt !== null;
-  const final = published ? computeFinal(g) : null;
+  const final = published ? computeFinal(g, exigences) : null;
   return {
     id: g.id,
     courseCode: g.course.code,
@@ -287,6 +294,8 @@ function gradeView(g: {
       g.sourceDefaillance === "EXAMEN_ABSENT" || g.sourceDefaillance === "EXCLUSION_TD" || g.sourceDefaillance === "SAISIE_SCOLARITE"
         ? g.sourceDefaillance
         : null,
+    exigeCc: exigences?.exigeCc ?? false,
+    exigeTp: exigences?.exigeTp ?? false,
   };
 }
 
@@ -347,7 +356,8 @@ const localAdapter: UniversityAdapter = {
       include: { course: true },
       orderBy: [{ semester: "asc" }, { course: { code: "asc" } }],
     });
-    return rows.map(gradeView);
+    const exigences = await exigencesParMatiere(rows.map((r) => r.course.code));
+    return rows.map((r) => gradeView(r, exigences.get(r.course.code)));
   },
   async getCourseStats(studentId, year, semester, courseCode) {
     const course = await db.course.findFirst({
@@ -362,6 +372,7 @@ const localAdapter: UniversityAdapter = {
           where: { courseId: { in: ecuesMod.map((c) => c.id) }, year, semester },
           include: { course: true },
         });
+        const exigencesMod = await exigencesParMatiere(ecuesMod.map((c) => c.code));
         const parEtudiant = new Map<string, typeof rowsMod>();
         for (const r of rowsMod) {
           const arr = parEtudiant.get(r.studentId) ?? [];
@@ -378,6 +389,8 @@ const localAdapter: UniversityAdapter = {
             semester: r.semester, year: r.year, published: r.publishedAt !== null,
             statutDefaillance: (r.statutDefaillance === "DEFAILLANT" ? "DEFAILLANT" : "NORMAL") as "NORMAL" | "DEFAILLANT",
             motifDefaillance: r.motifDefaillance, sourceDefaillance: null,
+            aCc: exigencesMod.get(r.course.code)?.exigeCc ?? false,
+            aTp: exigencesMod.get(r.course.code)?.exigeTp ?? false,
           }));
           const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
           const f = mods[0]?.note.finale ?? null;
@@ -409,6 +422,7 @@ const localAdapter: UniversityAdapter = {
       where: { courseId: course.id, year, semester },
       include: { course: true },
     });
+    const exigencesCours = (await exigencesParMatiere([course.code])).get(course.code);
     const buckets: Record<StatsMetric, number[]> = {
       final: [],
       cc: [],
@@ -440,7 +454,7 @@ const localAdapter: UniversityAdapter = {
         motifDefaillance: r.motifDefaillance,
         sourceDefaillance: r.sourceDefaillance,
         course: { code: r.course.code, title: r.course.title },
-      });
+      }, exigencesCours);
       if (!gv.published) continue;
       const isStudent = r.studentId === studentId;
       if (gv.final !== null) {
@@ -692,4 +706,3 @@ export function average(grades: GradeView[]) {
     earnedCredits: passed.reduce((sum, g) => sum + g.credits, 0),
     validated: passed.length,
   };
-}
