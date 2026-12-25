@@ -16,11 +16,12 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 
 // Mobile : Code + Matière dans une seule colonne (col-matiere masquée).
 // Tablette et ordinateur : colonnes séparées (largeurs dans globals.css).
-const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "13%"];
+const COLS = ["27%", "0px", "9.5%", "9.5%", "9.5%", "9.5%", "9.5%", "11%", "14.5%"];
 
-function note(value: number | null, digits: number): string {
+// Deux décimales sans arrondi à une décimale : 18,75 reste 18,75.
+function note(value: number | null): string {
   if (value === null) return "—";
-  const s = value.toFixed(digits);
+  const s = value.toFixed(2);
   const intPart = s.split(".")[0];
   if (intPart.length === 1) return "\u2007" + s;
   return s;
@@ -163,7 +164,7 @@ export function NotesView({
                   if (!published || g.cc !== null) openPopover(g.courseCode, "cc");
                 }}
               >
-                {note(g.cc, 1)}
+                {note(g.cc)}
               </td>
               <td
                 className={`num ${!published || g.tp !== null ? cellClass : ""}`}
@@ -171,7 +172,7 @@ export function NotesView({
                   if (!published || g.tp !== null) openPopover(g.courseCode, "tp");
                 }}
               >
-                {note(g.tp, 1)}
+                {note(g.tp)}
               </td>
               <td
                 className={`num ${!published || g.value !== null ? cellClass : ""}`}
@@ -179,7 +180,7 @@ export function NotesView({
                   if (!published || g.value !== null) openPopover(g.courseCode, "value");
                 }}
               >
-                {note(g.value, 1)}
+                {note(g.value)}
               </td>
               <td
                 className={`num ${!published || g.retake !== null ? cellClass : ""}`}
@@ -187,16 +188,16 @@ export function NotesView({
                   if (!published || g.retake !== null) openPopover(g.courseCode, "retake");
                 }}
               >
-                {note(g.retake, 1)}
+                {note(g.retake)}
               </td>
-              <td className="num col-jury">{note(g.jury, 1)}</td>
+              <td className="num col-jury">{note(g.jury)}</td>
               <td
                 className={`col-final font-bold text-[#16202b] ${!published || g.final !== null ? cellClass : ""}`}
                 onClick={() => {
                   if (!published || g.final !== null) openPopover(g.courseCode, "final");
                 }}
               >
-                {note(g.final, 2)}
+                {note(g.final)}
               </td>
               <td className="col-status">
                 {(() => {
