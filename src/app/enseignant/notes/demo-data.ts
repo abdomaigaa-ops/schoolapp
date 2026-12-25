@@ -28,6 +28,7 @@ export const DEMO_EVALUATIONS: readonly DemoEvaluation[] = [
   { id: "demo-eval-12", code: "ANG301", course: "Anglais scientifique", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
   { id: "demo-eval-13", code: "PHY3012", course: "Mécanique quantique", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
   { id: "demo-eval-14", code: "INF3012", course: "Algorithmique", evaluation: "TP — Algorithmique", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-15", code: "INF3012", course: "Algorithmique", evaluation: "Examen — Rattrapage", session: "Rattrapage", group: "Groupe MPI-2", students: 8 },
 ];
 
 /** Étudiants actifs du groupe MPI-2 (mêmes matricules et noms que la base). */

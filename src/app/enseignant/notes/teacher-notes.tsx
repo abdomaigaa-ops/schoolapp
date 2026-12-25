@@ -4,6 +4,21 @@ import { useRouter } from "next/navigation";
 import { TableScroller } from "@/components/table-scroller";
 import type { DemoEvaluation } from "./demo-data";
 
+/** Libellé de l'évaluation : le nom de la matière est déjà dans sa colonne. */
+function libelleEvaluation(intitule: string): string {
+  if (/^TP\b/i.test(intitule)) return "Travaux pratiques";
+  if (/rattrapage/i.test(intitule)) {
+    const sansSession = intitule.replace(/\s*[—–-]\s*rattrapage\s*$/i, "").trim();
+    return sansSession || "Rattrapage";
+  }
+  return intitule;
+}
+
+/** Cohorte sans le préfixe « Groupe » : « Groupe MPI-2 » → « MPI-2 ». */
+function libelleCohorte(groupe: string): string {
+  return groupe.replace(/^groupe\s+/i, "").trim();
+}
+
 export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoEvaluation[] }) {
   const router = useRouter();
 
@@ -25,7 +40,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
       </header>
 
       <TableScroller
-        cols={["20%", "17%", "20%", "22%", "16%", "20px"]}
+        cols={["15%", "17%", "29%", "18%", "16%", "20px"]}
         ariaLabel="Évaluations"
         tableClassName="notes-table teacher-notes"
         className="flex-1 min-h-0 border-b border-[var(--border)]"
@@ -45,7 +60,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
             key={item.id}
             role="button"
             tabIndex={0}
-            title={`Ouvrir la feuille de notes : ${item.code} · ${item.evaluation}`}
+            title={`Ouvrir la feuille de notes : ${item.code} · ${libelleEvaluation(item.evaluation)}`}
             onClick={() => router.push(`/enseignant/notes/${item.id}`)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -56,10 +71,10 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
             className="cursor-pointer hover:bg-[#eef2f7]"
           >
             <td className="text-center text-xs font-semibold">{item.code}</td>
-            <td className="col-module font-semibold">{item.evaluation}</td>
-            <td className="col-module">{item.course}</td>
+            <td className="col-module font-semibold">{libelleEvaluation(item.evaluation)}</td>
+            <td className="col-module col-matiere">{item.course}</td>
             <td className="text-center !whitespace-normal">{item.session}</td>
-            <td className="text-center">{item.group}</td>
+            <td className="text-center">{libelleCohorte(item.group)}</td>
             <td className="text-center">
               <svg
                 width="16"

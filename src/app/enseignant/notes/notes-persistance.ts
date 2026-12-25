@@ -24,7 +24,7 @@ export async function getFeuillesEnseignant(teacherId: string): Promise<DemoEval
     code: r.ue,
     course: r.ueTitre,
     evaluation: r.intitule,
-    session: "Ordinaire",
+    session: /rattrapage/i.test(r.intitule) ? "Rattrapage" : "Ordinaire",
     group: r.groupe,
     students: DEMO_STUDENTS.length,
   }));

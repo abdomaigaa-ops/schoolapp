@@ -14,6 +14,12 @@ export type DoctorantEval = {
 
 const codePropre = (ue: string) => ue.replace(/-/g, "");
 
+/** Cohorte sans le préfixe « Groupe » : « Groupe MPI-2 » → « MPI-2 ». */
+const cohortePropre = (groupe: string) => {
+  const s = groupe.replace(/^groupe\s+/i, "").trim();
+  return /^MPI/i.test(s) ? s : `MPI-${s}`;
+};
+
 const matiereCourte = (titre: string) => {
   const morceaux = titre.split(" et ");
   return morceaux.length > 1 ? morceaux[morceaux.length - 1].trim() : titre;
@@ -52,7 +58,7 @@ export function DoctorantNotesTable({ evaluations }: { evaluations: DoctorantEva
         </div>
       ) : (
         <TableScroller
-          cols={["20%", "17%", "20%", "22%", "16%", "20px"]}
+          cols={["15%", "17%", "29%", "18%", "16%", "20px"]}
           ariaLabel="Évaluations"
           tableClassName="notes-table teacher-notes"
           className="flex-1 min-h-0 border-b border-[var(--border)]"
@@ -84,9 +90,9 @@ export function DoctorantNotesTable({ evaluations }: { evaluations: DoctorantEva
             >
               <td className="text-center text-xs font-semibold">{codePropre(item.ue)}</td>
               <td className="col-module font-semibold">Travaux pratiques</td>
-              <td className="col-module">{matiereCourte(item.ueTitre)}</td>
+              <td className="col-module col-matiere">{matiereCourte(item.ueTitre)}</td>
               <td className="text-center !whitespace-normal">Ordinaire</td>
-              <td className="text-center">{item.groupe.toUpperCase().startsWith("MPI") ? item.groupe : `MPI-${item.groupe}`}</td>
+              <td className="text-center">{cohortePropre(item.groupe)}</td>
               <td className="text-center">
                 <svg
                   width="16"
