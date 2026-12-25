@@ -15,8 +15,19 @@ export type DemoEvaluation = {
  */
 export const DEMO_EVALUATIONS: readonly DemoEvaluation[] = [
   { id: "demo-eval-01", code: "MAT3011", course: "Suites et séries", evaluation: "Contrôle continu", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
-  { id: "demo-eval-02", code: "MAT3012", course: "Intégrales généralisées", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
-  { id: "demo-eval-03", code: "MAT3014", course: "Algèbre linéaire", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-02", code: "MAT3011", course: "Suites et séries", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-03", code: "MAT3012", course: "Algèbre linéaire", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-04", code: "PHY3011", course: "Mécanique du point", evaluation: "Contrôle continu", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-05", code: "PHY3011", course: "Mécanique du point", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-06", code: "INF3011", course: "Algorithmique et programmation", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-07", code: "INF3012", course: "Algorithmique", evaluation: "Contrôle continu", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-08", code: "INF3012", course: "Algorithmique", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-09", code: "CHM3011", course: "Chimie organique", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-10", code: "STA3011", course: "Statistiques descriptives", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-11", code: "ANG301", course: "Anglais scientifique", evaluation: "Contrôle continu", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-12", code: "ANG301", course: "Anglais scientifique", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-13", code: "PHY3012", course: "Mécanique quantique", evaluation: "Examen", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
+  { id: "demo-eval-14", code: "INF3012", course: "Algorithmique", evaluation: "TP — Algorithmique", session: "Ordinaire", group: "Groupe MPI-2", students: 8 },
 ];
 
 /** Étudiants actifs du groupe MPI-2 (mêmes matricules et noms que la base). */

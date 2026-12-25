@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { TeacherAppShell } from "../../teacher-app-shell";
-import { DEMO_EVALUATIONS } from "../demo-data";
 import { TeacherNoteSheet } from "../teacher-note-sheet";
-import { getEtatFeuilleEnseignant } from "../notes-persistance";
+import { getEtatFeuilleEnseignant, getFeuilleEnseignant } from "../notes-persistance";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +11,7 @@ type PageProps = { params: Promise<{ evaluationId: string }> };
 export default async function TeacherNoteSheetPage({ params }: PageProps) {
   const teacher = await requireTeacher();
   const { evaluationId } = await params;
-  const evaluation = DEMO_EVALUATIONS.find((e) => e.id === evaluationId);
+  const evaluation = await getFeuilleEnseignant(teacher.id, evaluationId);
   if (!evaluation) notFound();
   const etat = await getEtatFeuilleEnseignant(evaluation.id);
 

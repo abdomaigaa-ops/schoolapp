@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { TableScroller } from "@/components/table-scroller";
-import { DEMO_EVALUATIONS } from "./demo-data";
+import type { DemoEvaluation } from "./demo-data";
 
-export function TeacherNotesTable() {
+export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoEvaluation[] }) {
   const router = useRouter();
 
   return (
@@ -40,7 +40,7 @@ export function TeacherNotesTable() {
           </tr>
         }
       >
-        {DEMO_EVALUATIONS.map((item) => (
+        {evaluations.map((item) => (
           <tr
             key={item.id}
             role="button"
@@ -79,6 +79,11 @@ export function TeacherNotesTable() {
           </tr>
         ))}
       </TableScroller>
+      {evaluations.length === 0 ? (
+        <p className="px-4 py-6 text-center text-[12px] text-[#5f7083]">
+          Aucune feuille de notes ne vous est affectée pour ce semestre.
+        </p>
+      ) : null}
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
           U-Connect · Espace professionnel enseignant
