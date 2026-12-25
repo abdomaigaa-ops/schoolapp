@@ -81,6 +81,7 @@ const FEUILLES = [
   { id: "demo-eval-12", code: "ANG301", evaluation: "Examen", ens: 2 },
   { id: "demo-eval-13", code: "PHY3012", evaluation: "Examen", ens: 3 },
   { id: "demo-eval-14", code: "INF3012", evaluation: "TP — Algorithmique", ens: 4 },
+  { id: "demo-eval-15", code: "INF3012", evaluation: "Examen — Rattrapage", ens: 4 },
 ];
 
 /** TP saisis par les doctorants (seule évaluation de notes qui leur est ouverte). */
