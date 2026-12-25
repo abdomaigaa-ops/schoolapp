@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { type GradeView, type CourseStats, type StatsMetric } from "@/lib/adapter";
 import { courseStatsAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
-import { modulesAffichage, resumeModules } from "@/lib/modules";
+import { modulesAffichage, normaliserCode, resumeModules } from "@/lib/modules";
 import type { LigneAffichageModule, ModuleAffichage, ReglesNotation, DecisionModule } from "@/lib/modules";
 
 const METRIC_LABEL: Record<StatsMetric, string> = {
@@ -304,7 +304,7 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
               <tr key={m.code}>
                 <td className="col-module col-code">
                   <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
-                    {m.codeAffiche}
+                    {normaliserCode(m.code)}
                   </span>
                   <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">
                     {titreCoupe(ligne.courseTitle)}
@@ -357,7 +357,7 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
                 <span className="mod-head">
                   <span className="mod-head-txt">
                     <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
-                      {m.codeAffiche}
+                      {normaliserCode(m.code)}
                     </span>
                     <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">
                       {titre}
@@ -370,11 +370,13 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
                 <span className="course-title block leading-snug text-[#26313d]">{titre}</span>
               </td>
               {cellulesNotes({
-                cc: moyenne("cc"),
-                tp: moyenne("tp"),
-                value: moyenne("value"),
-                retake: moyenne("retake"),
-                jury: moyenne("jury"),
+                // Module à sous-modules : sa note n'apparaît que lorsque tous
+                // les sous-modules ont toutes leurs composantes saisies.
+                cc: n.finale !== null ? moyenne("cc") : null,
+                tp: n.finale !== null ? moyenne("tp") : null,
+                value: n.finale !== null ? moyenne("value") : null,
+                retake: n.finale !== null ? moyenne("retake") : null,
+                jury: n.finale !== null ? moyenne("jury") : null,
                 finale: n.finale,
                 published: publie,
                 codeStat: m.code,
@@ -397,7 +399,7 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
                   return (
                     <tr key={`${m.code}:${e.codeAffiche}`} className="mod-ecue-row">
                       <td className="col-module col-code mod-ecue-cell">
-                        <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">{e.codeAffiche}</span>
+                        <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">{normaliserCode(l.courseCode)}</span>
                         <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">{titreCoupe(l.courseTitle)}</span>
                         <span className="mod-credits-m block text-[0.625rem] leading-tight text-[#5f7083]">Crédits : {l.credits} · coef. {l.coefficient}</span>
                       </td>
