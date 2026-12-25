@@ -1,0 +1,67 @@
+/* Notes : cellules de notes à largeur stable pour les valeurs à deux
+   décimales (18.75, 15.75, jusqu'à 5 caractères) sans déborder sur la
+   colonne voisine. Les colonnes gardent la même largeur quel que soit
+   le contenu ; la décision et le code gardent leur place. */
+.notes-cols td.num,
+.notes-cols td.col-final {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  /* Notes par matière (9 colonnes). */
+  .notes-cols col:nth-child(1) { width: 11% !important; }
+  .notes-cols col:nth-child(2) { width: 22% !important; }
+  .notes-cols col:nth-child(3) { width: 9% !important; }
+  .notes-cols col:nth-child(4) { width: 9% !important; }
+  .notes-cols col:nth-child(5) { width: 9% !important; }
+  .notes-cols col:nth-child(6) { width: 9% !important; }
+  .notes-cols col:nth-child(7) { width: 9% !important; }
+  .notes-cols col:nth-child(8) { width: 10.5% !important; }
+  .notes-cols col:nth-child(9) { width: 11.5% !important; }
+
+  /* Notes par module (10 colonnes, avec Crédits). */
+  .mod-cols col:nth-child(1) { width: 9% !important; }
+  .mod-cols col:nth-child(2) { width: 18% !important; }
+  .mod-cols col:nth-child(3) { width: 9% !important; }
+  .mod-cols col:nth-child(4) { width: 9% !important; }
+  .mod-cols col:nth-child(5) { width: 9% !important; }
+  .mod-cols col:nth-child(6) { width: 9% !important; }
+  .mod-cols col:nth-child(7) { width: 9% !important; }
+  .mod-cols col:nth-child(8) { width: 10.5% !important; }
+  .mod-cols col:nth-child(9) { width: 6.5% !important; }
+  .mod-cols col:nth-child(10) { width: 11% !important; }
+
+  /* En-têtes de notes sur une ligne (« Rattrapage » ne se coupe plus). */
+  .page .notes-cols thead th.num {
+    white-space: normal;
+    font-size: 0.6875rem;
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Mobile : police et marges réduites pour tenir « 18.75 » dans la colonne. */
+  .notes-cols td.num,
+  .notes-cols td.col-final {
+    padding-left: 1px;
+    padding-right: 1px;
+    font-size: clamp(0.625rem, 2.9vw, 0.75rem);
+    letter-spacing: -0.01em;
+  }
+  .notes-cols td.col-status span[role="img"] {
+    font-size: clamp(0.625rem, 2.9vw, 0.75rem) !important;
+    letter-spacing: 0 !important;
+  }
+  /* Code + matière : coupure par syllabes et police adaptée pour limiter
+     la hauteur de la ligne. */
+  .notes-cols tbody .col-code .course-title-m {
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    overflow-wrap: break-word;
+    word-break: normal;
+    font-size: clamp(0.625rem, 2.9vw, 0.75rem);
+    line-height: 1.25;
+  }
+}
