@@ -20,7 +20,7 @@ export function TeacherNotesTable() {
         </div>
         <div className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] leading-tight text-[#68798b] sm:flex-row sm:items-center sm:gap-4 sm:text-[12px]">
           <p className="whitespace-nowrap">Année : <strong className="font-semibold text-[#16202b]">2026/2027</strong></p>
-          <p className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">Semestre 1</strong></p>
+          <p className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">Semestre 3</strong></p>
         </div>
       </header>
 

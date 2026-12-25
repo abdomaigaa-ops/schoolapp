@@ -8,6 +8,7 @@ import { ErreurApi } from "@/features/encadrement/server/http";
 import { repondreFil } from "@/features/encadrement/server/mail-service";
 import { deposerVersionEtudiant } from "@/features/encadrement/server/documents-service";
 import { echapperHtml } from "@/features/encadrement/domain/sanitize";
+import { publierNotesAuxEtudiants } from "@/lib/publication-notes";
 import {
   enregistrerNotesTp,
   soumettreNotesTp,
@@ -59,6 +60,9 @@ export async function soumettreNotesAction(evaluationId: string, formData: FormD
   let erreur = "";
   try {
     await soumettreNotesTp(student, evaluationId, notes);
+    // Transmission = publication immédiate pour les étudiants (validation
+    // administrative simulée). À terme, la publication attendra la validation.
+    await publierNotesAuxEtudiants(evaluationId);
   } catch (e) {
     erreur = messageErreur(e, "Transmission impossible.");
   }

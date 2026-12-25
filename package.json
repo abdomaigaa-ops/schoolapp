@@ -8,7 +8,8 @@
     "test": "vitest run",
     "start": "next start -H 0.0.0.0 -p 3000",
     "db:push": "prisma db push",
-    "db:seed": "node prisma/seed.mjs"
+    "db:seed": "node prisma/seed.mjs && node prisma/harmoniser.mjs",
+    "db:harmoniser": "node prisma/harmoniser.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",

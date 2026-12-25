@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { ErreurApi } from "@/features/encadrement/server/http";
+import { publierNotesAuxEtudiants } from "@/lib/publication-notes";
 import { DEMO_EVALUATIONS, DEMO_STUDENTS } from "./demo-data";
 
 export type StatutFeuille = "a_saisir" | "enregistre" | "soumis";
@@ -18,13 +19,30 @@ function evaluationDemo(evaluationId: string) {
   return ev;
 }
 
+/** Retrouve les comptes étudiants réels à partir des matricules de la feuille. */
+async function etudiantsReels(): Promise<Map<string, { id: string; number: string }>> {
+  const rows = await db.student.findMany({
+    where: { studentNumber: { in: DEMO_STUDENTS.map((s) => s.number) } },
+    select: { id: true, studentNumber: true },
+  });
+  const map = new Map<string, { id: string; number: string }>();
+  for (const r of rows) map.set(r.studentNumber, { id: r.id, number: r.studentNumber });
+  return map;
+}
+
 export async function getEtatFeuilleEnseignant(evaluationId: string): Promise<EtatFeuilleEnseignant> {
   if (!DEMO_EVALUATIONS.some((e) => e.id === evaluationId)) return { statut: "a_saisir", notes: {} };
   const row = await db.evaluationCentrale.findFirst({ where: { id: evaluationId, type: TYPE_FEUILLE } });
   if (!row) return { statut: "a_saisir", notes: {} };
   const lignes = await db.noteEvaluation.findMany({ where: { evaluationId } });
+  const reels = await etudiantsReels();
+  const idVersNumero = new Map<string, string>();
+  for (const r of reels.values()) idVersNumero.set(r.id, r.number);
   const notes: Record<string, number | null> = {};
-  for (const l of lignes) notes[l.etudiantId] = l.valeur;
+  for (const l of lignes) {
+    const cle = idVersNumero.get(l.etudiantId) ?? l.etudiantId;
+    notes[cle] = l.valeur;
+  }
   return { statut: statutRow(row.statut), notes };
 }
 
@@ -53,9 +71,14 @@ async function ecrireFeuille(
     throw new ErreurApi(409, "EVALUATION_SOUMISE", "Cette feuille a déjà été transmise.");
   }
   const propres = valeursPropres(valeurs);
+  const reels = await etudiantsReels();
   const maintenant = new Date();
   const etudiants = JSON.stringify(
-    DEMO_STUDENTS.map((s) => ({ id: s.number, matricule: s.number, nom: `${s.lastName} ${s.firstName}` })),
+    DEMO_STUDENTS.map((s) => ({
+      id: reels.get(s.number)?.id ?? s.number,
+      matricule: s.number,
+      nom: `${s.firstName} ${s.lastName}`,
+    })),
   );
   const envoi = statutFinal === "soumis" ? { soumisLe: maintenant, soumisPar: teacherId } : {};
   await db.$transaction(async (tx) => {
@@ -75,9 +98,20 @@ async function ecrireFeuille(
         enregistrePar: teacherId,
         ...envoi,
       },
-      update: { statut: statutFinal, enregistreLe: maintenant, enregistrePar: teacherId, ...envoi },
+      update: {
+        ue: ev.code,
+        ueTitre: ev.course,
+        groupe: ev.group,
+        intitule: ev.evaluation,
+        etudiants,
+        statut: statutFinal,
+        enregistreLe: maintenant,
+        enregistrePar: teacherId,
+        ...envoi,
+      },
     });
-    for (const [etudiantId, valeur] of Object.entries(propres)) {
+    for (const [numero, valeur] of Object.entries(propres)) {
+      const etudiantId = reels.get(numero)?.id ?? numero;
       await tx.noteEvaluation.upsert({
         where: { evaluationId_etudiantId: { evaluationId, etudiantId } },
         create: { evaluationId, etudiantId, valeur, updatedBy: teacherId },
@@ -94,9 +128,20 @@ async function ecrireFeuille(
       },
     });
   });
+
+  // Transmission = publication immédiate pour les étudiants (validation administrative simulée).
+  // À terme, la publication attendra la validation de l'administration.
+  if (statutFinal === "soumis") {
+    await publierNotesAuxEtudiants(evaluationId);
+  }
+
   const lignes = await db.noteEvaluation.findMany({ where: { evaluationId } });
+  const idVersNumero = new Map<string, string>();
+  for (const r of reels.values()) idVersNumero.set(r.id, r.number);
   const notes: Record<string, number | null> = {};
-  for (const l of lignes) notes[l.etudiantId] = l.valeur;
+  for (const l of lignes) {
+    notes[idVersNumero.get(l.etudiantId) ?? l.etudiantId] = l.valeur;
+  }
   return { statut: statutFinal, notes };
 }
 
