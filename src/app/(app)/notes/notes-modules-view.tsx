@@ -19,11 +19,12 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 // Mobile : Code + Matière dans une seule colonne (col-matiere masquée).
 // Tablette et ordinateur : colonnes séparées (largeurs dans globals.css,
 // clés notes-cols).
-const COLS = ["25%", "0px", "9%", "9%", "9%", "9%", "8%", "12%", "0px", "19%"];
+const COLS = ["27%", "0px", "9.5%", "9.5%", "9.5%", "9.5%", "9.5%", "11%", "0px", "14.5%"];
 
-function note(value: number | null, digits: number): string {
+// Deux décimales sans arrondi à une décimale : 18,75 reste 18,75.
+function note(value: number | null): string {
   if (value === null) return "—";
-  const s = value.toFixed(digits);
+  const s = value.toFixed(2);
   const intPart = s.split(".")[0];
   if (intPart.length === 1) return "\u2007" + s;
   return s;
@@ -191,20 +192,20 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
     return (
       <>
         <td className={`num ${cls(clickable("cc"))}`} onClick={() => clickable("cc") && openPopover(codeStat, "cc")}>
-          {note(cc, 1)}
+          {note(cc)}
         </td>
         <td className={`num ${cls(clickable("tp"))}`} onClick={() => clickable("tp") && openPopover(codeStat, "tp")}>
-          {note(tp, 1)}
+          {note(tp)}
         </td>
         <td className={`num ${cls(clickable("value"))}`} onClick={() => clickable("value") && openPopover(codeStat, "value")}>
-          {note(value, 1)}
+          {note(value)}
         </td>
         <td className={`num ${cls(clickable("retake"))}`} onClick={() => clickable("retake") && openPopover(codeStat, "retake")}>
-          {note(retake, 1)}
+          {note(retake)}
         </td>
-        <td className="num col-jury">{note(jury, 1)}</td>
+        <td className="num col-jury">{note(jury)}</td>
         <td className={`col-final font-bold text-[#16202b] ${cls(clickable("final"))}`} onClick={() => clickable("final") && openPopover(codeStat, "final")}>
-          {note(finale, 2)}
+          {note(finale)}
         </td>
         <td className="num col-credits-mod">{credits === null || credits === undefined ? "—" : String(credits)}</td>
       </>
