@@ -54,14 +54,20 @@
     font-size: clamp(0.625rem, 2.9vw, 0.75rem) !important;
     letter-spacing: 0 !important;
   }
-  /* Code + matière : coupure par syllabes et police adaptée pour limiter
+  /* Code + matière : retours aux espaces uniquement, jamais de césure
+     par syllabes (comme les sous-modules). Police adaptée pour limiter
      la hauteur de la ligne. */
   .notes-cols tbody .col-code .course-title-m {
-    hyphens: auto;
-    -webkit-hyphens: auto;
+    hyphens: none;
+    -webkit-hyphens: none;
     overflow-wrap: break-word;
     word-break: normal;
     font-size: clamp(0.625rem, 2.9vw, 0.75rem);
     line-height: 1.25;
+  }
+  /* Module à sous-modules : la flèche est à côté du code (en haut à droite),
+     le titre peut donc utiliser toute la largeur de la cellule. */
+  .mod-cols tbody .col-code .mod-head-txt {
+    padding-right: 0;
   }
 }
