@@ -75,3 +75,58 @@
     top: 1px;
   }
 }
+
+/* Liste des évaluations (enseignant et doctorant, mobile) : la matière est
+   large pour ne pas couper les mots ; le code et la session sont plus étroits.
+   La cohorte s'affiche sans le préfixe « Groupe » (MPI-2). */
+@media (max-width: 767.98px) {
+  .page .notes-table.teacher-notes thead th,
+  .page .notes-table.teacher-notes td {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  .page .notes-table.teacher-notes td {
+    font-size: clamp(0.625rem, 2.9vw, 0.75rem);
+  }
+  .page .notes-table.teacher-notes td.col-module {
+    padding-left: 5px;
+    padding-right: 3px;
+    vertical-align: middle;
+  }
+  /* Colonnes étroites (code, session, cohorte) : jamais de coupure au milieu
+     d'un mot. */
+  .page .notes-table.teacher-notes td:nth-child(1),
+  .page .notes-table.teacher-notes td:nth-child(4),
+  .page .notes-table.teacher-notes td:nth-child(5) {
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: none;
+    -webkit-hyphens: none;
+    white-space: normal;
+  }
+  .page .notes-table.teacher-notes td.col-matiere {
+    hyphens: none;
+    -webkit-hyphens: none;
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.25;
+  }
+  .page .notes-table.teacher-notes td.col-module.font-semibold {
+    line-height: 1.25;
+  }
+}
+
+/* Très petits écrans (320 px) : police réduite pour garder « PHY3011 » et
+   « Travaux » entiers. */
+@media (max-width: 359.98px) {
+  .page .notes-table.teacher-notes td {
+    font-size: 0.59375rem;
+  }
+  .page .notes-table.teacher-notes td.col-module {
+    padding-left: 4px;
+    padding-right: 2px;
+  }
+  /* Un peu plus de place au code (MAT3012, PHY3011). */
+  .page .notes-table.teacher-notes col:nth-child(1) { width: 16% !important; }
+  .page .notes-table.teacher-notes col:nth-child(3) { width: 28% !important; }
+}
