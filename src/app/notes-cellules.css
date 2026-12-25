@@ -168,7 +168,24 @@
     padding-left: 4px;
     padding-right: 2px;
   }
-  /* Un peu plus de place au code (MAT3012, PHY3011). */
-  .page .notes-table.teacher-notes col:nth-child(1) { width: 16% !important; }
-  .page .notes-table.teacher-notes col:nth-child(3) { width: 28% !important; }
+
+}
+
+/* Liste des evaluations (enseignant et doctorant) : le code de matiere
+   reste sur une seule ligne dans sa cellule, sans retour ni debordement. */
+@media (max-width: 767.98px) {
+  .page .notes-table.teacher-notes col:nth-child(1) { width: 19% !important; }
+  .page .notes-table.teacher-notes col:nth-child(3) { width: 25% !important; }
+  .page .notes-table.teacher-notes td:nth-child(1),
+  .page .notes-table.teacher-notes thead th:nth-child(1) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+}
+
+/* Mes affectations (doctorant) : le code de matiere reste sur une ligne. */
+@media (max-width: 767px) {
+  .aff-table col:nth-child(1) { width: 20% !important; }
+  .aff-table col:nth-child(2) { width: 30% !important; }
 }

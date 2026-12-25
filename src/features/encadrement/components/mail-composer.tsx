@@ -82,7 +82,6 @@ export function MailComposer({
       id: p.id,
     })),
   );
-  const [brouillonId, setBrouillonId] = useState<string | null>(initialBrouillonId);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -115,6 +114,9 @@ export function MailComposer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
+  const brouillonIdRef = useRef<string | null>(initialBrouillonId);
+  const savePromiseRef = useRef<Promise<boolean> | null>(null);
+  const envoiEnCoursRef = useRef(false);
   const idemKeyRef = useRef<string>(uid());
   const initialSetRef = useRef(false);
   const savedRangeRef = useRef<Range | null>(null);
@@ -162,6 +164,10 @@ export function MailComposer({
     dirtyRef.current = true;
   }
 
+  function majBrouillonId(id: string | null) {
+    brouillonIdRef.current = id;
+  }
+
   function contenuPourVide() {
     const html = bodyRef.current?.innerHTML ?? corps;
     const ids = pieces.filter((p) => p.id).map((p) => p.id as string);
@@ -180,14 +186,26 @@ export function MailComposer({
   }
 
   async function saveBrouillon(): Promise<boolean> {
+    if (envoiEnCoursRef.current) return true;
+    const p = sauvegarderBrouillon();
+    savePromiseRef.current = p;
+    try {
+      return await p;
+    } finally {
+      if (savePromiseRef.current === p) savePromiseRef.current = null;
+    }
+  }
+
+  async function sauvegarderBrouillon(): Promise<boolean> {
     if (estVide()) {
       // Ne jamais créer de brouillon vide ; s'il en existe un, le supprimer.
-      if (!brouillonId || !dirtyRef.current) return true;
+      const idExistant = brouillonIdRef.current;
+      if (!idExistant || !dirtyRef.current) return true;
       setSaveState("saving");
       try {
-        const res = await api.supprimerBrouillon(brouillonId);
+        const res = await api.supprimerBrouillon(idExistant);
         if (!res.ok) throw new Error(res.message);
-        setBrouillonId(null);
+        majBrouillonId(null);
         setSavedAt(null);
         setSaveState("idle");
         dirtyRef.current = false;
@@ -212,10 +230,10 @@ export function MailComposer({
         corps_html: clean,
         pieces_jointes: ids,
       };
-      let id = brouillonId;
+      let id = brouillonIdRef.current;
       if (!id) {
         id = uid();
-        setBrouillonId(id);
+        majBrouillonId(id);
       }
       const res = await api.enregistrerBrouillon(id, payload);
       if (!res.ok) throw new Error(res.message);
@@ -231,7 +249,7 @@ export function MailComposer({
   async function fermer() {
     if (!estVide()) {
       await saveBrouillon();
-    } else if (brouillonId && dirtyRef.current) {
+    } else if (brouillonIdRef.current && dirtyRef.current) {
       await saveBrouillon();
     }
     window.dispatchEvent(new Event("schoolapp:mail-refresh"));
@@ -239,15 +257,33 @@ export function MailComposer({
   }
 
   async function supprimerBrouillon() {
-    if (brouillonId) {
+    const id = brouillonIdRef.current;
+    if (id) {
       try {
-        await api.supprimerBrouillon(brouillonId);
+        await api.supprimerBrouillon(id);
       } catch {
         /* ignore */
       }
     }
     window.dispatchEvent(new Event("schoolapp:mail-refresh"));
     router.push(retour);
+  }
+
+  /** Apres un envoi reussi : plus aucun brouillon ne doit rester ni etre recree. */
+  async function terminerBrouillonApresEnvoi() {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    dirtyRef.current = false;
+    const id = brouillonIdRef.current;
+    if (!id) return;
+    try {
+      await api.supprimerBrouillon(id);
+    } catch {
+      /* ignore */
+    }
+    majBrouillonId(null);
+    setSavedAt(null);
+    setSaveState("idle");
   }
 
   async function envoyer(programme?: string) {
@@ -266,6 +302,16 @@ export function MailComposer({
       if (!ok) return;
     }
     setSending(true);
+    envoiEnCoursRef.current = true;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (savePromiseRef.current) {
+      try {
+        await savePromiseRef.current;
+      } catch {
+        /* ignore */
+      }
+    }
     try {
       const ids = pieces.filter((p) => p.id).map((p) => p.id as string);
       const html = retirerImagesJointes(sanitizeHtml(bodyRef.current?.innerHTML ?? ""), ids);
@@ -282,13 +328,7 @@ export function MailComposer({
           fil_id: initial.fil_id,
         });
         if (!r.ok) throw new Error(r.message);
-        if (brouillonId) {
-          try {
-            await api.supprimerBrouillon(brouillonId);
-          } catch {
-            /* ignore */
-          }
-        }
+        await terminerBrouillonApresEnvoi();
         setProgramOpen(false);
         window.dispatchEvent(new Event("schoolapp:mail-refresh"));
         router.push(retour);
@@ -325,13 +365,7 @@ export function MailComposer({
         );
       }
       if (!res.ok) throw new Error(res.message);
-      if (brouillonId) {
-        try {
-          await api.supprimerBrouillon(brouillonId);
-        } catch {
-          /* ignore */
-        }
-      }
+      await terminerBrouillonApresEnvoi();
       try {
         sessionStorage.setItem(
           "uconnect:mail-toast",
@@ -343,6 +377,7 @@ export function MailComposer({
       window.dispatchEvent(new Event("schoolapp:mail-refresh"));
       router.push(retour);
     } catch (e) {
+      envoiEnCoursRef.current = false;
       const message = e instanceof Error ? e.message : "Envoi impossible.";
       if (programme) setProgramError(message);
       else setSendError(message);
