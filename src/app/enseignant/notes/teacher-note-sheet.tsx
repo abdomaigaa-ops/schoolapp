@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { type DemoEvaluation, DEMO_STUDENTS } from "./demo-data";
+import { enregistrerNotesEnseignantAction, soumettreNotesEnseignantAction } from "./actions";
 import { buildCsvModel, downloadCsv, downloadCsvBlob, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
 import {
   describeImport,
@@ -53,21 +54,33 @@ function IconSpinner() {
   );
 }
 
-export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }) {
+export function TeacherNoteSheet({
+  evaluation,
+  initialNotes = {},
+  initialStatut = "a_saisir",
+}: {
+  evaluation?: DemoEvaluation;
+  initialNotes?: Record<string, number | null>;
+  initialStatut?: string;
+}) {
   const EVAL = evaluation ?? { code: "MAT3011", course: "Analyse numérique", evaluation: "Contrôle continu", id: "demo-eval-01", session: "Ordinaire", group: "MPI-2", students: 4 };
 
   const codeFeuille = `${EVAL.code}-CC-2026S1`;
 
   const [grades, setGrades] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
-    for (const s of DEMO_STUDENTS) init[s.number] = "";
+    for (const s of DEMO_STUDENTS) {
+      const v = initialNotes[s.number];
+      init[s.number] = v != null ? String(v) : "";
+    }
     return init;
   });
   const [draftModalOpen, setDraftModalOpen] = useState(false);
   const [transmitModalOpen, setTransmitModalOpen] = useState(false);
   const [transmitting, setTransmitting] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const [savedDraft, setSavedDraft] = useState(false);
+  const [locked, setLocked] = useState(initialStatut === "soumis");
+  const [savedDraft, setSavedDraft] = useState(initialStatut === "enregistre");
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -184,17 +197,25 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     setDraftModalOpen(false);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (locked) return;
+    setSaveError(null);
+    const res = await enregistrerNotesEnseignantAction(EVAL.id, grades);
+    if (!res.ok) {
+      setSaveError(res.erreur);
+      return;
+    }
     setSavedDraft(true);
     openDraftModal();
   };
 
-  const handleSaveClick = () => {
+  const handleSaveClick = async () => {
+    if (locked) return;
     if (savedDraft) {
       setSavedDraft(false);
       return;
     }
-    handleSave();
+    await handleSave();
   };
 
   const toggleSearch = () => {
@@ -220,10 +241,17 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   };
 
   const handleTransmit = async () => {
+    if (locked) return;
     setTransmitting(true);
-    await new Promise((r) => setTimeout(r, 800));
+    setSaveError(null);
+    const res = await soumettreNotesEnseignantAction(EVAL.id, grades);
     setTransmitting(false);
     setTransmitModalOpen(false);
+    if (!res.ok) {
+      setSaveError(res.erreur);
+      return;
+    }
+    setSavedDraft(true);
     setLocked(true);
   };
 
@@ -255,6 +283,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   }
 
   const openImport = () => {
+    if (locked) return;
     abortActiveUpload();
     clearImport();
     setImportOpen(true);
@@ -708,8 +737,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
               type="button"
               onClick={openImport}
               ref={importerButtonRef}
+              disabled={locked}
               aria-label="Importer des notes"
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#e8f1fd] px-2.5 text-[12px] font-semibold text-[#1c3552] hover:bg-[#dbe8fb]"
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#e8f1fd] px-2.5 text-[12px] font-semibold text-[#1c3552] hover:bg-[#dbe8fb] disabled:cursor-not-allowed disabled:bg-[#eef1f5] disabled:text-[#9aa7b5]"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <line x1="12" y1="19" x2="12" y2="5" />
@@ -742,6 +772,12 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
           </div>
         )}
       </header>
+
+      {saveError && (
+        <p role="alert" className="mx-4 mt-3 rounded-[6px] bg-[#fdecea] px-4 py-2.5 text-sm font-medium text-[#c62828] sm:mx-6">
+          {saveError}
+        </p>
+      )}
 
       <TableScroller
             cols={isMd
@@ -785,12 +821,13 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                       ref={(el) => { inputRefs.current[student.number] = el; }}
                       type="text"
                       inputMode="decimal"
-                      disabled={locked || savedDraft}
+                      disabled={locked}
+                      readOnly={savedDraft}
                       value={grades[student.number]}
                       onChange={(e) =>
                         setGrades((g) => ({ ...g, [student.number]: e.target.value }))
                       }
-                      className={`h-9 w-full min-w-[60px] rounded border ${borderClass} px-1.5 py-0.5 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
+                      className={`h-9 w-full min-w-[60px] rounded border ${borderClass} px-1.5 py-0.5 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] read-only:bg-[#f0f4f8] disabled:bg-[#f0f4f8] disabled:text-[#9aa7b5] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
                       aria-label={`Note de ${student.lastName} ${student.firstName}`}
                     />
                   </td>
@@ -835,25 +872,24 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
               </div>
             ) : null}
           </div>
-          {!locked && (
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSaveClick}
-                className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-[12px] font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:flex-none md:min-w-[110px]"
-              >
-                {savedDraft ? "Modifier" : "Enregistrer"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTransmitModalOpen(true)}
-                disabled={missing.length > 0 || invalid.length > 0 || !savedDraft}
-                className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:flex-none md:min-w-[110px]"
-              >
-                Transmettre
-              </button>
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveClick}
+              disabled={locked}
+              className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-[12px] font-semibold text-[#1c3552] hover:bg-[#f0f4f8] disabled:cursor-not-allowed disabled:border-[#cbd5e1] disabled:bg-[#eef1f5] disabled:text-[#9aa7b5] md:flex-none md:min-w-[110px]"
+            >
+              {savedDraft ? "Modifier" : "Enregistrer"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTransmitModalOpen(true)}
+              disabled={locked || missing.length > 0 || invalid.length > 0 || !savedDraft}
+              className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:bg-[#cbd5e1] disabled:text-white md:flex-none md:min-w-[110px]"
+            >
+              Transmettre
+            </button>
+          </div>
         </div>
       </div>
 
