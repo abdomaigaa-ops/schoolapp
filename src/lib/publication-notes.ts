@@ -1,17 +1,7 @@
 import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
 import { invalidate } from "@/lib/cache";
-
-type Creneau = "cc" | "tp" | "value";
-
-/** Colonne de la note selon la nature de l'évaluation. */
-function creneauDe(type: string, intitule: string): Creneau {
-  if (type === "TP") return "tp";
-  const t = intitule.toLowerCase();
-  if (t.includes("contrôle continu") || t.includes("controle continu")) return "cc";
-  if (t.includes("travaux pratiques") || /\btp\b/.test(t)) return "tp";
-  return "value";
-}
+import { creneauEvaluation } from "@/lib/matieres";
 
 /**
  * Rend visibles aux étudiants les notes d'une évaluation transmise.
@@ -27,7 +17,7 @@ export async function publierNotesAuxEtudiants(evaluationId: string): Promise<nu
   const notes = await db.noteEvaluation.findMany({ where: { evaluationId } });
   if (notes.length === 0) return 0;
 
-  const creneau = creneauDe(ev.type, ev.intitule);
+  const creneau = creneauEvaluation(ev.type, ev.intitule);
   const cles = [...new Set(notes.map((n) => n.etudiantId))];
   const etudiants = await db.student.findMany({
     where: { OR: [{ id: { in: cles } }, { studentNumber: { in: cles } }] },
