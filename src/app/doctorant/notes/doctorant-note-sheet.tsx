@@ -234,6 +234,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
   }
 
   const openImport = () => {
+    if (locked) return;
     abortActiveUpload();
     clearImport();
     setImportOpen(true);
@@ -693,8 +694,9 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
               type="button"
               onClick={openImport}
               ref={importerButtonRef}
+              disabled={locked}
               aria-label="Importer des notes"
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#e8f1fd] px-2.5 text-[12px] font-semibold text-[#1c3552] hover:bg-[#dbe8fb]"
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#e8f1fd] px-2.5 text-[12px] font-semibold text-[#1c3552] hover:bg-[#dbe8fb] disabled:cursor-not-allowed disabled:bg-[#eef1f5] disabled:text-[#9aa7b5]"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <line x1="12" y1="19" x2="12" y2="5" />
@@ -788,11 +790,12 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
                     ref={(el) => { inputRefs.current[student.id] = el; }}
                     type="text"
                     inputMode="decimal"
-                    disabled={locked || savedDraft}
+                    disabled={locked}
+                    readOnly={savedDraft}
                     name={`note_${student.id}`}
                     value={grades[student.id]}
                     onChange={(e) => setGrades((g) => ({ ...g, [student.id]: e.target.value }))}
-                    className={`h-9 w-full min-w-[60px] rounded border ${borderClass} px-1.5 py-0.5 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
+                    className={`h-9 w-full min-w-[60px] rounded border ${borderClass} px-1.5 py-0.5 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] read-only:bg-[#f0f4f8] disabled:bg-[#f0f4f8] disabled:text-[#9aa7b5] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
                     aria-label={`Note de ${student.nom}`}
                   />
                 </td>
@@ -829,25 +832,24 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
                 </div>
               ) : null}
             </div>
-            {!locked && (
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="submit"
-                  onClick={handleSaveClick}
-                  className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-[12px] font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:flex-none md:min-w-[110px]"
-                >
-                  {savedDraft ? "Modifier" : "Enregistrer"}
-                </button>
-                <button
-                  type="submit"
-                  formAction={soumettreNotesAction.bind(null, ev.id)}
-                  disabled={missing.length > 0 || invalid.length > 0 || !savedDraft}
-                  className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:flex-none md:min-w-[110px]"
-                >
-                  Transmettre
-                </button>
-              </div>
-            )}
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="submit"
+                onClick={handleSaveClick}
+                disabled={locked}
+                className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-[12px] font-semibold text-[#1c3552] hover:bg-[#f0f4f8] disabled:cursor-not-allowed disabled:border-[#cbd5e1] disabled:bg-[#eef1f5] disabled:text-[#9aa7b5] md:flex-none md:min-w-[110px]"
+              >
+                {savedDraft ? "Modifier" : "Enregistrer"}
+              </button>
+              <button
+                type="submit"
+                formAction={soumettreNotesAction.bind(null, ev.id)}
+                disabled={locked || missing.length > 0 || invalid.length > 0 || !savedDraft}
+                className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:bg-[#cbd5e1] disabled:text-white md:flex-none md:min-w-[110px]"
+              >
+                Transmettre
+              </button>
+            </div>
           </div>
         </div>
       </form>
