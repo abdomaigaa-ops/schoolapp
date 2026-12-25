@@ -210,6 +210,10 @@ export type NoteEcue = {
   coefficient: number;
   credits: number;
   published?: boolean;
+  /** La matière comporte un CC : la note de CC est exigée pour la note finale. */
+  aCc?: boolean;
+  /** La matière comporte un TP : la note de TP est exigée pour la note finale. */
+  aTp?: boolean;
   /**
    * Défaillance EXPLICITE saisie par la scolarité. Défaut NORMAL.
    * « DEF » n'apparaît que si statutDefaillance === "DEFAILLANT".
@@ -354,6 +358,9 @@ function arrondi2(n: number): number {
 /** Note finale d'une ECUE sans l'effet du jury (base de comparaison VC). */
 function finaleSansJury(n: NoteEcue, regles: ReglesNotation): number | null {
   if (n.value === null) return null;
+  // La note finale attend toutes les composantes de la matière (CC, TP, examen).
+  if (n.aCc && n.cc === null) return null;
+  if (n.aTp && n.tp === null) return null;
   const exam =
     regles.meilleureSessionRattrapage && n.retake !== null ? Math.max(n.value, n.retake) : n.value;
   const { poidsCc, poidsTp, poidsExamen } = regles.schema;
@@ -450,8 +457,23 @@ export function noteModule(
   moduleUe: ModuleUe,
   notes: NoteEcue[],
   regles: ReglesNotation = REGLES_ECOLE_INGENIEUR,
+  options: { juryActif?: boolean } = {},
 ): NoteModule {
-  const parCode = new Map(notes.map((n) => [normaliserCode(n.code), n] as const));
+  // Les décisions (validé / non validé) ne s'affichent qu'après activation par le jury.
+  const juryActif = options.juryActif ?? true;
+  const parCode = new Map<string, NoteEcue>();
+  const parCodeNormalise = new Map<string, NoteEcue>();
+  for (const n of notes) {
+    if (!parCode.has(n.code)) parCode.set(n.code, n);
+    const cle = normaliserCode(n.code);
+    if (!parCodeNormalise.has(cle)) parCodeNormalise.set(cle, n);
+  }
+  const trouverNote = (code: string) =>
+    parCode.get(code) ?? parCodeNormalise.get(normaliserCode(code));
+  const decisionEcueAffichee = (note: NoteEcue): DecisionEcue => {
+    if (!juryActif) return estDefaillant(note, regles) ? "DEF" : null;
+    return decisionEcue(note, regles);
+  };
   const defaillante = notes.find((n) => estDefaillant(n, regles));
   if (defaillante) {
     return {
@@ -465,7 +487,7 @@ export function noteModule(
       sourceDefaillance: defaillante.sourceDefaillance ?? null,
       consigneDefaillant: CONSIGNE_DEFAILLANT,
       detailEcue: moduleUe.ecues.map((e) => {
-        const n = parCode.get(normaliserCode(e.code));
+        const n = trouverNote(e.code);
         return {
           code: e.code,
           finale: null,
@@ -482,12 +504,12 @@ export function noteModule(
   let releveParJury = false;
   let rattrapageUtile = false;
   for (const def of moduleUe.ecues) {
-    const note = parCode.get(normaliserCode(def.code));
+    const note = trouverNote(def.code);
     const finale = note ? computeFinalEcue(note, regles) : null;
     detailEcue.push({
       code: def.code,
       finale,
-      decision: note ? decisionEcue(note, regles) : null,
+      decision: note ? decisionEcueAffichee(note) : null,
     });
     if (!note || note.published === false || finale === null) {
       toutesPubliees = false;
@@ -520,7 +542,8 @@ export function noteModule(
   const finale = arrondi2(somme / poidsTotal);
   const valide = finale >= regles.seuilValidation && (toutesValidees || regles.compensationModule);
   let decision: DecisionModule;
-  if (!valide) decision = "NV";
+  if (!juryActif) decision = "...";
+  else if (!valide) decision = "NV";
   // « VC » seulement si la compensation est activée dans la configuration
   // (défaut : désactivée). Sinon le jury relève la note sans changer le sigle.
   else if (releveParJury && regles.compensationSemestre) decision = "VC";
@@ -579,6 +602,9 @@ export type LigneNoteBrute = {
   credits: number;
   semester: string;
   published: boolean;
+  /** La matière comporte un CC / un TP (déduit des évaluations déclarées). */
+  aCc?: boolean;
+  aTp?: boolean;
 };
 
 /** Regroupe des lignes de notes en modules UE (code parent commun). */
@@ -658,6 +684,7 @@ export type ModuleAffichage = {
 export function modulesAffichage(
   lignes: LigneAffichageModule[],
   regles: ReglesNotation,
+  options: { juryActif?: boolean } = {},
 ): ModuleAffichage[] {
   const groupes = new Map<string, { titre: string; lignes: LigneAffichageModule[] }>();
   for (const l of lignes) {
@@ -676,7 +703,7 @@ export function modulesAffichage(
       semestre: g.lignes.length ? (semestreEnNombre(g.lignes[0].semester) ?? 0) : 0,
       credits: g.lignes.reduce((s, l) => s + (l.credits ?? 0), 0),
       ecues: g.lignes.map((l) => ({
-        code: normaliserCode(l.courseCode) || l.courseCode,
+        code: l.courseCode,
         intitule: l.courseTitle,
         coefficient: l.coefficient,
         credits: l.credits,
@@ -693,6 +720,8 @@ export function modulesAffichage(
       coefficient: l.coefficient,
       credits: l.credits,
       published: l.published,
+      aCc: l.aCc,
+      aTp: l.aTp,
       statutDefaillance: l.statutDefaillance ?? "NORMAL",
       motifDefaillance: l.motifDefaillance ?? null,
       sourceDefaillance: l.sourceDefaillance ?? null,
@@ -707,7 +736,7 @@ export function modulesAffichage(
     };
   });
   const notesModules = appliquerCompensationSemestre(
-    bruts.map((b) => noteModule(b.moduleUe, b.notes, regles)),
+    bruts.map((b) => noteModule(b.moduleUe, b.notes, regles, options)),
     regles,
   );
   return bruts.map((b, i) => ({
