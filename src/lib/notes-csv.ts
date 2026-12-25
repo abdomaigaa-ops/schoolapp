@@ -60,10 +60,27 @@ function detectSeparator(headerLine: string): string {
     { sep: ";", n: (headerLine.match(/;/g) || []).length },
     { sep: ",", n: (headerLine.match(/,/g) || []).length },
     { sep: "\t", n: (headerLine.match(/\t/g) || []).length },
+    { sep: "|", n: (headerLine.match(/\|/g) || []).length },
   ];
   counts.sort((a, b) => b.n - a.n);
   if (counts[0].n === 0) return ";";
   return counts[0].sep;
+}
+
+/** Découpe une ligne ; un tableau Markdown (séparé par « | ») perd ses barres de bord. */
+function splitRow(line: string, separator: string): string[] {
+  if (separator === "|") {
+    let body = line.trim();
+    if (body.startsWith("|")) body = body.slice(1);
+    if (body.endsWith("|")) body = body.slice(0, -1);
+    return body.split("|").map((c) => c.trim());
+  }
+  return line.split(separator);
+}
+
+/** Ligne d'alignement d'un tableau Markdown, par exemple « | --- | --- | ». */
+function isTableSeparatorRow(cols: string[]): boolean {
+  return cols.length > 0 && cols.every((c) => /^:?-{1,}:?$/.test(c.trim()));
 }
 
 function splitLines(text: string): string[] {
@@ -133,7 +150,7 @@ export function analyzeCsv(
 
   const headerLine = allLines[nonEmptyIndices[0]];
   const separator = detectSeparator(headerLine);
-  const headerCols = headerLine.split(separator).map((c) => c.trim().toLowerCase());
+  const headerCols = splitRow(headerLine, separator).map((c) => c.trim().toLowerCase());
 
   const idxMatricule = headerCols.findIndex((c) => c === "matricule");
   const idxNote = headerCols.findIndex((c) => c === "note");
@@ -161,10 +178,15 @@ export function analyzeCsv(
     noteRaw: string;
   };
   const rows: Row[] = [];
+  let skippedRows = 0;
   for (let i = 1; i < nonEmptyIndices.length; i++) {
     const physicalLine = nonEmptyIndices[i] + 1;
     const line = allLines[nonEmptyIndices[i]];
-    const cols = line.split(separator);
+    const cols = splitRow(line, separator);
+    if (separator === "|" && isTableSeparatorRow(cols)) {
+      skippedRows++;
+      continue;
+    }
     const matricule = (cols[idxMatricule] ?? "").trim();
     const nom = idxNom >= 0 ? (cols[idxNom] ?? "").trim() : "";
     const prenom = idxPrenom >= 0 ? (cols[idxPrenom] ?? "").trim() : "";
@@ -172,6 +194,7 @@ export function analyzeCsv(
     const noteRaw = (cols[idxNote] ?? "").trim();
     rows.push({ physicalLine, cols, matricule, nom, prenom, codeFeuille, noteRaw });
   }
+  if (skippedRows > 0) base.totalLines = nonEmptyIndices.length - skippedRows;
 
   // code_feuille validation
   for (const r of rows) {
