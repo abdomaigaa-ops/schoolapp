@@ -75,24 +75,47 @@
     top: 1px;
   }
   /* Largeurs mobiles de la vue par module (10 colonnes) : la colonne
-     Code + Module s'élargit à 33 % (au profit des colonnes de notes) pour
-     que « Électromagnétisme » tienne sur une ligne sans coupure. La colonne
-     Décision garde sa largeur (14,5 %) pour « Absent » et « Rattrapage
-     obligatoire ». Marges latérales réduites pour gagner quelques pixels
-     sur les petits écrans (320 px). */
-  .mod-cols col:nth-child(1) { width: 33% !important; }
+     Code + Module prend juste la place nécessaire pour que
+     « Électromagnétisme » tienne sur une ligne ; le reste va aux colonnes de
+     notes pour espacer les valeurs à deux décimales. La colonne Décision
+     garde sa largeur (14,5 %) pour « Absent » et « Rattrapage obligatoire ».
+     Marges latérales réduites pour gagner quelques pixels sur les petits
+     écrans (320 px). Les paliers plus bas adaptent les largeurs à la taille
+     de l'écran. */
+  .mod-cols col:nth-child(1) { width: 28.5% !important; }
   .mod-cols col:nth-child(3),
   .mod-cols col:nth-child(4),
   .mod-cols col:nth-child(5),
   .mod-cols col:nth-child(6),
-  .mod-cols col:nth-child(7) { width: 8.5% !important; }
+  .mod-cols col:nth-child(7) { width: 9.4% !important; }
   .mod-cols col:nth-child(8) { width: 10% !important; }
   .mod-cols col:nth-child(10) { width: 14.5% !important; }
   .notes-cols.mod-cols thead .col-code,
   .notes-cols.mod-cols tbody .col-code {
-    padding-left: 8px;
+    padding-left: 6px;
     padding-right: 2px;
   }
+}
+
+/* Mobile : la colonne Code + Module prend juste la place du mot le plus long
+   (« Électromagnétisme ») ; le reste va aux colonnes de notes pour que les
+   valeurs à deux décimales ne se touchent plus. */
+@media (min-width: 360px) and (max-width: 413.98px) {
+  .mod-cols col:nth-child(1) { width: 29% !important; }
+  .mod-cols col:nth-child(3),
+  .mod-cols col:nth-child(4),
+  .mod-cols col:nth-child(5),
+  .mod-cols col:nth-child(6),
+  .mod-cols col:nth-child(7) { width: 9.3% !important; }
+}
+
+@media (max-width: 359.98px) {
+  .mod-cols col:nth-child(1) { width: 31% !important; }
+  .mod-cols col:nth-child(3),
+  .mod-cols col:nth-child(4),
+  .mod-cols col:nth-child(5),
+  .mod-cols col:nth-child(6),
+  .mod-cols col:nth-child(7) { width: 8.9% !important; }
 }
 
 /* Liste des évaluations (enseignant et doctorant, mobile) : la matière est
