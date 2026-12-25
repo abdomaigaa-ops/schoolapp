@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { ensureAnnouncementSchema } from "@/lib/ensure-announcement-schema";
 import { cached } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
 
@@ -97,6 +98,7 @@ export async function getStudentAnnouncements(student: {
  * Annonces ciblées pour un enseignant : annonces avec audience TEACHER.
  */
 export async function getTeacherAnnouncements(teacher: { id: string }): Promise<AnnouncementView[]> {
+  await ensureAnnouncementSchema();
   const rows = await db.announcement.findMany({
     where: { audience: "TEACHER" },
     orderBy: { publishedAt: "desc" },
@@ -147,6 +149,7 @@ export async function getTeacherAnnouncements(teacher: { id: string }): Promise<
  * Annonces ciblées pour un doctorant : annonces avec audience DOCTORANT.
  */
 export async function getDoctorantAnnouncements(student: { id: string }): Promise<AnnouncementView[]> {
+  await ensureAnnouncementSchema();
   const rows = await db.announcement.findMany({
     where: { audience: "DOCTORANT" },
     orderBy: { publishedAt: "desc" },
@@ -197,6 +200,7 @@ export async function getDoctorantAnnouncements(student: { id: string }): Promis
  * Marque une annonce comme lue pour un enseignant.
  */
 export async function markTeacherAnnouncementRead(teacherId: string, announcementId: string): Promise<boolean> {
+  await ensureAnnouncementSchema();
   const targeted = await db.announcement.findFirst({
     where: { id: announcementId, audience: "TEACHER" },
     select: { id: true },
@@ -214,6 +218,7 @@ export async function markTeacherAnnouncementRead(teacherId: string, announcemen
  * Marque une annonce comme lue pour un doctorant.
  */
 export async function markDoctorantAnnouncementRead(studentId: string, announcementId: string): Promise<boolean> {
+  await ensureAnnouncementSchema();
   const targeted = await db.announcement.findFirst({
     where: { id: announcementId, audience: "DOCTORANT" },
     select: { id: true },

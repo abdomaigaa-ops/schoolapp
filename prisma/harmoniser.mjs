@@ -115,6 +115,19 @@ const ENSEIGNEMENTS = [
 const RESPONSABILITE = { CM: "ENSEIGNANT_CM", TD: "ENSEIGNANT_TD", TP: "ENSEIGNANT_TP" };
 
 async function main() {
+  // 0. Base compatible avec les annonces par public (colonne audience et
+  //    tables de lecture enseignant / doctorant), sans db:push.
+  const colonnesAnnonce = await db.$queryRawUnsafe("PRAGMA table_info(Announcement)");
+  if (!colonnesAnnonce.some((c) => c.name === "audience")) {
+    await db.$executeRawUnsafe("ALTER TABLE Announcement ADD COLUMN audience TEXT NOT NULL DEFAULT 'STUDENT'");
+  }
+  await db.$executeRawUnsafe("CREATE INDEX IF NOT EXISTS Announcement_audience_publishedAt_idx ON Announcement(audience, publishedAt)");
+  await db.$executeRawUnsafe("CREATE TABLE IF NOT EXISTS AnnouncementReadTeacher (id TEXT NOT NULL PRIMARY KEY, announcementId TEXT NOT NULL, teacherId TEXT NOT NULL, readAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT AnnouncementReadTeacher_announcementId_fkey FOREIGN KEY (announcementId) REFERENCES Announcement(id) ON DELETE CASCADE ON UPDATE CASCADE, CONSTRAINT AnnouncementReadTeacher_teacherId_fkey FOREIGN KEY (teacherId) REFERENCES Teacher(id) ON DELETE CASCADE ON UPDATE CASCADE)");
+  await db.$executeRawUnsafe("CREATE UNIQUE INDEX IF NOT EXISTS AnnouncementReadTeacher_announcementId_teacherId_key ON AnnouncementReadTeacher(announcementId, teacherId)");
+  await db.$executeRawUnsafe("CREATE INDEX IF NOT EXISTS AnnouncementReadTeacher_teacherId_idx ON AnnouncementReadTeacher(teacherId)");
+  await db.$executeRawUnsafe("CREATE TABLE IF NOT EXISTS AnnouncementReadDoctorant (id TEXT NOT NULL PRIMARY KEY, announcementId TEXT NOT NULL, studentId TEXT NOT NULL, readAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT AnnouncementReadDoctorant_announcementId_fkey FOREIGN KEY (announcementId) REFERENCES Announcement(id) ON DELETE CASCADE ON UPDATE CASCADE, CONSTRAINT AnnouncementReadDoctorant_studentId_fkey FOREIGN KEY (studentId) REFERENCES Student(id) ON DELETE CASCADE ON UPDATE CASCADE)");
+  await db.$executeRawUnsafe("CREATE UNIQUE INDEX IF NOT EXISTS AnnouncementReadDoctorant_announcementId_studentId_key ON AnnouncementReadDoctorant(announcementId, studentId)");
+  await db.$executeRawUnsafe("CREATE INDEX IF NOT EXISTS AnnouncementReadDoctorant_studentId_idx ON AnnouncementReadDoctorant(studentId)");
   // 1. Même mot de passe pour tous les comptes.
   const hash = hashPassword(MOT_DE_PASSE);
   const nbEtudiants = await db.student.updateMany({ data: { passwordHash: hash } });
