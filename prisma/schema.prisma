@@ -12,7 +12,7 @@ model Student {
   studentNumber    String            @unique
   firstName        String
   lastName         String
-  email            String
+  email            String            @unique
   passwordHash     String
   program          String
   level            String
@@ -67,6 +67,8 @@ model Resource {
   kind     String
   url      String
   course   Course @relation(fields: [courseId], references: [id])
+
+  @@index([courseId])
 }
 
 model Grade {
@@ -215,6 +217,7 @@ model DocumentDownload {
   request   DocumentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@index([requestId, at])
+  @@index([studentId])
 }
 
 model Notification {
@@ -340,6 +343,8 @@ model Filiere {
   nom        String
   position   Int
   campagne   Campagne @relation(fields: [campagneId], references: [id])
+
+  @@index([campagneId])
 }
 
 model Announcement {
@@ -812,7 +817,6 @@ model EncadrementDocumentVersion {
   nomFichier  String
   type        String
   taille      Int
-  noteVersion String?
   content     Bytes?
   deposePar   String
   deposeParId String?
