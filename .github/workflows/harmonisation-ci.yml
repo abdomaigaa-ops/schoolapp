@@ -1,0 +1,64 @@
+name: Harmonisation CI
+
+on:
+  push:
+    branches: [harmonisation]
+  pull_request:
+    branches: [harmonisation]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: schoolapp
+          POSTGRES_PASSWORD: schoolapp
+          POSTGRES_DB: schoolapp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://schoolapp:schoolapp@localhost:5432/schoolapp
+      PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
+      DEMO_PASSWORD: Maiga@227
+      DEMO_TEACHER_PASSWORD: TeacherDemo2026!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma db push
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - run: npx vitest run
+
+  captures:
+    runs-on: ubuntu-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build and capture
+        run: |
+          npm run build
+          npm run start -- -H 0.0.0.0 -p 3000 &
+          sleep 10
+          echo "serveur demarre"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: captures/
