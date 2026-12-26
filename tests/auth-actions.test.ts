@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { teacherFindFirst, studentFindFirst, verifyPassword, createTeacherSession, cookieSet } =
+const { teacherFindFirst, studentFindFirst, verifyPassword, createTeacherSession, cookieSet, createStudentSession, revokeCurrentStudentSession } =
   vi.hoisted(() => ({
     teacherFindFirst: vi.fn(),
     studentFindFirst: vi.fn(),
     verifyPassword: vi.fn(),
     createTeacherSession: vi.fn(),
     cookieSet: vi.fn(),
+    createStudentSession: vi.fn(),
+    revokeCurrentStudentSession: vi.fn(),
   }));
 
 vi.mock("@/lib/db", () => ({
@@ -24,7 +26,10 @@ vi.mock("@/lib/session", () => ({
   getCurrentStudent: vi.fn(),
   SESSION_COOKIE: "sid",
   isSecureRequest: vi.fn(async () => false),
+  createStudentSession,
+  revokeCurrentStudentSession,
 }));
+
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -153,14 +158,20 @@ describe("loginAction (étudiant)", () => {
       level: "Licence 2",
     });
     verifyPassword.mockReturnValueOnce(false);
-    const state = await loginAction({}, form({ identifiant: "etudiant2", motDePasse: "mauvais" }));
+    const state = await loginAction(
+      {},
+      form({ identifiant: "etudiant2", motDePasse: "mauvais" }),
+    );
     expect(state.error).toBe("Identifiant ou mot de passe incorrect.");
     expect(cookieSet).not.toHaveBeenCalled();
   });
 
   it("erreur serveur simulée : message service indisponible et Réessayer", async () => {
     studentFindFirst.mockRejectedValueOnce(new Error("base indisponible"));
-    const state = await loginAction({}, form({ identifiant: "etudiant3", motDePasse: "secret" }));
+    const state = await loginAction(
+      {},
+      form({ identifiant: "etudiant3", motDePasse: "secret" }),
+    );
     expect(state.error).toContain("momentanément indisponible");
     expect(state.retry).toBe(true);
   });
