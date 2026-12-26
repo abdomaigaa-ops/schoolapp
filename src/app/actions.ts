@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { getCurrentStudent, SESSION_COOKIE, isSecureRequest } from "@/lib/session";
+import { getCurrentStudent, SESSION_COOKIE, isSecureRequest, createStudentSession, revokeCurrentStudentSession } from "@/lib/session";
 import { createTeacherSession, getCurrentTeacher, revokeCurrentTeacherSession } from "@/lib/teacher-session";
 import { verifyPassword } from "@/lib/password";
 import { adapter, type CourseStats } from "@/lib/adapter";
@@ -27,7 +27,7 @@ import {
   type DocumentRow,
 } from "@/lib/documents";
 
-/** Limitation simple des tentatives : 5 essais, puis 60 s d'attente. */
+/** Limitation des tentatives : 5 essais, puis 60 s d'attente. Persistee en base (table LoginAttempt). */
 const attempts = new Map<string, { count: number; until: number }>();
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 60_000;
@@ -55,7 +55,7 @@ export async function loginAction(
   const key = identifiant.toLowerCase();
   const keyUpper = identifiant.toUpperCase();
   const now = Date.now();
-  const record = attempts.get(key);
+  const record = await getAttempt(key);
   if (record && record.until > now) {
     const seconds = Math.ceil((record.until - now) / 1000);
     return {
@@ -111,10 +111,8 @@ export async function loginAction(
   if (!studentValid && !teacherValid) {
     const expired = Boolean(record && record.until > 0 && record.until <= now);
     const count = (expired || !record ? 0 : record.count) + 1;
-    attempts.set(key, {
-      count,
-      until: count >= MAX_ATTEMPTS ? now + LOCK_MS : 0,
-    });
+    const until = count >= MAX_ATTEMPTS ? now + LOCK_MS : 0;
+    await setAttempt(key, count, until);
     return { error: "Identifiant ou mot de passe incorrect.", field: null };
   }
 
@@ -123,10 +121,9 @@ export async function loginAction(
     teacherValid && teacher && (!studentValid || teacher.teacherNumber.toUpperCase() === keyUpper);
 
   if (isTeacher && teacher) {
-    attempts.delete(key);
+    await clearAttempt(key);
     try {
-      const store = await cookies();
-      store.delete(SESSION_COOKIE);
+      await revokeCurrentStudentSession();
       await createTeacherSession(teacher.id, remember);
     } catch (error) {
       console.error("loginAction: erreur de création de session enseignant", error);

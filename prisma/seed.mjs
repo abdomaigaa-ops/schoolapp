@@ -3,7 +3,8 @@ import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
 
-const DEMO_PASSWORD = "SchoolApp2026";
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
+if (!DEMO_PASSWORD) throw new Error("DEMO_PASSWORD est requis (voir .env.example).");
 
 function hashPassword(password) {
   const salt = randomBytes(16).toString("hex");

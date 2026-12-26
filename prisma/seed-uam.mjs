@@ -70,11 +70,11 @@ export async function seedUAM(db){
     await db.teacher.deleteMany({where:{id:{in:oldTeacherIds}}});
   }
   await db.teacher.createMany({data:[
-    {teacherNumber:"ENS240001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"PROFESSEUR_TITULAIRE",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",etablissement:"UAM",faculte:"FAST",departement:"MATH",periode:"2026-S3"},
-    {teacherNumber:"ENS240002",firstName:"Aïssata",lastName:"Mahamadou",email:"aissata.mahamadou@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
-    {teacherNumber:"ENS240003",firstName:"Oumarou",lastName:"Seyni",email:"oumarou.seyni@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
-    {teacherNumber:"ENS240004",firstName:"Halima",lastName:"Ousmane",email:"halima.ousmane@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_CONFERENCES",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"},
-    {teacherNumber:"ENS240005",firstName:"Souley",lastName:"Issaka",email:"souley.issaka@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_ASSISTANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"}
+    {teacherNumber:"ENS240001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"PROFESSEUR_TITULAIRE",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",etablissement:"UAM",faculte:"FAST",departement:"MATH",periode:"2026-S3"},
+    {teacherNumber:"ENS240002",firstName:"Aïssata",lastName:"Mahamadou",email:"aissata.mahamadou@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
+    {teacherNumber:"ENS240003",firstName:"Oumarou",lastName:"Seyni",email:"oumarou.seyni@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
+    {teacherNumber:"ENS240004",firstName:"Halima",lastName:"Ousmane",email:"halima.ousmane@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_CONFERENCES",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"},
+    {teacherNumber:"ENS240005",firstName:"Souley",lastName:"Issaka",email:"souley.issaka@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_ASSISTANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"}
   ]});
   const teacher1=await db.teacher.findUnique({where:{teacherNumber:"ENS240001"}});
   const teacher2=await db.teacher.findUnique({where:{teacherNumber:"ENS240002"}});
@@ -100,7 +100,7 @@ export async function seedUAM(db){
   for(const demo of groupeMPI2){
     const cree=await db.student.create({data:{
       studentNumber:demo.studentNumber, firstName:demo.firstName, lastName:demo.lastName,
-      email:demo.studentNumber==="ETU2400001"?"aminata.diop@uam.edu.ne":`${demo.studentNumber.toLowerCase()}@uam.test`, passwordHash:hashPassword("SchoolApp2026"),
+      email:demo.studentNumber==="ETU2400001"?"aminata.diop@uam.edu.ne":`${demo.studentNumber.toLowerCase()}@uam.test`, passwordHash:hashPassword(process.env.DEMO_PASSWORD),
       program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2",
       enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
     }});
@@ -108,7 +108,7 @@ export async function seedUAM(db){
   }
   const stu2=await db.student.create({data:{
     studentNumber:"ETU2400009", firstName:"Ibrahim", lastName:"Issoufou",
-    email:"ibrahim.issoufou@uam.test", passwordHash:hashPassword("SchoolApp2026"),
+    email:"ibrahim.issoufou@uam.test", passwordHash:hashPassword(process.env.DEMO_PASSWORD),
     program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2B",
     enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
   }});
@@ -137,7 +137,7 @@ export async function seedUAM(db){
   for(const e of encadresDemo){
     const etu=await db.student.create({data:{
       studentNumber:e.studentNumber,firstName:e.firstName,lastName:e.lastName,
-      email:`${e.studentNumber.toLowerCase()}@uam.test`,passwordHash:hashPassword("SchoolApp2026"),
+      email:`${e.studentNumber.toLowerCase()}@uam.test`,passwordHash:hashPassword(process.env.DEMO_PASSWORD),
       program:"FAST — Mathématiques",level:e.niveauLong,group:"Encadrement",
       enrollmentStatus:"INSCRIT",startYear:"2024",profilDonnees:"UNIVERSITE_LMD",
     }});
