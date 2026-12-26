@@ -817,6 +817,7 @@ model EncadrementDocumentVersion {
   nomFichier  String
   type        String
   taille      Int
+  noteVersion String?
   content     Bytes?
   deposePar   String
   deposeParId String?
