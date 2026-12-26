@@ -17,7 +17,13 @@ export async function GET(
 
   const { id } = await params;
   if (modeCentral() === "http") {
-    const reponse = await relayerOuErreur(`/sanctions/${encodeURIComponent(id)}/pdf`);
+    // Chemin porté par l'étudiant authentifié : le central ne peut pas servir
+    // la sanction d'un autre étudiant.
+    const reponse = await relayerOuErreur(
+      `/etudiants/${encodeURIComponent(studentId)}/sanctions/${encodeURIComponent(id)}/pdf`,
+      undefined,
+      { type: "ETUDIANT", id: studentId },
+    );
     return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
   const sanction = await db.sanction.findUnique({ where: { id } });

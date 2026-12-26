@@ -17,7 +17,13 @@ export async function GET(
 
   const { id } = await params;
   if (modeCentral() === "http") {
-    const reponse = await relayerOuErreur(`/convocations/${encodeURIComponent(id)}/pdf`);
+    // Chemin porté par l'étudiant authentifié : le central ne peut pas servir
+    // la convocation d'un autre étudiant.
+    const reponse = await relayerOuErreur(
+      `/etudiants/${encodeURIComponent(studentId)}/convocations/${encodeURIComponent(id)}/pdf`,
+      undefined,
+      { type: "ETUDIANT", id: studentId },
+    );
     return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
   const conv = await db.convocation.findUnique({ where: { id } });

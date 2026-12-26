@@ -29,7 +29,11 @@ export async function GET(
 
   const { id } = await params;
   if (modeCentral() === "http") {
-    const reponse = await relayerOuErreur(`/etudiants/${encodeURIComponent(studentId)}/documents/${encodeURIComponent(id)}/pdf`);
+    const reponse = await relayerOuErreur(
+      `/etudiants/${encodeURIComponent(studentId)}/documents/${encodeURIComponent(id)}/pdf`,
+      undefined,
+      { type: "ETUDIANT", id: studentId },
+    );
     return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
   const request = await db.documentRequest.findUnique({ where: { id } });

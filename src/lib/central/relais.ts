@@ -13,8 +13,15 @@
  * La clé de service n'est jamais exposée au navigateur.
  */
 
+import { createHash } from "node:crypto";
 import { getConfigCentrale } from "./config";
 import { ErreurCentrale } from "./http";
+
+/** Identité vérifiée côté web (session) transmise au central pour le contrôle de propriété. */
+export type ActeurRelais = {
+  type: "ETUDIANT" | "ENSEIGNANT" | "DOCTORANT";
+  id: string;
+};
 
 export type FichierCentral =
   | {
@@ -53,6 +60,7 @@ function erreurDepuisCorps(data: unknown, status: number): ErreurCentrale {
 export async function lireFichierCentral(
   chemin: string,
   query?: Record<string, string>,
+  acteur?: ActeurRelais,
 ): Promise<FichierCentral | null> {
   const config = getConfigCentrale();
   if (!config.baseUrl) {
@@ -65,6 +73,11 @@ export async function lireFichierCentral(
 
   const entetes: Record<string, string> = { Accept: "application/pdf, application/json, */*" };
   if (config.apiKey) entetes.Authorization = `Bearer ${config.apiKey}`;
+  // Identité vérifiée par la session web : le central contrôle le propriétaire.
+  if (acteur) {
+    entetes["X-Acteur-Type"] = acteur.type;
+    entetes["X-Acteur-Id"] = acteur.id;
+  }
 
   const controle = new AbortController();
   const minuteur = setTimeout(() => controle.abort(), config.timeoutMs);
@@ -125,12 +138,19 @@ export async function lireFichierCentral(
   };
 }
 
+/** Empreinte SHA-256 (hexadécimal) d'un contenu binaire. */
+export function empreinteSha256(contenu: Uint8Array): string {
+  return createHash("sha256").update(contenu).digest("hex");
+}
+
 /** Construit la réponse HTTP diffusée au navigateur à partir du fichier central. */
 export function reponseFichierCentral(fichier: FichierCentral): Response {
   if (fichier.type === "url") return Response.redirect(fichier.url, 302);
   const entetes: Record<string, string> = {
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
+    "Content-Length": String(fichier.contenu.byteLength),
+    "X-Content-SHA256": empreinteSha256(fichier.contenu),
   };
   if (fichier.contentType) entetes["Content-Type"] = fichier.contentType;
   if (fichier.contentDisposition) entetes["Content-Disposition"] = fichier.contentDisposition;
@@ -145,9 +165,10 @@ export function reponseFichierCentral(fichier: FichierCentral): Response {
 export async function relayerOuErreur(
   chemin: string,
   query?: Record<string, string>,
+  acteur?: ActeurRelais,
 ): Promise<Response | null> {
   try {
-    const fichier = await lireFichierCentral(chemin, query);
+    const fichier = await lireFichierCentral(chemin, query, acteur);
     if (!fichier) return null;
     return reponseFichierCentral(fichier);
   } catch (erreur) {
