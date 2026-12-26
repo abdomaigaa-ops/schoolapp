@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/session";
+import { getStudentWeekSlots } from "@/features/planning/server/planning-service";
 import { adapter } from "@/lib/adapter";
 import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse } from "@/lib/horaires-grid";
 import { getGrilleForWeek } from "@/lib/horaires-grille-server";
@@ -32,11 +32,7 @@ export async function GET(request: Request) {
   const years = await adapter.getYears(student.id);
   const year = years[0] ?? "2026/2027";
 
-  const slots = await db.scheduleSlot.findMany({
-    where: { group: student.group, year },
-    include: { course: { select: { code: true, title: true } } },
-    orderBy: [{ week: "asc" }, { day: "asc" }, { start: "asc" }],
-  });
+  const slots = await getStudentWeekSlots(student.group, year);
 
   const body: SemaineResponse = {
     semaine: isoWeekKey(monday),

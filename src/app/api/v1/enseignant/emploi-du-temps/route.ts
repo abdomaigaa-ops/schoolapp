@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
 import { getCurrentTeacher } from "@/lib/teacher-session";
+import { getTeacherWeekSlots } from "@/features/planning/server/planning-service";
 import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse } from "@/lib/horaires-grid";
 import { getGrilleForWeek } from "@/lib/horaires-grille-server";
 import { buildSeances } from "@/lib/schedule-seances-server";
@@ -42,11 +42,7 @@ export async function GET(request: Request) {
     monday,
   );
 
-  const slots = await db.scheduleSlot.findMany({
-    where: { teacherId: teacher.id },
-    include: { course: { select: { code: true, title: true } } },
-    orderBy: [{ week: "asc" }, { day: "asc" }, { start: "asc" }],
-  });
+  const slots = await getTeacherWeekSlots(teacher.id);
 
   const seances = buildSeances(slots, grille, du, au);
 
