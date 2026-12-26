@@ -41,6 +41,7 @@ model Student {
   announcementReadsDoctorant AnnouncementReadDoctorant[]
   sessionAttendances SessionAttendance[]
   encadrements     Encadrement[]
+  sessions         StudentSession[]
 }
 
 model Course {
