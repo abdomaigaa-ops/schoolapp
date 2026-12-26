@@ -37,6 +37,10 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npx prisma migrate deploy
+      - name: Creer la base shadow pour le controle de derive
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y postgresql-client
+          PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c 'CREATE DATABASE schoolapp_shadow;'
       - name: Verifier migrations a jour
         run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "postgresql://postgres:postgres@localhost:5432/schoolapp_shadow?schema=public" --exit-code
       - run: npx tsc --noEmit
