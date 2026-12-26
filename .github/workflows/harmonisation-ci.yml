@@ -9,22 +9,8 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: schoolapp
-          POSTGRES_PASSWORD: schoolapp
-          POSTGRES_DB: schoolapp
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
-      DATABASE_URL: postgresql://schoolapp:schoolapp@localhost:5432/schoolapp
+      DATABASE_URL: file:./dev.db
       PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
       DEMO_PASSWORD: Maiga@227
       DEMO_TEACHER_PASSWORD: TeacherDemo2026!
