@@ -15,7 +15,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 0.3 | Tests des parcours par rôle | Fait | tests/parcours-droits.test.ts (9 tests) |
 | 0.4 | Tests des droits (accès croisés) | Fait | tests/parcours-droits.test.ts |
 | 0.5 | Tests des calculs de notes | Fait | tests/modules.test.ts (41 tests) |
-| 0.6 | Captures de référence (mobile + ordinateur) avant travaux | Non fait | Navigateur indisponible dans la VM (libs manquantes) ; à reprendre avec un navigateur fourni |
+| 0.6 | Captures de référence (mobile + ordinateur) avant et après | Fait | workflow `captures-reference.yml` : captures avant (commit 3036679) et après (branche), mobile 375 + ordinateur 1456, upload-artifact, échec si aucune capture |
 | 1.1 | Session étudiante opaque, expirable, révocable | Fait | src/lib/session.ts + StudentSession + actions.ts |
 | 1.2 | Contrôle de propriété côté web sur chaque fichier et PDF, même en mode http | Partiel | contrôle local conservé ; branche http relaie après authentification |
 | 1.3 | Test : un utilisateur n'accède pas aux données d'un autre | Fait | tests/parcours-droits.test.ts |
@@ -130,3 +130,4 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.8 | Comparaison branche distante / travail local fichier par fichier | Fait | fichiers restaurés depuis `3036679` puis patchés |
 | R.9 | Suppression des workflows temporaires de réparation (CI conservée) | Fait | seul `.github/workflows/harmonisation-ci.yml` reste |
 | R.10 | Mise à jour de ce fichier | Fait | ce commit |
+| R.11 | Restauration des 6 tests perdus de `tests/co-encadrement.test.ts` (262 tests réussis) + spec Playwright `captures-reference.spec.ts` + workflow de captures | Fait | commit à venir |
