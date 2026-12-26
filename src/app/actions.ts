@@ -57,7 +57,7 @@ async function clearAttempt(key: string): Promise<void> {
   if (db.loginAttempt?.delete) {
     await db.loginAttempt.delete({ where: { key } }).catch(() => {});
   } else {
-    await clearAttempt(key);
+    attempts.delete(key);
   }
 }
 
@@ -150,7 +150,7 @@ export async function loginAction(
     teacherValid && teacher && (!studentValid || teacher.teacherNumber.toUpperCase() === keyUpper);
 
   if (isTeacher && teacher) {
-    await clearAttempt(key);
+    attempts.delete(key);
     try {
       await revokeCurrentStudentSession();
       await createTeacherSession(teacher.id, remember);
