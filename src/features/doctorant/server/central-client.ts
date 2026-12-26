@@ -8,6 +8,7 @@
 import { db } from "@/lib/db";
 import { ErreurApi } from "@/features/encadrement/server/http";
 import type { AffectationView, SurveillanceView } from "../domain/capacites";
+import { getConfigCentrale } from "@/lib/central/config";
 
 export type EvaluationTpView = {
   id: string;
@@ -358,10 +359,16 @@ export class HttpCentralClient implements CentralClient {
   readonly mode = "http" as const;
   private base: string;
   private timeoutMs: number;
+  private apiKey: string;
 
-  constructor(base = process.env.CENTRAL_API_URL ?? "", timeoutMs = Number(process.env.CENTRAL_TIMEOUT_MS ?? "8000")) {
-    this.base = base.replace(/\/$/, "");
+  constructor(
+    base = getConfigCentrale().baseUrl,
+    timeoutMs = getConfigCentrale().timeoutMs,
+    apiKey = getConfigCentrale().apiKey,
+  ) {
+    this.base = base.replace(/\/+$/, "");
     this.timeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 8000;
+    this.apiKey = apiKey;
   }
 
   private async requete<T>(methode: string, chemin: string, corps?: unknown): Promise<T> {
@@ -374,7 +381,11 @@ export class HttpCentralClient implements CentralClient {
     try {
       reponse = await fetch(`${this.base}${chemin}`, {
         method: methode,
-        headers: corps !== undefined ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          ...(corps !== undefined ? { "Content-Type": "application/json" } : {}),
+          ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
+        },
         body: corps !== undefined ? JSON.stringify(corps) : undefined,
         signal: controleur.signal,
         cache: "no-store",

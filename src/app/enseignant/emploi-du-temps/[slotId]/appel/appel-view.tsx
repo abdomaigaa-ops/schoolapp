@@ -1,5 +1,7 @@
 "use client";
 
+import { EspacePied } from "@/components/espace-pied";
+
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
@@ -260,7 +262,7 @@ export function AppelView({
       </form>
 
       <footer className={styles.footer}>
-        <p>U-Connect · Espace professionnel enseignant</p>
+        <p><EspacePied espace="enseignant" /></p>
       </footer>
     </section>
   );

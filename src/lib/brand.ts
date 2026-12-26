@@ -1,5 +1,7 @@
 import { cached } from "./cache";
 import { parseProfil, type ProfilEtablissement } from "./vocabulaire";
+import { modeCentral } from "./central/config";
+import { getConfigurationCentrale } from "./central/configuration";
 
 /**
  * Configuration de la marque : nom de l'application, nom de l'école, logo…
@@ -34,6 +36,8 @@ export type Brand = {
   logo: BrandLogo | null;
   legalLine: string;
   contactScolarite: { email: string; phone: string };
+  /** Libellés de pied de page des trois espaces, fournis par le système central. */
+  espaces: { etudiant: string; enseignant: string; doctorant: string };
   /**
    * Données écrites supplémentaires fournies par le logiciel de gestion
    * (textes, seuils, dates…). Aucune couleur n'y est jamais lue : voir la
@@ -51,6 +55,11 @@ export const DEFAULT_BRAND: Brand = {
   logo: null,
   legalLine: "CNDP n° A-GS-21/2023",
   contactScolarite: { email: "scolarite@ecole.example", phone: "" },
+  espaces: {
+    etudiant: "U-Connect · Espace étudiant",
+    enseignant: "U-Connect · Espace professionnel enseignant",
+    doctorant: "U-Connect · Espace doctorant",
+  },
   extra: {},
 };
 
@@ -132,12 +141,17 @@ export function validateBrand(raw: unknown): Brand {
   const cfg = raw as Record<string, unknown>;
   const contact = (cfg.contactScolarite ?? {}) as Record<string, unknown>;
   const email = cleanString(contact.email, 120, DEFAULT_BRAND.contactScolarite.email);
+  const appName = cleanString(cfg.appName, MAX_NAME, DEFAULT_BRAND.appName);
+  const extraRaw = (cfg.extra && typeof cfg.extra === "object" ? cfg.extra : {}) as Record<string, unknown>;
+  const libellesRaw = (extraRaw.libelles && typeof extraRaw.libelles === "object" ? extraRaw.libelles : {}) as Record<string, unknown>;
+  const espacesCfg = (cfg.espaces ?? libellesRaw.espaces ?? {}) as Record<string, unknown>;
+  const libelleEspace = (valeur: unknown, defaut: string) => cleanString(valeur, 160, defaut);
 
   return {
     profilEtablissement: parseProfil(
       cfg.profilEtablissement ?? process.env.PROFIL_ETABLISSEMENT,
     ),
-    appName: cleanString(cfg.appName, MAX_NAME, DEFAULT_BRAND.appName),
+    appName,
     schoolName: cleanString(cfg.schoolName, MAX_NAME, DEFAULT_BRAND.schoolName),
     schoolFullName: cleanString(cfg.schoolFullName, MAX_NAME, DEFAULT_BRAND.schoolFullName),
     tagline: cleanString(cfg.tagline, 160, DEFAULT_BRAND.tagline),
@@ -147,16 +161,25 @@ export function validateBrand(raw: unknown): Brand {
       email: EMAIL_RE.test(email) ? email : DEFAULT_BRAND.contactScolarite.email,
       phone: cleanString(contact.phone, 40, ""),
     },
+    espaces: {
+      etudiant: libelleEspace(espacesCfg.etudiant, `${appName} · Espace étudiant`),
+      enseignant: libelleEspace(espacesCfg.enseignant, `${appName} · Espace professionnel enseignant`),
+      doctorant: libelleEspace(espacesCfg.doctorant, `${appName} · Espace doctorant`),
+    },
     // Les couleurs éventuellement fournies sont ignorées, jamais appliquées.
     extra: cfg.extra && typeof cfg.extra === "object" ? stripColors(cfg.extra as Record<string, unknown>) : {},
   };
 }
 
-function loadBrandFromEnv(): Brand {
+async function loadBrand(): Promise<Brand> {
+  // 1. Système central (mode CENTRAL_CLIENT=http) : GET /configuration.
+  if (modeCentral() === "http") {
+    const doc = await getConfigurationCentrale();
+    if (doc) return validateBrand(doc);
+  }
+  // 2. Repli local : BRAND_CONFIG_JSON, puis PROFIL_ETABLISSEMENT, puis défauts de démonstration.
   const rawJson = process.env.BRAND_CONFIG_JSON;
   if (!rawJson) {
-    // Sans JSON de marque, le profil peut venir de la seule variable
-    // PROFIL_ETABLISSEMENT (démonstration et hébergements simples).
     if (process.env.PROFIL_ETABLISSEMENT) {
       return validateBrand({ profilEtablissement: process.env.PROFIL_ETABLISSEMENT });
     }
@@ -176,8 +199,9 @@ function loadBrandFromEnv(): Brand {
  * la production reste donc sur le profil école.
  *
  * Configuration de la marque, mise en cache serveur (3 minutes).
- * Aucun appel réseau : la source actuelle est l'environnement du serveur.
+ * Source : GET /configuration du système central en mode http ; sinon
+ * BRAND_CONFIG_JSON / PROFIL_ETABLISSEMENT / valeurs de démonstration.
  */
 export function getBrand(): Promise<Brand> {
-  return cached("brand", 3 * 60_000, async () => loadBrandFromEnv());
+  return cached("brand", 3 * 60_000, loadBrand);
 }

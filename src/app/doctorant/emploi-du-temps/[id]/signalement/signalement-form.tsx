@@ -1,5 +1,7 @@
 "use client";
 
+import { EspacePied } from "@/components/espace-pied";
+
 import { useActionState } from "react";
 import Link from "next/link";
 import { signalerChangementDoctorantAction, type SignalementState } from "../../actions";
@@ -49,7 +51,7 @@ export function SignalementForm({ seanceId }: { seanceId: string }) {
         </div>
 
         <footer className={styles.footer}>
-          <p>U-Connect · Espace doctorant</p>
+          <p><EspacePied espace="doctorant" /></p>
         </footer>
       </form>
     </section>

@@ -1,5 +1,7 @@
 "use client";
 
+import { EspacePied } from "@/components/espace-pied";
+
 import { useEffect, useState, type ReactNode } from "react";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 
@@ -54,17 +56,18 @@ export function InfoBanner({ children }: { children: ReactNode }) {
 export function TeacherFooter() {
   return (
     <footer className={styles.appFoot}>
-      <p>U-Connect · Espace professionnel enseignant</p>
+      <p><EspacePied espace="enseignant" /></p>
     </footer>
   );
 }
 
 /** Pied de page de la messagerie : enseignant ou doctorant selon le chemin. */
 export function MailFooter({ basePath = "/enseignant/messages" }: { basePath?: string }) {
-  const espace = basePath.startsWith("/doctorant") ? "Espace doctorant" : "Espace professionnel enseignant";
   return (
     <footer className={styles.appFoot}>
-      <p>U-Connect · {espace}</p>
+      <p>
+        <EspacePied espace={basePath.startsWith("/doctorant") ? "doctorant" : "enseignant"} />
+      </p>
     </footer>
   );
 }

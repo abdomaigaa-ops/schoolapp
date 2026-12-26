@@ -1,3 +1,4 @@
+import { EspacePied } from "@/components/espace-pied";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
@@ -146,7 +147,7 @@ export default async function StudentSessionDetailPage({ params }: PageProps) {
       </div>
 
       <footer className={styles.footer}>
-        <p>U-Connect · Espace étudiant</p>
+        <p><EspacePied espace="etudiant" /></p>
       </footer>
     </section>
   );

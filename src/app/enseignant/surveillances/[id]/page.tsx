@@ -1,3 +1,4 @@
+import { EspacePied } from "@/components/espace-pied";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getSurveillancesEnseignant } from "@/features/surveillances/server/surveillances";
@@ -21,7 +22,7 @@ export default async function TeacherSurveillanceDetailPage({
         <SurveillanceConsignesView basePath="/enseignant/surveillances" surv={surv} />
         <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
           <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
-            U-Connect · Espace professionnel enseignant
+            <EspacePied espace="enseignant" />
           </p>
         </footer>
       </section>

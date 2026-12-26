@@ -1,3 +1,4 @@
+import { EspacePied } from "@/components/espace-pied";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
@@ -111,7 +112,7 @@ export default async function DoctorantSessionDetailPage({ params, searchParams 
         </div>
 
         <footer className={styles.footer}>
-          <p>U-Connect · Espace doctorant</p>
+          <p><EspacePied espace="doctorant" /></p>
         </footer>
       </section>
     </DoctorantAppShell>

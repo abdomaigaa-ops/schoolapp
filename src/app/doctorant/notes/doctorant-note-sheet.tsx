@@ -1,5 +1,7 @@
 "use client";
 
+import { EspacePied } from "@/components/espace-pied";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { buildCsvModel, downloadCsv, downloadCsvBlob, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
@@ -856,7 +858,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
 
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] leading-tight text-[#6b7b8c]">
-          U-Connect · Espace doctorant
+          <EspacePied espace="doctorant" />
         </p>
       </footer>
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { EspacePied } from "@/components/espace-pied";
+
 import { useRouter } from "next/navigation";
 import { TableScroller } from "@/components/table-scroller";
 import type { DemoEvaluation } from "./demo-data";
@@ -101,7 +103,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
       ) : null}
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
-          U-Connect · Espace professionnel enseignant
+          <EspacePied espace="enseignant" />
         </p>
       </footer>
     </>

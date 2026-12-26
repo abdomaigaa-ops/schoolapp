@@ -1,3 +1,4 @@
+import { getBrand } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { EmploiDuTempsView } from "@/components/emploi-du-temps/emploi-du-temps-view";
@@ -12,13 +13,15 @@ export default async function DoctorantSchedulePage() {
   const moi = await getMoi(student);
   // Pas d'affectation active : pas d'emploi du temps.
   if (!peut(moi.capacites, "seances.voir")) redirect("/doctorant");
+  const brand = await getBrand();
+
   return (
     <DoctorantAppShell student={student}>
       <EmploiDuTempsView
         variant="enseignant"
         apiBase="/api/v1/doctorant/emploi-du-temps"
         baseHref="/doctorant/emploi-du-temps"
-        footerText="U-Connect · Espace doctorant"
+        footerText={brand.espaces.doctorant}
         loginHref="/connexion"
       />
     </DoctorantAppShell>

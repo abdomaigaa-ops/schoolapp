@@ -1,5 +1,7 @@
 "use client";
 
+import { EspacePied } from "@/components/espace-pied";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -304,7 +306,7 @@ export function TeacherCourseView({
   basePath = "/enseignant/support-de-cours",
   downloadBase = "/api/enseignant/support-de-cours",
   apiBase = "/api/enseignant/support-de-cours",
-  footerText = "U-Connect · Espace professionnel enseignant",
+  footerText,
   helpText,
 }: {
   view: SupportCourseView;
@@ -696,7 +698,7 @@ export function TeacherCourseView({
 
       <footer className="page-foot border-t border-[var(--border)] bg-[#EEF1F6] px-4 py-2 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
-          {footerText}
+          {footerText ?? <EspacePied espace="enseignant" />}
         </p>
       </footer>
 

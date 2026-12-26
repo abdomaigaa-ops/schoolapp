@@ -1,4 +1,6 @@
 import { db } from "./db";
+import { modeCentral } from "./central/config";
+import { httpAdapter } from "./adapter-http";
 import { codeModuleDe, modulesAffichage, REGLES_UNIVERSITE_LMD } from "./modules";
 import { exigencesParMatiere, type ExigencesMatiere } from "./matieres";
 
@@ -685,12 +687,12 @@ const localAdapter: UniversityAdapter = {
 };
 
 /**
- * Pour brancher la PGU plus tard :
- *
- * const pguAdapter: UniversityAdapter = { ...fetch(...) }
- * export const adapter = process.env.PGU_API_URL ? pguAdapter : localAdapter;
+ * Choix de la source :
+ * - CENTRAL_CLIENT=http → adaptateur HTTP central (src/lib/adapter-http.ts) ;
+ * - sinon → base locale de démonstration.
+ * Les écrans ne changent pas : ils consomment toujours UniversityAdapter.
  */
-export const adapter: UniversityAdapter = localAdapter;
+export const adapter: UniversityAdapter = modeCentral() === "http" ? httpAdapter : localAdapter;
 
 export function average(grades: GradeView[]) {
   const published = grades.filter((g) => g.final !== null);

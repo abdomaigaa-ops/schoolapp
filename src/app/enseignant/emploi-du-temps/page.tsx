@@ -1,3 +1,4 @@
+import { getBrand } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherAssignments } from "@/lib/teacher-assignments";
@@ -11,6 +12,8 @@ export default async function TeacherSchedulePage() {
   // Pas d'affectation active : pas d'emploi du temps.
   if (assignments.length === 0) redirect("/enseignant");
 
+  const brand = await getBrand();
+
   return (
     <TeacherAppShell teacher={teacher}>
       <EmploiDuTempsView
@@ -18,7 +21,7 @@ export default async function TeacherSchedulePage() {
         apiBase="/api/v1/enseignant/emploi-du-temps"
         baseHref="/enseignant/emploi-du-temps"
         loginHref="/enseignant/connexion"
-        footerText="U-Connect · Espace professionnel enseignant"
+        footerText={brand.espaces.enseignant}
       />
     </TeacherAppShell>
   );

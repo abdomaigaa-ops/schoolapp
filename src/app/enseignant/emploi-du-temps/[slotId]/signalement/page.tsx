@@ -1,3 +1,4 @@
+import { EspacePied } from "@/components/espace-pied";
 import { notFound, redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherSlotDetail } from "@/lib/teacher-schedule-server";
@@ -34,7 +35,7 @@ export default async function TeacherChangeRequestPage({ params }: PageProps) {
           defaultEnd={slot.end}
         />
         <footer className={styles.footer}>
-          <p>U-Connect · Espace professionnel enseignant</p>
+          <p><EspacePied espace="enseignant" /></p>
         </footer>
       </section>
     </TeacherAppShell>

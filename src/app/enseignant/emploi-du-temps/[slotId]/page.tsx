@@ -1,3 +1,4 @@
+import { EspacePied } from "@/components/espace-pied";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
@@ -239,7 +240,7 @@ export default async function TeacherSessionDetailPage({ params, searchParams }:
         </div>
 
         <footer className={styles.footer}>
-          <p>U-Connect · Espace professionnel enseignant</p>
+          <p><EspacePied espace="enseignant" /></p>
         </footer>
       </section>
     </TeacherAppShell>

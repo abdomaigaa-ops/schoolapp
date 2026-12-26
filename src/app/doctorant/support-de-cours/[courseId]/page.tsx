@@ -1,3 +1,4 @@
+import { getBrand } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { estDoctorant } from "@/features/doctorant/server/moi";
@@ -24,6 +25,8 @@ export default async function DoctorantSupportCoursePage({
   const view = await getDoctorantSupportCourseView(student.id, courseId, folderId);
   if (!view) notFound();
 
+  const brand = await getBrand();
+
   return (
     <DoctorantAppShell student={student}>
       <TeacherCourseView
@@ -31,7 +34,7 @@ export default async function DoctorantSupportCoursePage({
         basePath="/doctorant/support-de-cours"
         downloadBase="/api/doctorant/support-de-cours"
         apiBase="/api/doctorant/support-de-cours"
-        footerText="U-Connect · Espace doctorant"
+        footerText={brand.espaces.doctorant}
       />
     </DoctorantAppShell>
   );

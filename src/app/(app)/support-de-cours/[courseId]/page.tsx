@@ -1,3 +1,4 @@
+import { getBrand } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { getStudentSupportCourseView } from "@/features/support-cours/server/support-service";
@@ -21,13 +22,15 @@ export default async function StudentSupportCoursePage({
   const view = await getStudentSupportCourseView(student.id, courseId, folderId);
   if (!view) notFound();
 
+  const brand = await getBrand();
+
   return (
     <StudentCourseView
       view={view}
       readOnly
       basePath="/support-de-cours"
       downloadBase="/api/etudiant/support-de-cours"
-      footerText="U-Connect · Espace étudiant"
+      footerText={brand.espaces.etudiant}
       helpText="Ouvrez un dossier ou téléchargez un fichier."
     />
   );

@@ -1,3 +1,4 @@
+import { EspacePied } from "@/components/espace-pied";
 import type { ReactNode } from "react";
 
 /** Composants d'interface partagés de l'Espace doctorant (mêmes tokens que le reste). */
@@ -5,7 +6,7 @@ import type { ReactNode } from "react";
 export function DoctorantFooter() {
   return (
     <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center">
-      <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">U-Connect · Espace doctorant</p>
+      <p className="foot-note justify-center text-[11px] text-[#6b7b8c]"><EspacePied espace="doctorant" /></p>
     </footer>
   );
 }
