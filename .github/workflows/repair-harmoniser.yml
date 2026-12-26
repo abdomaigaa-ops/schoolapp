@@ -1,0 +1,32 @@
+name: Repair harmoniser.mjs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: harmonisation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore original and apply change
+        run: |
+          git fetch origin main
+          git show 3036679:prisma/harmoniser.mjs > prisma/harmoniser.mjs
+          python3 - <<'PY'
+          p = "prisma/harmoniser.mjs"
+          s = open(p).read()
+          s = s.replace('const MOT_DE_PASSE = "Maiga@227";',
+                        'const MOT_DE_PASSE = process.env.DEMO_PASSWORD;\nif (!MOT_DE_PASSE) throw new Error("DEMO_PASSWORD est requis (voir .env.example).");')
+          open(p, "w").write(s)
+          PY
+          git config user.email "repair@schoolapp.local"
+          git config user.name "repair"
+          git add prisma/harmoniser.mjs
+          git commit -m "Repair: restore harmoniser.mjs from 3036679 and apply env password" || echo "nothing to commit"
+          git push origin harmonisation
