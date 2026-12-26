@@ -1,0 +1,39 @@
+name: Repair schema 3
+
+on:
+  push:
+    branches: [harmonisation]
+    paths:
+      - .github/workflows/repair-schema3.yml
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: harmonisation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fix schema
+        run: |
+          python3 - <<'PY'
+          s = open("prisma/schema.prisma").read()
+          s = s.replace(
+            "  @@index([teacherId, expiresAt])\n\nmodel StudentSession {",
+            "  @@index([teacherId, expiresAt])\n}\n\nmodel StudentSession {"
+          )
+          s = s.replace(
+            "  updatedAt DateTime @updatedAt\n}\n\n}\n\n\n//",
+            "  updatedAt DateTime @updatedAt\n}\n\n\n//"
+          )
+          open("prisma/schema.prisma", "w").write(s)
+          print("StudentSession:", s.count("model StudentSession {"))
+          PY
+          git config user.email "repair@schoolapp.local"
+          git config user.name "repair"
+          git add -A
+          git commit -m "Repair schema nesting 3" || echo "nothing to commit"
+          git push origin harmonisation
