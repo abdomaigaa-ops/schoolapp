@@ -24,8 +24,8 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 2.1 | PostgreSQL en développement | Fait | datasource postgresql + CI service postgres:16 + captures ; run 51909097437 (succès) et 51909097455 (succès) |
 | 2.2 | Migrations versionnées | Fait | `prisma/migrations` (tables, index, clés étrangères) générées depuis le schéma ; CI et captures sur `prisma migrate deploy` + contrôle de dérive (`migrate diff --from-migrations`) ; CI run 52006954059 (succès), captures run 52006954052 (succès) |
 | 2.3 | Index et contraintes d'unicité | Fait | migration `20261226000300_indexes_unicite` : email étudiant unique, index sur `Resource(courseId)`, `DocumentDownload(studentId)`, `Filiere(campagneId)` ; contrôle de dérive sans écart ; CI run 52010201897 (succès), captures run 52010201903 (succès) |
-| 3.1 | Frontières de modules définies | Non fait | — |
-| 3.2 | Pages sans lecture directe de la base (domaine par domaine) | Non fait | — |
+| 3.1 | Frontières de modules définies | Fait | `docs/ARCHITECTURE-MODULES.md` (couches, règles d'import, ordre de réduction) + `tests/frontieres-modules.test.ts` (4 tests : présentation/actions sans base, client sans base ni service serveur, domaine pur, dette gelée) ; CI run 52018597503 (succès), captures run 52018597523 (succès) |
+| 3.2 | Pages sans lecture directe de la base (domaine par domaine) | Partiel | fait : planning (routes emploi du temps étudiant/enseignant/doctorant via `src/features/planning/server/planning-service.ts`, action doctorant nettoyée) et discipline (convocations/sanctions via `src/features/discipline/server/discipline-service.ts`) ; reste 11 fichiers de la dette gelée : pages absences/documents/sanctions, `actions.ts`, `actions-lmd.ts`, actions emploi du temps enseignant, `notes-persistance.ts`, soumission évaluation, fichiers/contenu, PDF documents et annonces ; CI run 52018597503, captures run 52018597523 |
 | 4.1 | Configuration, marque, calendrier, règles en base | Non fait | — |
 | 4.2 | Options, séances, surveillances en base | Non fait | — |
 | 4.3 | Comptes en base (aucun compte en dur) | Non fait | — |
@@ -63,7 +63,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 
 | ID | Problème | Statut | Preuve / commit |
 |---|---|---|---|
-| P1.1 | Lecture directe de la base depuis 34 fichiers hors services de domaine | Non fait | — |
+| P1.1 | Lecture directe de la base depuis 34 fichiers hors services de domaine | Partiel | frontières définies (3.1) ; 6 fichiers sortis de `src/app` (planning, discipline) ; 11 fichiers `src/app` restants listés dans le test gelé, + services partagés `src/lib/*` |
 | P1.2 | Frontière floue entre pages serveur, `src/lib` et API interne `/api/v1` | Non fait | — |
 | P2.1 | SQLite sans migrations versionnées | Fait | PostgreSQL + migrations versionnées (étape 2.1 et 2.2), run 52006954059 |
 | P2.2 | Index et contraintes d'unicité métier manquants | Fait | étape 2.3 : migration `20261226000300_indexes_unicite`, run 52010201897 |
@@ -135,4 +135,6 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.13 | Étape 2.1 PostgreSQL en développement : schema provider postgresql, CI et captures sur service postgres:16, compatibilité SQLite désactivée sur Postgres ; CI run 51909097437 (succès) et captures run 51909097455 (succès) | Fait | commits `00fc980`, `320802e` |
 | R.14 | Étape 2.2 migrations versionnées : `prisma/migrations` (4 migrations : tables en 2 parties, index, clés étrangères) ; CI et captures sur `prisma migrate deploy`, base shadow + contrôle de dérive sans écart ; CI run 52006954059 (succès) et captures run 52006954052 (succès) | Fait | commits `ecabacc`, `cb71e99`, `f7d0dc7`, `1b0da99` |
 | R.15 | Étape 2.3 index et contraintes d'unicité : migration `20261226000300_indexes_unicite` (email étudiant unique, index `Resource(courseId)`, `DocumentDownload(studentId)`, `Filiere(campagneId)`) ; contrôle de dérive sans écart ; CI run 52010201897 (succès) et captures run 52010201903 (succès) | Fait | commits `f563804`, `dd76d36` |
+| R.17 | Étape 3.1 frontières de modules : `docs/ARCHITECTURE-MODULES.md` + `tests/frontieres-modules.test.ts` (dette d'accès direct à la base gelée, 17 fichiers `src/app`) | Fait | commit `d1d0e40` |
+| R.18 | Étape 3.2 lots 1-2 : services `planning` et `discipline`, routes et action appelantes sans accès base (dette gelée réduite à 11 fichiers) ; alias `server-only` pour vitest (corrige CI) ; contrôle local tsc OK, 269 tests passés ; CI run 52018597503 (succès) et captures run 52018597523 (succès) ; aucun écran modifié | Fait | commits `4486161`, `71afe8d`, `932bdf0` |
 | R.16 | Terminaison des points partiels : 1.2/P6.4/P4.3 contrôle de propriété en mode http (chemin porté par l'étudiant, en-têtes acteur vérifié, supports relayés), P4.4/X1 empreinte SHA-256 et taille relayées, P6.6 rotation documentée, C.2 règles à valider (dont email étudiant unique) ; CI run 52013852016 (succès) et captures run 52013852019 (succès) | Fait | commits `e4950dd`, `81e48d8`, `8317f23`, `112320f`, `92866dc` |
