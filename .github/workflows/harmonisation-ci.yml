@@ -36,7 +36,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
-      - run: npx prisma db push
+      - run: npx prisma migrate deploy
+      - name: Verifier migrations a jour
+        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "postgresql://postgres:postgres@localhost:5432/schoolapp_shadow?schema=public" --exit-code
       - run: npx tsc --noEmit
       - run: npm run build
       - run: npx vitest run
@@ -71,7 +73,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public
         run: |
           npx prisma generate
-          npx prisma db push
+          npx prisma migrate deploy
           npm run build
           DATABASE_URL="postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public" npm run start -- -H 0.0.0.0 -p 3000 &
           sleep 10
