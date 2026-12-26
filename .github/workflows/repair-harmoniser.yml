@@ -1,7 +1,10 @@
 name: Repair harmoniser.mjs
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [harmonisation]
+    paths:
+      - .github/workflows/repair-harmoniser.yml
 
 permissions:
   contents: write
