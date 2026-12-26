@@ -1,0 +1,82 @@
+name: Repair schema
+
+on:
+  push:
+    branches: [harmonisation]
+    paths:
+      - .github/workflows/repair-schema.yml
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: harmonisation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fix schema
+        run: |
+          python3 - <<'PY'
+          s = open("prisma/schema.prisma").read()
+          old = """  @@index([teacherId, expiresAt])
+
+model StudentSession {
+  id        String   @id @default(cuid())
+  studentId String
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, expiresAt])
+}
+
+model LoginAttempt {
+  key       String   @id
+  count     Int      @default(0)
+  until     DateTime?
+  updatedAt DateTime @updatedAt
+}
+
+}
+"""
+          new = """  @@index([teacherId, expiresAt])
+}
+
+model StudentSession {
+  id        String   @id @default(cuid())
+  studentId String
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, expiresAt])
+}
+
+model LoginAttempt {
+  key       String   @id
+  count     Int      @default(0)
+  until     DateTime?
+  updatedAt DateTime @updatedAt
+}
+"""
+          if old in s:
+            s = s.replace(old, new)
+            open("prisma/schema.prisma", "w").write(s)
+            print("fixed")
+          else:
+            print("old not found; checking")
+            import re
+            print("StudentSession count:", s.count("model StudentSession {"))
+          PY
+          git config user.email "repair@schoolapp.local"
+          git config user.name "repair"
+          git add -A
+          git commit -m "Repair schema nesting" || echo "nothing to commit"
+          git push origin harmonisation
