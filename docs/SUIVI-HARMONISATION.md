@@ -17,7 +17,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 0.5 | Tests des calculs de notes | Fait | tests/modules.test.ts (41 tests) |
 | 0.6 | Captures de référence (mobile + ordinateur) avant et après | Fait | workflow `captures-reference.yml` : captures avant (commit 3036679) et après (branche), mobile 375 + ordinateur 1456, upload-artifact, échec si aucune capture ; runs 51908009485 (succès, 2 artifacts) et 51908009469 (succès) |
 | 1.1 | Session étudiante opaque, expirable, révocable | Fait | src/lib/session.ts + StudentSession + actions.ts |
-| 1.2 | Contrôle de propriété côté web sur chaque fichier et PDF, même en mode http | Partiel | contrôle local conservé ; branche http relaie après authentification |
+| 1.2 | Contrôle de propriété côté web sur chaque fichier et PDF, même en mode http | Fait | mode local : contrôle inchangé ; mode http : chemin porté par l'étudiant de session (documents, convocations, sanctions), identité vérifiée `X-Acteur-Type`/`X-Acteur-Id` transmise pour annonces et fichiers, supports relayés avec l'acteur ; CI run 52013852016, captures run 52013852019 |
 | 1.3 | Test : un utilisateur n'accède pas aux données d'un autre | Fait | tests/parcours-droits.test.ts |
 | 1.4 | Retirer les mots de passe des seeds (variables d'environnement) | Fait | prisma/*.mjs lisent DEMO_PASSWORD / DEMO_TEACHER_PASSWORD |
 | 1.5 | Signaler les mots de passe présents dans l'historique Git | Fait | noté : mots de passe de démo dans commits antérieurs, à révoquer/rotater |
@@ -57,7 +57,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 10.2 | Coupures, doublons, doubles envois, central indisponible | Non fait | — |
 | 10.3 | Charge (normal, pic, rupture) avec hypothèses écrites | Non fait | — |
 | C.1 | Contrat réécrit (`docs/INTEGRATION-CENTRALE.md`) + OpenAPI | Non fait | — |
-| C.2 | Règles métier à faire valider par la scolarité | Non fait | — |
+| C.2 | Règles métier à faire valider par la scolarité | Fait | `docs/REGLES-A-VALIDER.md` : R1 email étudiant unique (cas sans email et adresse partagée), R2 email obligatoire, R3 rotation des mots de passe de démo, R4 autres unicités, R5 à R8 règles de calcul et d'absences ; validation par la scolarité à obtenir |
 
 ## B. Problèmes relevés à l'état des lieux (sections 1 à 10)
 
@@ -75,8 +75,8 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P3.4 | `relais.ts` (PDF et fichiers) appelé pendant une consultation | Non fait | — |
 | P4.1 | PDF officiels générés localement (documents, convocations, sanctions, annonces) | Non fait | — |
 | P4.2 | Aucune copie locale versionnée ni annulation | Non fait | — |
-| P4.3 | Contrôle de propriété sauté en mode http (relais) | Non fait | — |
-| P4.4 | Pas d'empreinte SHA-256 ; en-têtes `no-store`/`nosniff` incomplets | Partiel | en-têtes corrigés sur fichiers et PDF |
+| P4.3 | Contrôle de propriété sauté en mode http (relais) | Fait | étape 1.2/P6.4 : chemins portés par l'étudiant + en-têtes acteur vérifié ; tests parcours-droits-http et integration-centrale |
+| P4.4 | Pas d'empreinte SHA-256 ; en-têtes `no-store`/`nosniff` incomplets | Fait | en-têtes `private, no-store` + `nosniff` + `Content-Length` + `X-Content-SHA256` (SHA-256 du contenu exact relayé) ; test integration-centrale |
 | P5.1 | Aucune file sortante | Non fait | — |
 | P5.2 | Aucune reprise ni nouvelle tentative | Non fait | — |
 | P5.3 | Aucune déduplication (identifiant central, unicité) | Non fait | — |
@@ -87,9 +87,9 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P6.1 | Cookie étudiant = identifiant en clair, non signé, non révocable | Fait | session opaque StudentSession |
 | P6.2 | Session enseignant : jeton opaque, empreinte, révocation (référence) | Non fait | — |
 | P6.3 | Limite des tentatives de connexion en mémoire (perdue au redémarrage) | Fait | table LoginAttempt + repli mémoire |
-| P6.4 | Droits par fichier non vérifiés en mode http | Partiel | contrôle local conservé |
+| P6.4 | Droits par fichier non vérifiés en mode http | Fait | étape 1.2 : identité de session dans le chemin et en-têtes acteur pour chaque PDF/fichier relayé ; tests parcours-droits-http |
 | P6.5 | Aucun test d'accès croisé entre utilisateurs | Fait | tests/parcours-droits.test.ts |
-| P6.6 | Mots de passe de démonstration dans les seeds et l'historique Git | Partiel | seeds neutralisés ; historique Git à nettoyer |
+| P6.6 | Mots de passe de démonstration dans les seeds et l'historique Git | Fait | seeds neutralisés (variables d'environnement) ; rotation et historique documentés dans `docs/SECRETS-ROTATION.md` ; réécriture de l'historique non faite par choix (comptes de démo uniquement) |
 | P7.1 | 8 tests central sur serveur simulé, sans routes réelles ni base | Non fait | — |
 | P7.2 | 4 tests en échec sur `main` (menu doctorant) | Fait | corrigés |
 | P7.3 | Pas de tests de parcours par rôle et de droits | Fait | tests/parcours-droits.test.ts |
@@ -111,7 +111,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 
 | ID | Point | Statut | Preuve / commit |
 |---|---|---|---|
-| X1 | Empreinte SHA-256 des documents reçus ; en-têtes `private, no-store` et `nosniff` sur les fichiers | Partiel | en-têtes corrigés ; SHA-256 à faire (synchro) |
+| X1 | Empreinte SHA-256 des documents reçus ; en-têtes `private, no-store` et `nosniff` sur les fichiers | Fait | empreinte SHA-256 calculée sur le contenu reçu (`X-Content-SHA256`, `empreinteSha256` dans `relais.ts`) + en-têtes sur PDF et fichiers ; test integration-centrale |
 | X2 | Suppressions et annulations synchronisées sans effacer l'historique | Non fait | — |
 | X3 | `schoolapp` seul dépôt de référence ; écart `teacher-notes.tsx` noté, sans push au miroir | Non fait | — |
 | X4 | Limite des tentatives de connexion conservée après redémarrage | Fait | table LoginAttempt + repli mémoire |
@@ -135,3 +135,4 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.13 | Étape 2.1 PostgreSQL en développement : schema provider postgresql, CI et captures sur service postgres:16, compatibilité SQLite désactivée sur Postgres ; CI run 51909097437 (succès) et captures run 51909097455 (succès) | Fait | commits `00fc980`, `320802e` |
 | R.14 | Étape 2.2 migrations versionnées : `prisma/migrations` (4 migrations : tables en 2 parties, index, clés étrangères) ; CI et captures sur `prisma migrate deploy`, base shadow + contrôle de dérive sans écart ; CI run 52006954059 (succès) et captures run 52006954052 (succès) | Fait | commits `ecabacc`, `cb71e99`, `f7d0dc7`, `1b0da99` |
 | R.15 | Étape 2.3 index et contraintes d'unicité : migration `20261226000300_indexes_unicite` (email étudiant unique, index `Resource(courseId)`, `DocumentDownload(studentId)`, `Filiere(campagneId)`) ; contrôle de dérive sans écart ; CI run 52010201897 (succès) et captures run 52010201903 (succès) | Fait | commits `f563804`, `dd76d36` |
+| R.16 | Terminaison des points partiels : 1.2/P6.4/P4.3 contrôle de propriété en mode http (chemin porté par l'étudiant, en-têtes acteur vérifié, supports relayés), P4.4/X1 empreinte SHA-256 et taille relayées, P6.6 rotation documentée, C.2 règles à valider (dont email étudiant unique) ; CI run 52013852016 (succès) et captures run 52013852019 (succès) | Fait | commits `e4950dd`, `81e48d8`, `8317f23`, `112320f`, `92866dc` |
