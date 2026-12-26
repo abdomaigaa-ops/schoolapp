@@ -1,0 +1,73 @@
+name: Repair files 5
+
+on:
+  push:
+    branches: [harmonisation]
+    paths:
+      - .github/workflows/repair-files5.yml
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: harmonisation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Apply patch
+        run: |
+          cat > /tmp/actions.patch <<'PATCHEOF'
+--- src/app/actions.ts
++++ src/app/actions.ts
+@@ -27,11 +27,40 @@
+   type DocumentRow,
+ } from "@/lib/documents";
+
+-/** Limitation des tentatives : 5 essais, puis 60 s d'attente. Persistee en base (table LoginAttempt). */
++/** Limitation des tentatives : 5 essais, puis 60 s d'attente. Persistée en base (table LoginAttempt) pour survivre à un redémarrage ; repli en mémoire si la table est absente (tests). */
+ const attempts = new Map<string, { count: number; until: number }>();
+ const MAX_ATTEMPTS = 5;
+ const LOCK_MS = 60_000;
+
++async function getAttempt(key: string): Promise<{ count: number; until: number } | null> {
++  if (db.loginAttempt?.findUnique) {
++    const r = await db.loginAttempt.findUnique({ where: { key } });
++    if (!r) return null;
++    return { count: r.count, until: r.until ? r.until.getTime() : 0 };
++  }
++  return attempts.get(key) ?? null;
++}
++
++async function setAttempt(key: string, count: number, until: number): Promise<void> {
++  if (db.loginAttempt?.upsert) {
++    await db.loginAttempt.upsert({
++      where: { key },
++      create: { key, count, until: until > 0 ? new Date(until) : null },
++      update: { count, until: until > 0 ? new Date(until) : null },
++    });
++  } else {
++    attempts.set(key, { count, until });
++  }
++}
++
++async function clearAttempt(key: string): Promise<void> {
++  if (db.loginAttempt?.delete) {
++    await db.loginAttempt.delete({ where: { key } }).catch(() => {});
++  } else {
++    attempts.delete(key);
++  }
++}
++
+ export async function loginAction(
+   _prev: LoginState,
+   formData: FormData,
+PATCHEOF
+          git apply --check /tmp/actions.patch && git apply /tmp/actions.patch
+          git config user.email "repair@schoolapp.local"
+          git config user.name "repair"
+          git add -A
+          git commit -m "Repair 5: actions helpers" || echo "nothing to commit"
+          git push origin harmonisation
