@@ -46,12 +46,18 @@ describe("mode http : accès croisés et authentification", () => {
     expect(m.relayerOuErreur).not.toHaveBeenCalled();
   });
 
-  it("convocation PDF : avec session → relais vers le central", async () => {
+  it("convocation PDF : le chemin central est porté par l'étudiant authentifié", async () => {
     m.getStudentId.mockResolvedValue("etu-B");
     m.relayerOuErreur.mockResolvedValue(new Response("pdf", { status: 200 }));
     const res = await getConvocationPdf(req(), params("c1"));
     expect(res.status).toBe(200);
-    expect(m.relayerOuErreur).toHaveBeenCalledWith("/convocations/c1/pdf");
+    // La convocation d'un autre étudiant ne peut pas être demandée : l'id de
+    // session est dans le chemin et dans l'identité transmise au central.
+    expect(m.relayerOuErreur).toHaveBeenCalledWith(
+      "/etudiants/etu-B/convocations/c1/pdf",
+      undefined,
+      { type: "ETUDIANT", id: "etu-B" },
+    );
   });
 
   it("sanction PDF : sans session → 401", async () => {
@@ -60,10 +66,34 @@ describe("mode http : accès croisés et authentification", () => {
     expect(res.status).toBe(401);
   });
 
+  it("sanction PDF : le chemin central est porté par l'étudiant authentifié", async () => {
+    m.getStudentId.mockResolvedValue("etu-B");
+    m.relayerOuErreur.mockResolvedValue(new Response("pdf", { status: 200 }));
+    const res = await getSanctionPdf(req(), params("s1"));
+    expect(res.status).toBe(200);
+    expect(m.relayerOuErreur).toHaveBeenCalledWith(
+      "/etudiants/etu-B/sanctions/s1/pdf",
+      undefined,
+      { type: "ETUDIANT", id: "etu-B" },
+    );
+  });
+
   it("annonce PDF : sans session → 401", async () => {
     m.getStudentId.mockResolvedValue(null);
     const res = await getAnnoncePdf(req(), params("a1"));
     expect(res.status).toBe(401);
+  });
+
+  it("annonce PDF : transmet l'étudiant authentifié au central", async () => {
+    m.getStudentId.mockResolvedValue("etu-B");
+    m.relayerOuErreur.mockResolvedValue(new Response("pdf", { status: 200 }));
+    const res = await getAnnoncePdf(req(), params("a1"));
+    expect(res.status).toBe(200);
+    expect(m.relayerOuErreur).toHaveBeenCalledWith(
+      "/annonces/a1/pdf",
+      undefined,
+      { type: "ETUDIANT", id: "etu-B" },
+    );
   });
 
   it("pièce jointe : sans acteur → 401", async () => {
