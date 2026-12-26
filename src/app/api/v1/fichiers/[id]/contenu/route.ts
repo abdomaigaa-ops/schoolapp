@@ -58,7 +58,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         "Content-Type": mime,
         "Content-Length": String(body.length),
         "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${nom}"`,
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });
