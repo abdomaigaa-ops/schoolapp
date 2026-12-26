@@ -38,6 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const reponse = await relayerOuErreur(
         `/fichiers/${encodeURIComponent(id)}/contenu`,
         inline ? { inline: "1" } : undefined,
+        { type: acteur.role === "enseignant" ? "ENSEIGNANT" : "ETUDIANT", id: acteur.id },
       );
       return reponse ?? Response.json({ erreur: { code: "FICHIER_INTROUVABLE", message: "Ce fichier n'existe plus." } }, { status: 404 });
     }

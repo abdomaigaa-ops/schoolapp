@@ -58,7 +58,11 @@ export async function GET(
   }
 
   if (modeCentral() === "http") {
-    const reponse = await relayerOuErreur(`/annonces/${encodeURIComponent(id)}/pdf`);
+    // L'identité vérifiée accompagne la demande : le central contrôle l'audience.
+    const acteur = teacher
+      ? ({ type: "ENSEIGNANT", id: teacher.id } as const)
+      : ({ type: "ETUDIANT", id: studentId! } as const);
+    const reponse = await relayerOuErreur(`/annonces/${encodeURIComponent(id)}/pdf`, undefined, acteur);
     return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
   const ann = await db.announcement.findUnique({ where: { id } });
