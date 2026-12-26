@@ -25,8 +25,6 @@ const BASELINE = new Set<string>([
   "src/app/api/v1/evaluations/[id]/soumission/route.ts",
   "src/app/api/v1/fichiers/[id]/contenu/route.ts",
   "src/app/api/documents/[id]/pdf/route.ts",
-  "src/app/api/convocations/[id]/pdf/route.ts",
-  "src/app/api/sanctions/[id]/pdf/route.ts",
   "src/app/api/annonces/[id]/pdf/route.ts",
 ]);
 

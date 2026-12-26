@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { db } from "@/lib/db";
+import { getIdentiteEtudiant, getConvocationEtudiant } from "@/features/discipline/server/discipline-service";
 import { getStudentId } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
 import { modeCentral } from "@/lib/central/config";
@@ -26,12 +26,12 @@ export async function GET(
     );
     return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
-  const conv = await db.convocation.findUnique({ where: { id } });
-  if (!conv || conv.studentId !== studentId) {
+  const conv = await getConvocationEtudiant(id, studentId);
+  if (!conv) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
 
-  const student = await db.student.findUnique({ where: { id: studentId } });
+  const student = await getIdentiteEtudiant(studentId);
   if (!student) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   const brand = await getBrand();
 
