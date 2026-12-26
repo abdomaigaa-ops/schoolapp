@@ -527,35 +527,24 @@ model TeacherSession {
   @@index([teacherId, expiresAt])
 }
 
-async function getAttempt(key: string): Promise<{ count: number; until: number } | null> {
-  if (db.loginAttempt?.findUnique) {
-    const r = await db.loginAttempt.findUnique({ where: { key } });
-    if (!r) return null;
-    return { count: r.count, until: r.until ? r.until.getTime() : 0 };
-  }
-  return attempts.get(key) ?? null;
+model StudentSession {
+  id        String   @id @default(cuid())
+  studentId String
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, expiresAt])
 }
 
-async function setAttempt(key: string, count: number, until: number): Promise<void> {
-  if (db.loginAttempt?.upsert) {
-    await db.loginAttempt.upsert({
-      where: { key },
-      create: { key, count, until: until > 0 ? new Date(until) : null },
-      update: { count, until: until > 0 ? new Date(until) : null },
-    });
-  } else {
-    attempts.set(key, { count, until });
-  }
+model LoginAttempt {
+  key       String   @id
+  count     Int      @default(0)
+  until     DateTime?
+  updatedAt DateTime @updatedAt
 }
-
-async function clearAttempt(key: string): Promise<void> {
-  if (db.loginAttempt?.delete) {
-    await db.loginAttempt.delete({ where: { key } }).catch(() => {});
-  } else {
-    attempts.delete(key);
-  }
-}
-
 
 
 // ---------------------------------------------------------------------------
