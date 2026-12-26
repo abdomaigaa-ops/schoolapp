@@ -130,4 +130,4 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.8 | Comparaison branche distante / travail local fichier par fichier | Fait | fichiers restaurés depuis `3036679` puis patchés |
 | R.9 | Suppression des workflows temporaires de réparation (CI conservée) | Fait | seul `.github/workflows/harmonisation-ci.yml` reste |
 | R.10 | Mise à jour de ce fichier | Fait | ce commit |
-| R.11 | Restauration des 6 tests perdus de `tests/co-encadrement.test.ts` (262 tests réussis) + spec Playwright `captures-reference.spec.ts` + workflow de captures | Fait | commit à venir |
+| R.11 | Restauration des 6 tests perdus de `tests/co-encadrement.test.ts` (262 tests réussis) + spec Playwright `captures-reference.spec.ts` + workflow de captures | Fait | commit `c272fc4` |
