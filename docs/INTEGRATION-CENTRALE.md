@@ -49,7 +49,7 @@
 | Doctorant : affectations, surveillances, évaluations TP, notes TP, présences, incidents | `src/features/doctorant/server/central-client.ts` | Prisma | Endpoints `/etudiants/…`, `/enseignants/…`, `/evaluations/…`, `/surveillances/…` |
 | Client HTTP, erreurs, délais, clé de service | `src/lib/central/http.ts` | — | Tous les appels |
 | Pieds de page des trois espaces | `src/components/espace-pied.tsx` | `brand.espaces` (défauts) | `GET /configuration` → `espaces` |
-| PDF et fichiers officiels (relevé, attestation, convocation, sanction, annonce, pièce jointe) | `src/lib/central/relais.ts` + routes `api/documents/[id]/pdf`, `api/convocations/[id]/pdf`, `api/sanctions/[id]/pdf`, `api/annonces/[id]/pdf`, `api/v1/fichiers/[id]/contenu` | génération locale `pdf-lib` / stockage local | Relais du contenu central ou redirection vers son stockage |
+| PDF et fichiers officiels (relevé, attestation, convocation, sanction, annonce, pièce jointe) | `src/lib/central/relais.ts` + routes `api/documents/[id]/pdf`, `api/convocations/[id]/pdf`, `api/sanctions/[id]/pdf`, `api/annonces/[id]/pdf`, `api/v1/fichiers/[id]/contenu`, téléchargements de supports | génération locale `pdf-lib` / stockage local | Relais du contenu central ou redirection vers son stockage |
 
 ### Ce qui reste à brancher avant la bascule
 
@@ -242,16 +242,29 @@ reçu sans le modifier.
 | Document | Endpoint central attendu | Remplace côté web |
 |---|---|---|
 | Relevé de notes, attestation, convention de stage, autres demandes | `GET /etudiants/{id}/documents/{documentId}/pdf` | génération locale `pdf-lib` (`src/lib/documents.ts`, `api/documents/[id]/pdf`) |
-| Convocation | `GET /convocations/{id}/pdf` | `api/convocations/[id]/pdf` |
-| Annonce officielle | `GET /annonces/{id}/pdf` | `api/annonces/[id]/pdf` |
-| Sanction | `GET /sanctions/{id}/pdf` | `api/sanctions/[id]/pdf` |
-| Fichier de support de cours / pièce jointe | `GET /fichiers/{id}/contenu` | stockage local `SupportItem.content` |
+| Convocation | `GET /etudiants/{id}/convocations/{convocationId}/pdf` | `api/convocations/[id]/pdf` |
+| Annonce officielle | `GET /annonces/{id}/pdf` (audience contrôlée avec l'identité transmise) | `api/annonces/[id]/pdf` |
+| Sanction | `GET /etudiants/{id}/sanctions/{sanctionId}/pdf` | `api/sanctions/[id]/pdf` |
+| Fichier de support de cours / pièce jointe | `GET /fichiers/{id}/contenu` (propriété contrôlée avec l'identité transmise) | stockage local `SupportItem.content` |
 | Demande de document | `POST /etudiants/{id}/documents` ; suivi `GET /etudiants/{id}/documents` | `documents.ts`, `DocumentRequest` |
 
 Réponse : `Content-Type: application/pdf` (ou type MIME d'origine) et
 `Content-Disposition` fourni par le central, ou JSON `{ url, expireLe }` si le
 stockage est externe. En mode démo, les PDF restent générés localement à
 partir des données de démonstration.
+
+Contrôle de propriété côté web (même en mode `http`) :
+
+- le chemin est porté par l'identité de session (`/etudiants/{id}/…`) pour les
+  documents, convocations et sanctions ; le web ne demande jamais l'objet d'un
+  autre étudiant ;
+- chaque appel au central transmet l'identité vérifiée par la session dans les
+  en-têtes `X-Acteur-Type` (`ETUDIANT` | `ENSEIGNANT` | `DOCTORANT`) et
+  `X-Acteur-Id` (identifiant de session, jamais une valeur d'URL) ; le central
+  refuse un fichier ou une annonce hors du périmètre de cet acteur ;
+- la réponse diffusée porte `Content-Length` et l'empreinte
+  `X-Content-SHA256` (SHA-256 hexadécimal du contenu exact relayé, sans
+  modification).
 
 ### 5.6 La vitrine des manipulations centrales
 
