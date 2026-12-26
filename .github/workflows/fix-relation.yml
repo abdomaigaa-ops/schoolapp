@@ -1,0 +1,36 @@
+name: Fix relation
+
+on:
+  push:
+    branches: [harmonisation]
+    paths:
+      - .github/workflows/fix-relation.yml
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: harmonisation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Add relation
+        run: |
+          python3 - <<'PY'
+          s = open("prisma/schema.prisma").read()
+          old = "  encadrements     Encadrement[]\n"
+          new = "  encadrements     Encadrement[]\n  sessions         StudentSession[]\n"
+          i = s.find(old)
+          assert i != -1
+          s = s[:i] + new + s[i+len(old):]
+          open("prisma/schema.prisma", "w").write(s)
+          print("done")
+          PY
+          git config user.email "repair@schoolapp.local"
+          git config user.name "repair"
+          git add -A
+          git commit -m "Add sessions relation to Student" || echo "nothing to commit"
+          git push origin harmonisation
