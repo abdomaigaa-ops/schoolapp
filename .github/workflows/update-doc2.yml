@@ -1,0 +1,33 @@
+name: Update doc 2
+
+on:
+  push:
+    branches: [harmonisation]
+    paths:
+      - .github/workflows/update-doc2.yml
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: harmonisation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Write doc
+        run: |
+          python3 - <<'PY'
+          import base64
+          b64 = "PLACEHOLDER"
+          content = base64.b64decode(b64).decode()
+          open("docs/SUIVI-HARMONISATION.md", "w").write(content)
+          print("done", len(content))
+          PY
+          git config user.email "repair@schoolapp.local"
+          git config user.name "repair"
+          git add -A
+          git commit -m "Update SUIVI-HARMONISATION.md with repair section" || echo "nothing to commit"
+          git push origin harmonisation
