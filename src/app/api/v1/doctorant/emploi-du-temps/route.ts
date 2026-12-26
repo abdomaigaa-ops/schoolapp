@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/session";
 import { getMoi, getSeancesMoi, getMaThese } from "@/features/doctorant/server/moi";
 import { peut } from "@/features/doctorant/domain/capacites";
