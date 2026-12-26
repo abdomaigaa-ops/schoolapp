@@ -115,3 +115,18 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | X2 | Suppressions et annulations synchronisées sans effacer l'historique | Non fait | — |
 | X3 | `schoolapp` seul dépôt de référence ; écart `teacher-notes.tsx` noté, sans push au miroir | Non fait | — |
 | X4 | Limite des tentatives de connexion conservée après redémarrage | Fait | table LoginAttempt + repli mémoire |
+
+## D. Réparation de la branche `harmonisation` (décembre 2026)
+
+| ID | Point | Statut | Preuve / commit |
+|---|---|---|---|
+| R.1 | Restauration de `prisma/harmoniser.mjs` depuis le commit `3036679` puis réapplication de la modification (`MOT_DE_PASSE = process.env.DEMO_PASSWORD`) | Fait | commit `046837c` |
+| R.2 | Envoi des changements manquants de `prisma/schema.prisma` (`StudentSession`, `LoginAttempt`, relation `sessions StudentSession[]` dans `Student`) | Fait | commit `46b31c5`, `265b4d1` puis fix final |
+| R.3 | Envoi des changements manquants de `src/app/actions.ts` (helpers `getAttempt`/`setAttempt`/`clearAttempt`, import, logout) | Fait | commit `19b6e5d`, correctif `clearAttempt` |
+| R.4 | Envoi des changements manquants de `prisma/seed.mjs` et `prisma/seed-uam.mjs` (mots de passe via `process.env`) | Fait | commit `87e8d8e` |
+| R.5 | En-têtes `private, no-store` et `nosniff` sur les routes PDF et fichiers | Fait | commits `ef60c57`, `5d864b2`, `bef6f86`, `acacd63`, `f70f297` |
+| R.6 | Vérification locale : `npx tsc --noEmit` OK, `npx vitest run` = 19 fichiers passés + 1 ignoré, 262 tests passés, 0 échec | Fait | exécuté dans la VM |
+| R.7 | Vérification distante : GitHub Actions (typecheck, build, tests) sur la branche `harmonisation` | Fait | run `51899373001` : tous les pas verts |
+| R.8 | Comparaison branche distante / travail local fichier par fichier | Fait | fichiers restaurés depuis `3036679` puis patchés |
+| R.9 | Suppression des workflows temporaires de réparation (CI conservée) | Fait | seul `.github/workflows/harmonisation-ci.yml` reste |
+| R.10 | Mise à jour de ce fichier | Fait | ce commit |
