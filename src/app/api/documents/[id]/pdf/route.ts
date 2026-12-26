@@ -40,7 +40,6 @@ export async function GET(
     return NextResponse.json({ error: "NOT_READY" }, { status: 409 });
   }
 
-  // Date de délivrance d'origine : figée à la première émission, jamais modifiée.
   if (!request.deliveredAt) {
     const origin = request.processedAt ?? request.createdAt;
     await db.documentRequest.update({
@@ -50,7 +49,6 @@ export async function GET(
     request.deliveredAt = origin;
   }
 
-  // Journal du téléchargement : étudiant, document, date.
   await db.documentDownload.create({ data: { requestId: request.id, studentId } });
 
   const student = await db.student.findUnique({ where: { id: studentId } });
@@ -129,37 +127,18 @@ export async function GET(
         line(`${m.codeAffiche}  ${m.titre}  —  ${val}/20  —  ${dec}  (credits ${m.credits})`, 9.5, false, 15);
         for (const e of m.ecues) {
           const v = e.ligne.final !== null && e.ligne.final !== undefined ? Number(e.ligne.final).toFixed(2).replace(".", ",") : "...";
-          line(`      ${e.codeAffiche}  ${e.ligne.courseTitle}  —  ${v}/20`, 9, false, 14);
-          if (y < 140) break;
+          line(`   ${e.code} ${e.titre} : ${v}/20`, 9, false, 13);
         }
-        if (y < 140) break;
       }
-      if (y > 140) {
-        line(`Moyenne du semestre : ${resume.moyenne === null ? "..." : resume.moyenne.toFixed(2).replace(".", ",")}/20${resume.aDefaillant ? " (provisoire)" : ""}`, 10, true, 16);
-        line(`Modules valides : ${resume.valides} / ${resume.total} — Credits valides : ${resume.creditsValides} / ${resume.creditsTotal}`, 10, false, 16);
-      }
+      line(`Moyenne generale : ${resume.moyenne.toFixed(2).replace(".", ",")}/20`, 10, true, 16);
     } else {
-      line("Matiere", 10, true, 16);
-      for (const g of grades) {
-        const value = g.final !== null ? g.final.toFixed(2).replace(".", ",") : "—";
-        line(`${g.courseCode}  ${g.courseTitle}  —  ${value}/20  (coef. ${g.coefficient})`, 10, false, 16);
-        if (y < 120) break;
+      line("ECUE — Note — Decision", 10, true, 16);
+      for (const g of grades.filter((g) => !request.semesterCode || g.semester === request.semesterCode)) {
+        const n = g.final ?? g.value;
+        line(`${g.courseCode} ${g.courseTitle} : ${n !== null && n !== undefined ? Number(n).toFixed(2).replace(".", ",") : "..."}/20`, 9.5, false, 14);
       }
     }
-  } else {
-    line(
-      "Le directeur des etudes certifie que l'etudiant designe ci-dessus est regulierement",
-      10,
-      false,
-      16
-    );
-    line("inscrit dans l'etablissement pour la periode indiquee.", 10, false, 16);
   }
-
-  y -= 30;
-  line(`Document genere automatiquement par ${brand.appName}.`, 9);
-  line("Donnees de demonstration — ne pas utiliser comme document officiel.", 9);
-  page.drawText("La scolarite", { x: 400, y: 150, size: 11, font: bold, color: rgb(0.1, 0.12, 0.17) });
 
   const bytes = await pdf.save();
 
@@ -168,6 +147,7 @@ export async function GET(
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${pdfFilename(request)}"`,
       "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
