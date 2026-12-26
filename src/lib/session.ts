@@ -1,15 +1,17 @@
+import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 
 export const SESSION_COOKIE = "schoolapp_student";
 
-/**
- * Détermine si le cookie de session doit être marqué « Secure ».
- * En HTTP (réseau local, téléphone), un cookie Secure n'est jamais renvoyé
- * par le navigateur : la session serait perdue à chaque navigation.
- * On se base sur le protocole de la requête (ou sur COOKIE_SECURE).
- */
+const DEFAULT_SESSION_SECONDS = 60 * 60 * 8;
+const REMEMBER_SESSION_SECONDS = 60 * 60 * 24 * 30;
+
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
 export async function isSecureRequest(): Promise<boolean> {
   if (process.env.COOKIE_SECURE === "false") return false;
   if (process.env.COOKIE_SECURE === "true") return true;
@@ -36,18 +38,63 @@ export async function isSecureRequest(): Promise<boolean> {
 }
 
 export async function getStudentId(): Promise<string | null> {
-  const store = await cookies();
-  return store.get(SESSION_COOKIE)?.value ?? null;
+  const student = await getCurrentStudent();
+  return student?.id ?? null;
 }
 
 export async function getCurrentStudent() {
-  const id = await getStudentId();
-  if (!id) return null;
-  return db.student.findUnique({ where: { id } });
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const session = await db.studentSession.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: { student: true },
+  });
+
+  if (!session || session.revokedAt || session.expiresAt.getTime() <= Date.now()) {
+    return null;
+  }
+  if (session.student.enrollmentStatus !== "INSCRIT") {
+    return null;
+  }
+
+  return session.student;
 }
 
 export async function requireStudent() {
   const student = await getCurrentStudent();
   if (!student) redirect("/connexion");
   return student;
+}
+
+export async function createStudentSession(studentId: string, remember: boolean) {
+  const token = randomBytes(32).toString("base64url");
+  const maxAge = remember ? REMEMBER_SESSION_SECONDS : DEFAULT_SESSION_SECONDS;
+  const expiresAt = new Date(Date.now() + maxAge * 1000);
+
+  await db.studentSession.create({
+    data: { studentId, tokenHash: hashToken(token), expiresAt },
+  });
+
+  const store = await cookies();
+  store.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: await isSecureRequest(),
+    path: "/",
+    maxAge,
+  });
+}
+
+export async function revokeCurrentStudentSession() {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (token) {
+    await db.studentSession.updateMany({
+      where: { tokenHash: hashToken(token), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+  store.delete(SESSION_COOKIE);
 }
