@@ -1,0 +1,107 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/runner/work/schoolapp/schoolapp[39m
+
+ [32m✓[39m tests/import-notes.test.ts [2m([22m[2m29 tests[22m[2m)[22m[32m 117[2mms[22m[39m
+ [32m✓[39m tests/absences-lmd.test.ts [2m([22m[2m39 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m tests/modules.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/import-error-report.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/integration-centrale.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 233[2mms[22m[39m
+ [32m✓[39m tests/messagerie-brouillons.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/support-cours.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m tests/api-doctorant.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+Exception in PromiseRejectCallback:
+/home/runner/work/schoolapp/schoolapp/src/app/actions.ts:82
+}
+^
+
+RangeError: Maximum call stack size exceeded
+
+Exception in PromiseRejectCallback:
+/home/runner/work/schoolapp/schoolapp/src/app/actions.ts:80
+		await clearAttempt(key);
+		      ^
+
+RangeError: Maximum call stack size exceeded
+
+[90mstderr[2m | tests/auth-actions.test.ts[2m > [22m[2mloginAction — portail unique, compte enseignant[2m > [22m[2merreur serveur simulée : message service indisponible et Réessayer
+[22m[39mloginAction: erreur base de données Error: base indisponible
+    at [90m/home/runner/work/schoolapp/schoolapp/[39mtests/auth-actions.test.ts:113:44
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:26
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3402:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3397:10[90m)[39m
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3381:20
+    at new Promise (<anonymous>)
+    at runWithTimeout [90m(file:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3339:10[90m)[39m
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3989:64
+
+[90mstderr[2m | tests/auth-actions.test.ts[2m > [22m[2mloginAction (étudiant)[2m > [22m[2merreur serveur simulée : message service indisponible et Réessayer
+[22m[39mloginAction: erreur base de données Error: base indisponible
+    at [90m/home/runner/work/schoolapp/schoolapp/[39mtests/auth-actions.test.ts:170:44
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:26
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3402:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3397:10[90m)[39m
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3381:20
+    at new Promise (<anonymous>)
+    at runWithTimeout [90m(file:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3339:10[90m)[39m
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3989:64
+
+ [31m❯[39m tests/auth-actions.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 132[2mms[22m[39m
+   [31m❯[39m loginAction — portail unique, compte enseignant [2m(4)[22m
+[31m     [31m×[31m succès : crée la session et redirige vers l'espace enseignant[39m[32m 91[2mms[22m[39m
+     [32m✓[39m échec : identifiants incorrects, sans bouton Réessayer[32m 5[2mms[22m[39m
+     [32m✓[39m erreur serveur simulée : message service indisponible et Réessayer[32m 12[2mms[22m[39m
+     [32m✓[39m trop de tentatives : message dédié[32m 1[2mms[22m[39m
+   [32m✓[39m loginAction (étudiant) [2m(3)[22m
+     [32m✓[39m succès : pose le cookie et redirige vers le tableau de bord[32m 5[2mms[22m[39m
+     [32m✓[39m échec : identifiants incorrects[32m 1[2mms[22m[39m
+     [32m✓[39m erreur serveur simulée : message service indisponible et Réessayer[32m 5[2mms[22m[39m
+ [32m✓[39m tests/vocabulaire.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/parcours-droits.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/messagerie-domain.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/invitation-reunion.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/capacites-doctorant.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/incident-service.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/central-http.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 120[2mms[22m[39m
+ [2m[90m↓[39m[22m tests/ui-overflow.test.ts [2m([22m[2m200 tests[22m[2m | [22m[90m200 todo[39m[2m)[22m
+ [32m✓[39m tests/co-encadrement.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/emploi-du-temps-errors.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[90mstderr[2m | tests/parcours-droits-http.test.ts[2m > [22m[2mmode http : accès croisés et authentification[2m > [22m[2mpièce jointe : sans acteur → 401
+[22m[39m[encadrement] erreur interne Error: non auth
+    at [90m/home/runner/work/schoolapp/schoolapp/[39mtests/parcours-droits-http.test.ts:70:40
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:26
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3402:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3397:10[90m)[39m
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3381:20
+    at new Promise (<anonymous>)
+    at runWithTimeout [90m(file:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3339:10[90m)[39m
+    at [90mfile:///home/runner/work/schoolapp/schoolapp/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3989:64
+
+ [32m✓[39m tests/parcours-droits-http.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Unhandled Error [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+[31m[1mTypeError[22m: Map.groupBy is not a function or its return value is not iterable[39m
+[90m [2m❯[22m formatErrorAttempts node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m9404:17[22m[39m
+[90m [2m❯[22m DefaultReporter.printTaskErrors node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m9378:26[22m[39m
+[90m [2m❯[22m DefaultReporter.printErrorsSummary node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m9274:9[22m[39m
+[90m [2m❯[22m DefaultReporter.reportSummary node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m8908:8[22m[39m
+[90m [2m❯[22m DefaultReporter.onTestRunEnd node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m8642:9[22m[39m
+[90m [2m❯[22m DefaultReporter.onTestRunEnd node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m9852:9[22m[39m
+[90m [2m❯[22m node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m14133:56[22m[39m
+[90m [2m❯[22m Vitest.report node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m14133:36[22m[39m
+[90m [2m❯[22m TestRun.end node_modules/vitest/dist/chunks/cli-api.9v9AxcPO.js:[2m12506:21[22m[39m
+
+
+
+
