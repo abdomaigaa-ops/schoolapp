@@ -22,7 +22,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 1.4 | Retirer les mots de passe des seeds (variables d'environnement) | Fait | prisma/*.mjs lisent DEMO_PASSWORD / DEMO_TEACHER_PASSWORD |
 | 1.5 | Signaler les mots de passe présents dans l'historique Git | Fait | noté : mots de passe de démo dans commits antérieurs, à révoquer/rotater |
 | 2.1 | PostgreSQL en développement | Fait | datasource postgresql + CI service postgres:16 + captures ; run 51909097437 (succès) et 51909097455 (succès) |
-| 2.2 | Migrations versionnées | Non fait | — |
+| 2.2 | Migrations versionnées | Fait | `prisma/migrations` (tables, index, clés étrangères) générées depuis le schéma ; CI et captures sur `prisma migrate deploy` + contrôle de dérive (`migrate diff --from-migrations`) ; CI run 52006954059 (succès), captures run 52006954052 (succès) |
 | 2.3 | Index et contraintes d'unicité | Non fait | — |
 | 3.1 | Frontières de modules définies | Non fait | — |
 | 3.2 | Pages sans lecture directe de la base (domaine par domaine) | Non fait | — |
@@ -65,7 +65,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 |---|---|---|---|
 | P1.1 | Lecture directe de la base depuis 34 fichiers hors services de domaine | Non fait | — |
 | P1.2 | Frontière floue entre pages serveur, `src/lib` et API interne `/api/v1` | Non fait | — |
-| P2.1 | SQLite sans migrations versionnées | Non fait | — |
+| P2.1 | SQLite sans migrations versionnées | Fait | PostgreSQL + migrations versionnées (étape 2.1 et 2.2), run 52006954059 |
 | P2.2 | Index et contraintes d'unicité métier manquants | Non fait | — |
 | P2.3 | Données de démo en dur hors base (`demo-data.ts`, `teacher-schedule.ts`, `moi.ts`, `central-client.ts`…) | Non fait | — |
 | P2.4 | Pas de tables pour configuration, calendrier, règles, options, séances | Non fait | — |
@@ -133,3 +133,4 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.11 | Restauration des 6 tests perdus de `tests/co-encadrement.test.ts` (262 tests réussis) + spec Playwright `captures-reference.spec.ts` + workflow de captures | Fait | commit `c272fc4` |
 | R.12 | Correction captures avant (mots de passe seed ancien `SchoolApp2026` / `TeacherDemo2026!`) + cohérence session étudiante opaque (`loginAction` utilise `createStudentSession`) ; CI verte (run 51908009469) et captures (run 51908009485, artifacts avant/après) | Fait | commit `e14c1d1` |
 | R.13 | Étape 2.1 PostgreSQL en développement : schema provider postgresql, CI et captures sur service postgres:16, compatibilité SQLite désactivée sur Postgres ; CI run 51909097437 (succès) et captures run 51909097455 (succès) | Fait | commits `00fc980`, `320802e` |
+| R.14 | Étape 2.2 migrations versionnées : `prisma/migrations` (4 migrations : tables en 2 parties, index, clés étrangères) ; CI et captures sur `prisma migrate deploy`, base shadow + contrôle de dérive sans écart ; CI run 52006954059 (succès) et captures run 52006954052 (succès) | Fait | commits `ecabacc`, `cb71e99`, `f7d0dc7`, `1b0da99` |
