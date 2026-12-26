@@ -147,7 +147,8 @@ describe("loginAction (étudiant)", () => {
     await expect(
       loginAction({}, form({ identifiant: "etudiant1", motDePasse: "secret" })),
     ).rejects.toThrow("NEXT_REDIRECT:/tableau-de-bord");
-    expect(cookieSet).toHaveBeenCalledWith("sid", "s1", expect.objectContaining({ httpOnly: true }));
+    expect(createStudentSession).toHaveBeenCalledWith("s1", false);
+    expect(revokeCurrentStudentSession).toHaveBeenCalled();
   });
 
   it("échec : identifiants incorrects", async () => {

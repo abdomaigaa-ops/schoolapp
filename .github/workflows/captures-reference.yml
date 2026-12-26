@@ -97,7 +97,7 @@ jobs:
       - name: Captures Playwright
         run: |
           mkdir -p captures/reference
-          E2E_STUDENT_ID=ETU2400001 E2E_STUDENT_PASSWORD=Maiga@227 E2E_TEACHER_ID=ENS240001 E2E_TEACHER_PASSWORD=Maiga@227 CAPTURE_DIR=captures/reference \
+          E2E_STUDENT_ID=ETU2400001 E2E_STUDENT_PASSWORD=SchoolApp2026 E2E_TEACHER_ID=ENS240001 E2E_TEACHER_PASSWORD=TeacherDemo2026! CAPTURE_DIR=captures/reference \
             npx playwright test tests/e2e/captures-reference.spec.ts --project=chromium-375 --project=chromium-1456
         env:
           E2E_BASE_URL: http://127.0.0.1:3000

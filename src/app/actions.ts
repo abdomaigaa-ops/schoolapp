@@ -179,14 +179,8 @@ export async function loginAction(
   attempts.delete(key);
   try {
     await revokeCurrentTeacherSession();
-    const store = await cookies();
-    store.set(SESSION_COOKIE, student.id, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: await isSecureRequest(),
-      path: "/",
-      maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 8,
-    });
+    await revokeCurrentStudentSession();
+    await createStudentSession(student.id, remember);
   } catch (error) {
     console.error("loginAction: erreur de création de session", error);
     return {
