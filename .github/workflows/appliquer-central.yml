@@ -8,7 +8,6 @@ permissions:
   contents: write
 jobs:
   appliquer:
-    if: github.event.head_commit.message == 'ci: appliquer couche centrale et pieds de page'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,4 +20,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "feat(central): marque, pieds de page et adaptateur étudiant depuis la configuration centrale"; git push; fi
+          if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "feat(central): marque, pieds de page et adaptateur etudiant depuis la configuration centrale"; git push; fi
