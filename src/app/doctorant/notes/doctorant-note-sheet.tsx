@@ -15,6 +15,8 @@ import {
   type ImportState,
 } from "@/lib/notes-import-state";
 import { enregistrerNotesAction, soumettreNotesAction } from "../actions";
+import Link from "next/link";
+import styles from "../../enseignant/emploi-du-temps/teacher-edt.module.css";
 
 type SelectedFile = { file: File; name: string; size: number; tooLarge: boolean };
 
@@ -101,6 +103,10 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
   const [reportBusy, setReportBusy] = useState(false);
   const [interrupted, setInterrupted] = useState<{ percent: number; message: string } | null>(null);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+  const [transmitOpen, setTransmitOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const transmitBtnRef = useRef<HTMLButtonElement | null>(null);
+  const transmitDialogRef = useRef<HTMLDivElement | null>(null);
   const [importedNumbers, setImportedNumbers] = useState<Set<string>>(new Set());
   const [importedMessage, setImportedMessage] = useState<string | null>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
@@ -118,9 +124,9 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
   }, []);
 
   useEffect(() => {
-    const open = importOpen || confirmReplaceOpen;
+    const open = importOpen || confirmReplaceOpen || transmitOpen;
     if (!open) return;
-    const dialog = importOpen ? importDialogRef.current : confirmDialogRef.current;
+    const dialog = importOpen ? importDialogRef.current : confirmReplaceOpen ? confirmDialogRef.current : transmitDialogRef.current;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -131,6 +137,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (importOpen) closeImport();
+        else if (transmitOpen) setTransmitOpen(false);
         else setConfirmReplaceOpen(false);
         return;
       }
@@ -154,7 +161,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
       if (importOpen) importerButtonRef.current?.focus();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [importOpen, confirmReplaceOpen]);
+  }, [importOpen, confirmReplaceOpen, transmitOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
@@ -177,6 +184,11 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
     });
   }, [normalizedQuery, ev.etudiants]);
 
+  const successMessage = ok
+    ? "Notes enregistrées et transmises à l'administration."
+    : soumis
+      ? "Notes transmises. Saisie verrouillée, en attente de validation."
+      : null;
   const missing = ev.etudiants.filter((s) => grades[s.id].trim() === "");
   const invalid = ev.etudiants.filter((s) => {
     const v = grades[s.id].trim();
@@ -662,6 +674,9 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
       <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
+            <Link href="/doctorant/notes" className={styles.backLink}>
+              ← Mes feuilles de notes
+            </Link>
             <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">
               Aperçu d&apos;une feuille de notes
             </h1>
@@ -732,23 +747,13 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
         )}
       </header>
 
-      {ok ? (
-        <p role="status" className="mx-4 mt-3 rounded-[6px] bg-[#dfe8f7] px-4 py-2.5 text-sm font-medium text-[#1b4a8a] sm:mx-6">
-          Notes enregistrées et transmises à l&apos;administration.
-        </p>
-      ) : null}
-      {soumis ? (
-        <p role="status" className="mx-4 mt-3 rounded-[6px] bg-[#dfe8f7] px-4 py-2.5 text-sm font-medium text-[#1b4a8a] sm:mx-6">
-          Notes transmises. Saisie verrouillée.
-        </p>
-      ) : null}
       {erreur ? (
         <p role="alert" className="mx-4 mt-3 rounded-[6px] bg-[#fdecea] px-4 py-2.5 text-sm font-medium text-[#c62828] sm:mx-6">
           {erreur}
         </p>
       ) : null}
 
-      <form action={enregistrerNotesAction.bind(null, ev.id)} className="flex flex-1 min-h-0 flex-col">
+      <form ref={formRef} action={enregistrerNotesAction.bind(null, ev.id)} className="flex flex-1 min-h-0 flex-col">
         <TableScroller
           cols={isMd
             ? ["calc(13ch + 36px)", "calc((100% - (13ch + 36px) - 120px) / 2)", "calc((100% - (13ch + 36px) - 120px) / 2)", "120px"]
@@ -809,10 +814,10 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
         <div className="border-t border-[var(--border)] bg-white px-4 py-2 sm:px-6">
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 flex-1">
-              {importedMessage && (
+              {(importedMessage ?? successMessage) && (
                 <div className="mb-1 flex w-full max-w-[520px] items-center gap-2 rounded-lg bg-[#1e293b] px-3 py-1.5 text-white shadow">
                   <span className="text-green-400">✓</span>
-                  <p className="text-[12px] font-semibold leading-snug">{importedMessage}</p>
+                  <p className="text-[12px] font-semibold leading-snug">{importedMessage ?? successMessage}</p>
                 </div>
               )}
               {locked ? (
@@ -844,8 +849,15 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
                 {savedDraft ? "Modifier" : "Enregistrer"}
               </button>
               <button
+                ref={transmitBtnRef}
                 type="submit"
                 formAction={soumettreNotesAction.bind(null, ev.id)}
+                onClick={(e) => {
+                  if (!transmitOpen) {
+                    e.preventDefault();
+                    setTransmitOpen(true);
+                  }
+                }}
                 disabled={locked || missing.length > 0 || invalid.length > 0 || !savedDraft}
                 className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:bg-[#cbd5e1] disabled:text-white md:flex-none md:min-w-[110px]"
               >
@@ -972,6 +984,46 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
                   {desc.secondary.label}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation de transmission : même fenêtre que la feuille de notes enseignant */}
+      {transmitOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div ref={transmitDialogRef} className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
+            <h2 className="text-lg font-bold text-[#1c3552]">Transmettre les notes ?</h2>
+            <p className="mt-1 text-sm text-[#68798b]">
+              {ev.ue.replace(/-/g, "")} · {ev.ueTitre} · {ev.etudiants.length} étudiants
+            </p>
+            <p className="mt-3 text-sm text-[#26313d]">
+              Après transmission, la saisie est verrouillée. La plateforme valide
+              les notes, puis les publie. Les étudiants ne voient rien avant la
+              publication.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setTransmitOpen(false)}
+                className="min-h-11 rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552]"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTransmitOpen(false);
+                  formRef.current?.requestSubmit(transmitBtnRef.current ?? undefined);
+                }}
+                className="min-h-11 rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white"
+              >
+                Transmettre
+              </button>
             </div>
           </div>
         </div>

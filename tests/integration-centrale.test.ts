@@ -174,3 +174,66 @@ describe("marque et libellés des espaces", () => {
     expect(brand.espaces.doctorant).toBe("UAM Connect · Espace doctorant");
   });
 });
+
+describe("relais des documents officiels en mode HTTP central", () => {
+  it("relaie le fichier du central sans le modifier et transmet la clé de service", async () => {
+    process.env.CENTRAL_CLIENT = "http";
+    process.env.CENTRAL_API_URL = base;
+    process.env.CENTRAL_API_KEY = "cle-test";
+    routes = {
+      "GET /etudiants/e1/documents/d1/pdf": (_req, res) => {
+        res.writeHead(200, {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": 'attachment; filename="releve.pdf"',
+        });
+        res.end(Buffer.from("%PDF-1.7 contenu central"));
+      },
+    };
+    const { relayerOuErreur } = await import("@/lib/central/relais");
+    const reponse = await relayerOuErreur("/etudiants/e1/documents/d1/pdf");
+    expect(reponse?.status).toBe(200);
+    expect(reponse?.headers.get("content-type")).toBe("application/pdf");
+    expect(reponse?.headers.get("content-disposition")).toBe('attachment; filename="releve.pdf"');
+    expect(Buffer.from(await reponse!.arrayBuffer()).toString()).toBe("%PDF-1.7 contenu central");
+    expect(enTetesRecus.at(-1)?.authorization).toBe("Bearer cle-test");
+  });
+
+  it("suit la redirection fournie par le central quand le fichier est stocké ailleurs", async () => {
+    process.env.CENTRAL_CLIENT = "http";
+    process.env.CENTRAL_API_URL = base;
+    routes = {
+      "GET /convocations/c1/pdf": (_req, res) =>
+        json(res, 200, { url: "https://stockage.example/convocation-c1.pdf", expireLe: "2026-12-26T12:00:00Z" }),
+    };
+    const { relayerOuErreur } = await import("@/lib/central/relais");
+    const reponse = await relayerOuErreur("/convocations/c1/pdf");
+    expect(reponse?.status).toBe(302);
+    expect(reponse?.headers.get("location")).toBe("https://stockage.example/convocation-c1.pdf");
+  });
+
+  it("renvoie null pour un document absent et transmet l'erreur normalisée du central", async () => {
+    process.env.CENTRAL_CLIENT = "http";
+    process.env.CENTRAL_API_URL = base;
+    routes = {};
+    const { relayerOuErreur } = await import("@/lib/central/relais");
+    expect(await relayerOuErreur("/sanctions/s1/pdf")).toBeNull();
+
+    routes = {
+      "GET /sanctions/s2/pdf": (_req, res) =>
+        json(res, 403, { erreur: { code: "ACCES_REFUSE", message: "Document hors de votre périmètre." } }),
+    };
+    const refus = await relayerOuErreur("/sanctions/s2/pdf");
+    expect(refus?.status).toBe(403);
+    expect(await refus?.json()).toEqual({
+      erreur: { code: "ACCES_REFUSE", message: "Document hors de votre périmètre." },
+    });
+  });
+
+  it("signale un central non configuré par une erreur 503", async () => {
+    const { lireFichierCentral } = await import("@/lib/central/relais");
+    await expect(lireFichierCentral("/fichiers/f1/contenu")).rejects.toMatchObject({
+      status: 503,
+      code: "CENTRAL_INDISPONIBLE",
+    });
+  });
+});

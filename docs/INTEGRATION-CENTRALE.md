@@ -49,6 +49,7 @@
 | Doctorant : affectations, surveillances, évaluations TP, notes TP, présences, incidents | `src/features/doctorant/server/central-client.ts` | Prisma | Endpoints `/etudiants/…`, `/enseignants/…`, `/evaluations/…`, `/surveillances/…` |
 | Client HTTP, erreurs, délais, clé de service | `src/lib/central/http.ts` | — | Tous les appels |
 | Pieds de page des trois espaces | `src/components/espace-pied.tsx` | `brand.espaces` (défauts) | `GET /configuration` → `espaces` |
+| PDF et fichiers officiels (relevé, attestation, convocation, sanction, annonce, pièce jointe) | `src/lib/central/relais.ts` + routes `api/documents/[id]/pdf`, `api/convocations/[id]/pdf`, `api/sanctions/[id]/pdf`, `api/annonces/[id]/pdf`, `api/v1/fichiers/[id]/contenu` | génération locale `pdf-lib` / stockage local | Relais du contenu central ou redirection vers son stockage |
 
 ### Ce qui reste à brancher avant la bascule
 
@@ -58,8 +59,9 @@
   annonces, notifications.
 - Espace doctorant : séances réelles, options d'accueil, thèse/encadrement,
   supports, messagerie, notifications.
-- PDF et fichiers officiels (relevés, attestations, convocations, sanctions,
-  annonces, supports) : voir §5.5.
+- PDF et fichiers officiels : **relais branché** (§5.5). En mode `http`, le
+  web contrôle la session puis relaie le contenu central sans le modifier ;
+  en mode démo, il génère encore les PDF localement.
 - Annonces, notifications, documents, absences, sanctions côté étudiant
   (encore lus directement dans Prisma sur certaines pages).
 
@@ -216,13 +218,17 @@ Déjà défini dans `src/features/doctorant/server/central-client.ts` :
 - `GET /evaluations/{id}`, `PUT /evaluations/{id}/notes`, `POST /evaluations/{id}/soumission`
 - `GET/PUT /surveillances/{id}/presences`, `GET/POST /surveillances/{id}/incidents`
 
+Branché :
+
+- `GET /etudiants/{id}/options` : année et semestre d'accueil (l'écran Notes
+  et le tableau de bord doctorant les affichent ; en démo, table locale
+  `OPTIONS_DEMO_LOCAL` dans `central-client.ts`).
+
 À ajouter pour supprimer les données de démonstration :
 
 - `GET /etudiants/{id}/seances` : séances réelles du doctorant (date, jour,
   début, fin, salle, UE, groupe, rôle) — remplace les séances actuellement
   reconstituées à partir des affectations.
-- `GET /etudiants/{id}/options` : année et semestre d'accueil (remplace la
-  table de démonstration `OPTIONS_DEMO`).
 - `GET /etudiants/{id}/these` et `/these/jalons`, `/these/reunions` ;
   encadrement, documents, messagerie, annonces (`audience=DOCTORANT`),
   notifications, supports de cours.
@@ -290,7 +296,7 @@ partir des données de démonstration.
 1. `src/app/enseignant/notes/demo-data.ts` : `DEMO_STUDENTS` et
    `DEMO_EVALUATIONS` encore utilisés par la feuille de notes et l'import ;
    les étudiants doivent venir de l'évaluation/du groupe fournis par le central.
-2. `src/features/doctorant/server/moi.ts` : `OPTIONS_DEMO`, séances
+2. `src/features/doctorant/server/moi.ts` : séances
    reconstituées (`Lundi 08:00`, `Labo info 2`, `Salle B105`), évaluation fixe
    `eval_tp_1`, valeurs par défaut `FAST` / `Mathématiques`.
 3. `src/lib/teacher-schedule.ts` : dates fixes `EDT_SEMESTER_START`,

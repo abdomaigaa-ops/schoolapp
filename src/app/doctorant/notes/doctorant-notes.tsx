@@ -27,7 +27,13 @@ const matiereCourte = (titre: string) => {
   return morceaux.length > 1 ? morceaux[morceaux.length - 1].trim() : titre;
 };
 
-export function DoctorantNotesTable({ evaluations }: { evaluations: DoctorantEval[] }) {
+export function DoctorantNotesTable({
+  evaluations,
+  options,
+}: {
+  evaluations: DoctorantEval[];
+  options: { annee: string; semestre: string };
+}) {
   const router = useRouter();
 
   const vues = evaluations.reduce<DoctorantEval[]>((acc, ev) => {
@@ -48,8 +54,8 @@ export function DoctorantNotesTable({ evaluations }: { evaluations: DoctorantEva
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] leading-tight text-[#68798b] sm:flex-row sm:items-center sm:gap-4 sm:text-[12px]">
-          <p className="whitespace-nowrap">Année : <strong className="font-semibold text-[#16202b]">2026/2027</strong></p>
-          <p className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">Semestre 1</strong></p>
+          <p className="whitespace-nowrap">Année : <strong className="font-semibold text-[#16202b]">{options.annee}</strong></p>
+          <p className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">{options.semestre}</strong></p>
         </div>
       </header>
 

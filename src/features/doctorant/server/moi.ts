@@ -14,7 +14,7 @@ import {
   type SeanceAffecteeView,
   type SurveillanceView,
 } from "../domain/capacites";
-import { getCentralClient, type EvaluationTpView, type IncidentView } from "./central-client";
+import { getCentralClient, type EvaluationTpView, type IncidentView, type OptionsAccueil } from "./central-client";
 
 export type { EvaluationTpView, IncidentView };
 
@@ -43,13 +43,7 @@ function faculteEtDepartement(program: string): { faculte: string; departement: 
   return { faculte, departement, label: `${faculte} • ${departement}` };
 }
 
-const OPTIONS_DEMO: Record<string, { annee: string; semestre: string }> = {
-  ETU2200035: { annee: "2026/2027", semestre: "Semestre 3" },
-  ETU2200034: { annee: "2026/2027", semestre: "Semestre 5" },
-  ETU2200031: { annee: "2026/2027", semestre: "Semestre 3" },
-};
-
-export type OptionAccueil = { annee: string; semestre: string };
+export type OptionAccueil = OptionsAccueil;
 
 export type MoiView = {
   type: "etudiant";
@@ -216,9 +210,10 @@ export async function enregistrerPresenceSeanceDoctorant(
 
 export async function getMoi(student: EtudiantSession): Promise<MoiView> {
   const aff = faculteEtDepartement(student.program);
-  const [affectations, surveillances] = await Promise.all([
+  const [affectations, surveillances, options] = await Promise.all([
     getAffectationsMoi(student),
     getSurveillancesMoi(student),
+    getCentralClient().getOptions(student.id),
   ]);
   return {
     type: "etudiant",
@@ -233,7 +228,7 @@ export async function getMoi(student: EtudiantSession): Promise<MoiView> {
     faculte: aff.faculte,
     departement: aff.departement,
     affiliation: aff.label,
-    options: OPTIONS_DEMO[student.studentNumber] ?? { annee: "2026/2027", semestre: "Semestre 1" },
+    options,
     capacites: capacitesDoctorant(affectations, surveillances),
     affectations,
     surveillances,

@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { getStudentId } from "@/lib/session";
 import { adapter } from "@/lib/adapter";
 import { getBrand } from "@/lib/brand";
+import { modeCentral } from "@/lib/central/config";
+import { relayerOuErreur } from "@/lib/central/relais";
 import { documentDetail, pdfFilename } from "@/lib/documents";
 import { structureEtudiant } from "@/lib/structure";
 import { reglesDepuisMarque, modulesAffichage, resumeModules } from "@/lib/modules";
@@ -26,6 +28,10 @@ export async function GET(
   if (!studentId) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const { id } = await params;
+  if (modeCentral() === "http") {
+    const reponse = await relayerOuErreur(`/etudiants/${encodeURIComponent(studentId)}/documents/${encodeURIComponent(id)}/pdf`);
+    return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  }
   const request = await db.documentRequest.findUnique({ where: { id } });
   if (!request || request.studentId !== studentId) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });

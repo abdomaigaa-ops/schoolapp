@@ -3,6 +3,8 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { db } from "@/lib/db";
 import { getStudentId } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
+import { modeCentral } from "@/lib/central/config";
+import { relayerOuErreur } from "@/lib/central/relais";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,10 @@ export async function GET(
   if (!studentId) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const { id } = await params;
+  if (modeCentral() === "http") {
+    const reponse = await relayerOuErreur(`/convocations/${encodeURIComponent(id)}/pdf`);
+    return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  }
   const conv = await db.convocation.findUnique({ where: { id } });
   if (!conv || conv.studentId !== studentId) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });

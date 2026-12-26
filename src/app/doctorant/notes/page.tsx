@@ -16,6 +16,7 @@ export default async function DoctorantNotesPage() {
     <DoctorantAppShell student={student}>
       <section className="page">
         <DoctorantNotesTable
+          options={moi.options}
           evaluations={evaluations.map((ev) => ({
             id: ev.id,
             intitule: ev.intitule,

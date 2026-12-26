@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { getStudentId } from "@/lib/session";
 import { getCurrentTeacher } from "@/lib/teacher-session";
 import { getBrand } from "@/lib/brand";
+import { modeCentral } from "@/lib/central/config";
+import { relayerOuErreur } from "@/lib/central/relais";
 import { estDoctorant } from "@/features/doctorant/server/moi";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +57,10 @@ export async function GET(
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
+  if (modeCentral() === "http") {
+    const reponse = await relayerOuErreur(`/annonces/${encodeURIComponent(id)}/pdf`);
+    return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  }
   const ann = await db.announcement.findUnique({ where: { id } });
   if (!ann) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
 

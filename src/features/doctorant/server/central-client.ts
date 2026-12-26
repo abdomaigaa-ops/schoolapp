@@ -39,8 +39,19 @@ export type MetaNote = {
   affectationId?: string | null;
 };
 
+/** Année et semestre d'accueil du doctorant (fournis par le central). */
+export type OptionsAccueil = { annee: string; semestre: string };
+
+/** Table de démonstration locale (mode sans central uniquement), par matricule. */
+const OPTIONS_DEMO_LOCAL: Record<string, OptionsAccueil> = {
+  ETU2200035: { annee: "2026/2027", semestre: "Semestre 3" },
+  ETU2200034: { annee: "2026/2027", semestre: "Semestre 5" },
+  ETU2200031: { annee: "2026/2027", semestre: "Semestre 3" },
+};
+
 export type CentralClient = {
   readonly mode: "local" | "http";
+  getOptions(studentId: string): Promise<OptionsAccueil>;
   getAffectations(studentId: string, statut?: string | null): Promise<AffectationView[]>;
   getSurveillances(studentId: string, filtres?: { du?: string | null; au?: string | null }): Promise<SurveillanceView[]>;
   getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]>;
@@ -163,6 +174,14 @@ async function evaluationView(
 
 class LocalCentralClient implements CentralClient {
   readonly mode = "local" as const;
+
+  async getOptions(studentId: string): Promise<OptionsAccueil> {
+    const etu = await db.student.findUnique({
+      where: { id: studentId },
+      select: { studentNumber: true },
+    });
+    return (etu && OPTIONS_DEMO_LOCAL[etu.studentNumber]) || { annee: "2026/2027", semestre: "Semestre 1" };
+  }
 
   async getAffectations(studentId: string, statut?: string | null): Promise<AffectationView[]> {
     const rows = await db.affectationCentrale.findMany({
@@ -415,6 +434,9 @@ export class HttpCentralClient implements CentralClient {
     return data as T;
   }
 
+  async getOptions(studentId: string) {
+    return this.requete<OptionsAccueil>("GET", `/etudiants/${encodeURIComponent(studentId)}/options`);
+  }
   async getAffectations(studentId: string, statut?: string | null) {
     const p = new URLSearchParams();
     if (statut) p.set("statut", statut);

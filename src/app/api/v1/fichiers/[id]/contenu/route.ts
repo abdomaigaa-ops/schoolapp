@@ -2,6 +2,8 @@ import { acteurConnecte } from "@/features/encadrement/server/auth-route";
 import { fichierAccessible } from "@/features/encadrement/server/mail-service";
 import { ErreurApi, reponseErreur } from "@/features/encadrement/server/http";
 import { db } from "@/lib/db";
+import { modeCentral } from "@/lib/central/config";
+import { relayerOuErreur } from "@/lib/central/relais";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const acteur = await acteurConnecte();
     const { id } = await params;
+    if (modeCentral() === "http") {
+      const inline = request.url.includes("inline=1");
+      const reponse = await relayerOuErreur(
+        `/fichiers/${encodeURIComponent(id)}/contenu`,
+        inline ? { inline: "1" } : undefined,
+      );
+      return reponse ?? Response.json({ erreur: { code: "FICHIER_INTROUVABLE", message: "Ce fichier n'existe plus." } }, { status: 404 });
+    }
     const fichier = await db.fichierMessage.findUnique({ where: { id } });
     if (!fichier) throw new ErreurApi(404, "FICHIER_INTROUVABLE", "Ce fichier n'existe plus.");
     if (!(await fichierAccessible(acteur, id))) {
