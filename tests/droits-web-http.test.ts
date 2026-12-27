@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   studentFind: vi.fn(),
   fichierFind: vi.fn(),
   conversationFindMany: vi.fn(),
+  copieFindFirst: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/lib/db", () => ({
     student: { findUnique: m.studentFind },
     fichierMessage: { findUnique: m.fichierFind },
     conversation: { findMany: m.conversationFindMany },
+    copieLocale: { findFirst: m.copieFindFirst },
   },
 }));
 vi.mock("@/lib/session", () => ({
@@ -66,6 +68,7 @@ afterAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   requetesCentral.length = 0;
+  m.copieFindFirst.mockReset();
   process.env.CENTRAL_CLIENT = "http";
   process.env.CENTRAL_API_URL = base;
   process.env.CENTRAL_API_KEY = "cle-test";
@@ -118,7 +121,7 @@ describe("mode http : le web vérifie lui-même les droits, même si le central 
     expect(requetesCentral).toEqual([]);
   });
 
-  it("annonce autorisée : le relais transmet la requête au central", async () => {
+  it("annonce autorisée : servie par la copie locale, sans aucun appel au central", async () => {
     m.announcementFind.mockResolvedValue({
       id: "a2",
       audience: "STUDENT",
@@ -126,8 +129,21 @@ describe("mode http : le web vérifie lui-même les droits, même si le central 
       level: "Licence 2",
       group: "G1",
     });
+    const pdf = Buffer.from("%PDF-1.4 copie locale");
+    m.copieFindFirst.mockResolvedValue({
+      entite: "ANNONCE",
+      idCentral: "a2",
+      version: 1,
+      nomFichier: "annonce.pdf",
+      typeMime: "application/pdf",
+      taille: pdf.length,
+      sha256: "a".repeat(64),
+      contenu: pdf,
+      statut: "ACTIF",
+    });
     const res = await getAnnoncePdf(req(), params("a2"));
     expect(res.status).toBe(200);
-    expect(requetesCentral).toEqual(["/annonces/a2/pdf"]);
+    expect(await res.text()).toBe("%PDF-1.4 copie locale");
+    expect(requetesCentral).toEqual([]);
   });
 });
