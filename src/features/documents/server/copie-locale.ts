@@ -45,6 +45,9 @@ export type CopieLocaleEntrante = {
   taille: number;
   sha256: string;
   contenu: Uint8Array;
+  studentId?: string;
+  typeDocument?: string;
+  titre?: string;
 };
 
 /** Reçoit une copie locale versionnée. Une version identique est un rejeu idempotent. */
@@ -95,6 +98,9 @@ export async function recevoirCopieLocale(input: CopieLocaleEntrante) {
             taille: input.taille,
             sha256: input.sha256,
             contenu: Buffer.from(input.contenu),
+            studentId: input.studentId ?? null,
+            typeDocument: input.typeDocument ?? null,
+            titre: input.titre ?? null,
           },
           select: { version: true },
         });
@@ -187,8 +193,9 @@ export async function accesCopieLocale(
   }
   if (entite === "DOCUMENT") {
     if (!session.studentId) return 403;
-    const doc = await db.documentOfficiel.findUnique({
-      where: { id: idCentral },
+    const doc = await db.copieLocale.findFirst({
+      where: { entite: "DOCUMENT", idCentral },
+      orderBy: { version: "desc" },
       select: { studentId: true },
     });
     return doc && doc.studentId === session.studentId ? null : 404;
