@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
 import { dateOfSlot } from "@/lib/teacher-schedule";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
 import { toIsoDate } from "@/lib/horaires-grid";
 import {
   aujourdhuiIso,
@@ -388,6 +389,8 @@ async function detecterConflit(
   creneau: { date: string; debut: string; fin: string; lieuType: string; lieuLibelle: string },
   exclureReunionId: string | null,
 ): Promise<ConflitHoraire | null> {
+  // Le service lit lui-même le calendrier en base : aucun rendu préalable requis.
+  await getCalendrierPedagogique();
   const slots = await db.scheduleSlot.findMany({
     where: { cancelled: false },
     include: { course: { select: { code: true, title: true } } },
@@ -726,6 +729,8 @@ export async function getSallesDisponibles(
   debut: string,
   fin: string,
 ): Promise<{ donnees: { libelle: string; type: "salle" | "visio"; disponible: boolean }[] }> {
+  // Lecture directe du calendrier en base, sans dépendre d'un rendu précédent.
+  await getCalendrierPedagogique();
   const slots = await db.scheduleSlot.findMany({
     where: { cancelled: false },
     select: { week: true, day: true, start: true, end: true, room: true },
