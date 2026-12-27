@@ -27,18 +27,18 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 3.1 | Frontières de modules définies | Fait | `docs/ARCHITECTURE-MODULES.md` + `tests/frontieres-modules.test.ts` |
 | 3.2 | Pages sans lecture directe de la base (domaine par domaine) | Fait | dette `src/app` à 0 fichier, BASELINE vide ; services de domaine ; CI run 52032280276, captures 52032280323 |
 | 4.1 | Configuration, marque, calendrier, règles en base | Fait | table `ConfigurationEtablissement` + migration ; `configuration-locale.ts` ; `prisma/configuration-demo.mjs` appelé par `seed.mjs` ; `getBrand` lit la base ; `brand-base.ts` ; `calendrier.ts` + `calendrier-server.ts` ; `teacher-schedule.ts` sans date en dur ; `encadrement-service.ts` charge le calendrier lui-même (conflits et salles) avec test d'appel direct sous un autre calendrier (`tests/encadrement-calendrier.test.ts`) ; `tests/configuration-locale.test.ts` (4 tests) ; CI run 52041328189, captures 52041328243 ; CI 52046839266 et captures 52046839236 vertes après clôture |
-| 4.2 | Options, séances, surveillances en base | Partiel | séances `ScheduleSlot`, surveillances `SurveillanceCentrale`, affectations `AffectationCentrale` déjà en base ; restent les options d'accueil codées en dur (`OPTIONS_DEMO_LOCAL` dans `central-client.ts`) et les séances hebdomadaires TP/TD codées en dur (`getSeancesMoi`) |
-| 4.3 | Comptes en base (aucun compte en dur) | Non fait | — |
-| 4.4 | Valeurs identiques en démo | Non fait | — |
+| 4.2 | Options, séances, surveillances en base | Fait | options d'accueil dans `ConfigurationEtablissement.extra.optionsAccueil` lues par `optionsAccueilPour()` ; table `SeanceDoctorant` + migration `20261227000200_seance_doctorant` ; seed `prisma/seances-doctorant-demo.mjs` ; `getSeancesMoi` lit la base ; tests `tests/options-seances-doctorant.test.ts` (4) ; CI 52058142871, captures 52058142909 |
+| 4.3 | Comptes en base (aucun compte en dur) | Fait | `src/app/enseignant/notes/demo-data.ts` aligné sur les seeds ; test « aucun compte en dur » dans `tests/auth-actions.test.ts` ; commit `f099ab1` ; CI 52059442082 |
+| 4.4 | Valeurs identiques en démo | Fait | codes MAT3014, INF302, INF-303-1, PHY-302-1 alignés sur `prisma/seed-uam.mjs` ; test `tests/demo-valeurs-identiques.test.ts` (2) ; commit `f099ab1` ; CI 52059442082 |
 | 5.1 | API entrante authentifiée | Non fait | — |
-| 5.2 | Identifiant central, version, date ; import sans doublon | Non fait | — |
-| 5.3 | Annulations et ordre d'arrivée | Non fait | — |
-| 5.4 | Journal des synchronisations | Non fait | — |
+| 5.2 | Identifiant central, version, date ; import sans doublon | Partiel | moteur pur `src/features/synchronisation/domain/synchronisation.ts` : `appliquerEvenement` gère version, date, déduplication par id d'événement ; tests `tests/synchronisation.test.ts` (12) ; intégration base/API restante |
+| 5.3 | Annulations et ordre d'arrivée | Partiel | moteur pur : version obsolète ignorée, annulation conserve l'historique, résurrection bloquée ; tests `tests/synchronisation.test.ts` |
+| 5.4 | Journal des synchronisations | Partiel | `EntreeJournal` : qui, quand, ancienne et nouvelle valeur, statut ; tests `tests/synchronisation.test.ts` ; persistance base restante |
 | 6.1 | File sortante persistante | Non fait | — |
-| 6.2 | Accusé de réception, reprise, déduplication | Non fait | — |
+| 6.2 | Accusé de réception, reprise, déduplication | Partiel | file sortante en mémoire : enqueuer, marquerEnvoye, acquitter, reinitialiserEnAttente, elementsAReenvoyer ; tests coupure/reprise/double envoi |
 | 6.3 | Note web provisoire jusqu'à validation | Non fait | — |
-| 6.4 | Historique : qui, quand, ancienne et nouvelle valeur | Non fait | — |
-| 6.5 | Conflit concurrent : pas d'écrasement silencieux | Non fait | — |
+| 6.4 | Historique : qui, quand, ancienne et nouvelle valeur | Partiel | `EntreeJournal` et `appliquerModificationLocale` conservent l'historique ; tests `tests/synchronisation.test.ts` |
+| 6.5 | Conflit concurrent : pas d'écrasement silencieux | Partiel | conflit détecté (même version, données différentes) et modification locale avec version attendue fausse ; valeur locale conservée ; tests `tests/synchronisation.test.ts` |
 | 7.1 | Copies locales des documents officiels versionnées | Non fait | — |
 | 7.2 | Annulation sans effacer l'historique | Non fait | — |
 | 7.3 | Contrôle d'accès à chaque téléchargement | Non fait | — |
@@ -50,11 +50,11 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 9.3 | Fenêtres d'appel et de notes harmonisées | Non fait | — |
 | 9.4 | États vide, chargement, erreur | Non fait | — |
 | 9.5 | Date de dernière mise à jour | Non fait | — |
-| 9.6 | « Prochain cours » déjà passé | Partiel | `prochain-cours.ts` : cours passé, terminé ou annulé exclu, date du calendrier actif ; utilisé par l'accueil étudiant et l'accueil enseignant ; test `tests/prochain-cours.test.ts` ; reste l'espace doctorant (`getSeancesMoi` sans dates) ; CI 52046839266, captures 52046839236 |
+| 9.6 | « Prochain cours » déjà passé | Fait | `prochain-cours.ts` : cours passé, terminé ou annulé exclu ; référence = date du calendrier à midi (heure du Niger) par défaut, instant optionnel via `dateHeureAuNiger()` ; `prochaineSeanceHebdomadaire()` pour le doctorant ; utilisé par les trois espaces ; test `tests/prochain-cours.test.ts` (8) dont heure du Niger ; CI 52058142871 et 52059442082 |
 | 9.7 | « Supports de cours » | Non fait | — |
 | 9.8 | Tiret ambigu des absences | Non fait | — |
 | 10.1 | Recette des trois espaces | Non fait | — |
-| 10.2 | Coupures, doublons, doubles envois, central indisponible | Non fait | — |
+| 10.2 | Coupures, doublons, doubles envois, central indisponible | Partiel | moteur pur testé (coupure, reprise, doublon, désordre, annulation, concurrence) ; scénarios réseau/base restants |
 | 10.3 | Charge (normal, pic, rupture) avec hypothèses écrites | Non fait | — |
 | C.1 | Contrat réécrit (`docs/INTEGRATION-CENTRALE.md`) + OpenAPI | Non fait | — |
 | C.2 | Règles métier à faire valider par la scolarité | Fait | `docs/REGLES-A-VALIDER.md` (R1 à R8) ; validation par la scolarité à obtenir |
@@ -67,8 +67,8 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P1.2 | Frontière floue pages, `src/lib` et API interne | Non fait | — |
 | P2.1 | SQLite sans migrations versionnées | Fait | PostgreSQL + migrations (2.1, 2.2) |
 | P2.2 | Index et contraintes d'unicité manquants | Fait | étape 2.3 |
-| P2.3 | Données de démo en dur hors base | Partiel | marque, calendrier, règles et seed de configuration en base (4.1) ; restent options, séances hebdomadaires doctorant et `moi.ts` |
-| P2.4 | Pas de tables pour configuration, calendrier, règles, options, séances | Partiel | `ConfigurationEtablissement` ; séances `ScheduleSlot`, surveillances `SurveillanceCentrale` ; restent les options (4.2) |
+| P2.3 | Données de démo en dur hors base | Partiel | marque, calendrier, règles, options et séances doctorant en base (4.1, 4.2) ; restent `moi.ts` et autres données de démo |
+| P2.4 | Pas de tables pour configuration, calendrier, règles, options, séances | Fait | `ConfigurationEtablissement` (marque, calendrier, règles, options) ; `SeanceDoctorant` ; `ScheduleSlot` ; `SurveillanceCentrale` |
 | P3.1 | `getConfigurationCentrale` sur toutes les pages (mode http) | Non fait | — |
 | P3.2 | `adapter-http.ts` dans le chemin étudiant | Non fait | — |
 | P3.3 | `CentralClient` HTTP dans le chemin doctorant et enseignant | Non fait | — |
@@ -80,8 +80,8 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P5.1 | Aucune file sortante | Non fait | — |
 | P5.2 | Aucune reprise ni nouvelle tentative | Non fait | — |
 | P5.3 | Aucune déduplication | Non fait | — |
-| P5.4 | Aucune gestion de version, date ou conflit | Non fait | — |
-| P5.5 | Aucun journal de synchronisation | Non fait | — |
+| P5.4 | Aucune gestion de version, date ou conflit | Partiel | moteur pur `synchronisation.ts` (version, date, conflit) ; intégration restante |
+| P5.5 | Aucun journal de synchronisation | Partiel | `EntreeJournal` avec qui/quand/ancien/nouveau/statut ; persistance restante |
 | P5.6 | Aucune annulation synchronisée | Non fait | — |
 | P5.7 | Aucune API entrante authentifiée | Non fait | — |
 | P6.1 | Cookie étudiant en clair | Fait | session opaque StudentSession |
@@ -93,7 +93,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P7.1 | Tests central sur serveur simulé | Non fait | — |
 | P7.2 | 4 tests en échec sur `main` | Fait | corrigés |
 | P7.3 | Pas de tests de parcours et de droits | Fait | tests/parcours-droits.test.ts |
-| P7.4 | Pas de tests de coupure, doublon, double envoi, charge | Non fait | — |
+| P7.4 | Pas de tests de coupure, doublon, double envoi, charge | Partiel | `tests/synchronisation.test.ts` (12 tests) couvre coupure, doublon, double envoi, désordre, annulation, concurrence ; charge restante (10.3) |
 | P8.1 | Mots de passe en clair dans les seeds | Fait | variables d'environnement |
 | P8.2 | Mots de passe dans l'historique Git | Non fait | rotation à faire |
 | P9.1 | Deux dépôts à synchroniser | Non fait | — |
@@ -101,7 +101,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P10.1 | Écrans de détail sans bouton retour | Non fait | — |
 | P10.2 | Pieds de page incohérents | Non fait | — |
 | P10.3 | Fenêtres d'appel et de notes à harmoniser | Non fait | — |
-| P10.4 | « Prochain cours » peut afficher un cours déjà passé | Partiel | corrigé pour étudiant (LMD) et enseignant via `prochain-cours.ts` ; reste doctorant ; test `tests/prochain-cours.test.ts` |
+| P10.4 | « Prochain cours » peut afficher un cours déjà passé | Fait | corrigé pour étudiant, enseignant et doctorant ; test `tests/prochain-cours.test.ts` (8) |
 | P10.5 | « Supports de cours » à vérifier | Non fait | — |
 | P10.6 | Tiret ambigu dans les absences | Non fait | — |
 | P10.7 | États vide, chargement et erreur incomplets | Non fait | — |
@@ -142,6 +142,9 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.20 | Étape 4.1 partielle (configuration en base) | Fait | `31c3c3d`, `a534fc7`, `6f180a3`, `f2871c4` |
 | R.21 | Étape 4.1 : seed, calendrier lu par les écrans, `teacher-schedule.ts` sans date en dur | Fait | `e72205e`, `d247f90`, `641adfa`, `99ee092`, `d436265`, `a41556f` |
 | R.22 | Clôture 4.1 : `encadrement-service.ts` charge le calendrier lui-même + test direct sous autre calendrier ; « Prochain cours » sans cours passé ni annulé (étudiant + enseignant) ; faculté enseignant lue depuis les données ; 284 tests, build OK ; CI 52046839266, captures 52046839236 | Fait | `6566669`, `6ab8e8f`, `6c18e28`, `1f419d8` |
+| R.23 | 4.2/9.6 : options et séances doctorant en base ; « Prochain cours » en heure du Niger pour les trois espaces ; tests `prochain-cours` (8) et `options-seances-doctorant` (4) ; CI 52058142871, captures 52058142909 (aucun défaut visuel) | Fait | `36d4dd1`, `5dff2a9`, `7005717`, `af83745`, `a25c789`, `b1cd4ed` |
+| R.24 | 4.3/4.4 : comptes et valeurs de démo alignés ; tests `auth-actions` (+1) et `demo-valeurs-identiques` (2) ; CI 52059442082, captures 52059442134 | Fait | `f099ab1` |
+| R.25 | Moteur pur de synchronisation + tests (coupure, reprise, doublon, désordre, annulation, concurrence) ; 12 tests verts ; tsc OK | Fait | `src/features/synchronisation/domain/synchronisation.ts`, `tests/synchronisation.test.ts` |
 
 ## E. Justification des différences de captures (avant `3036679` → après `d436265`)
 
@@ -156,5 +159,6 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 ## F. Limites et reprise
 
 - Pas de PostgreSQL local ; migrations et build validés par GitHub Actions.
-- Prochain point : finir 4.2 (options et séances hebdomadaires doctorant en base), puis 4.3 → 10.3 et C.1 dans l'ordre.
-- Synchronisation (5.x, 6.x, 7.x, 10.2) : tests de coupure, reprise, doublon, ordre d'arrivée, annulation et concurrence à écrire.
+- Dernier commit distant : `f099ab1` (4.3/4.4) ; CI verte 52059442082 et captures 52059442134. Moteur de sync pur ajouté (R.25) avec 12 tests verts.
+- Prochain point : 5.1 API entrante authentifiée + persistance du moteur (tables/journal) ; puis 6.1 file sortante persistante ; puis 7.x documents ; 8.x retrait relais ; 9.x UI ; 10.3 charge ; C.1 contrat/OpenAPI.
+- Synchronisation restante : brancher le moteur pur sur PostgreSQL et l'API HTTP (5.1, 6.1), puis tests coupure/réseau.
