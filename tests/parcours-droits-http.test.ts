@@ -5,8 +5,20 @@ const m = vi.hoisted(() => ({
   acteurConnecte: vi.fn(),
   relayerOuErreur: vi.fn(),
   modeCentral: vi.fn(() => "http"),
+  announcementFind: vi.fn(),
+  studentFind: vi.fn(),
+  fichierFind: vi.fn(),
+  conversationFindMany: vi.fn(),
 }));
 
+vi.mock("@/lib/db", () => ({
+  db: {
+    announcement: { findUnique: m.announcementFind },
+    student: { findUnique: m.studentFind },
+    fichierMessage: { findUnique: m.fichierFind },
+    conversation: { findMany: m.conversationFindMany },
+  },
+}));
 vi.mock("@/lib/central/config", () => ({ modeCentral: m.modeCentral }));
 vi.mock("@/lib/central/relais", () => ({ relayerOuErreur: m.relayerOuErreur }));
 vi.mock("@/lib/session", () => ({
@@ -36,6 +48,19 @@ const params = (id: string) => ({ params: Promise.resolve({ id }) });
 beforeEach(() => {
   vi.clearAllMocks();
   m.modeCentral.mockReturnValue("http");
+  m.announcementFind.mockResolvedValue({
+    id: "a1",
+    audience: "STUDENT",
+    program: null,
+    level: null,
+    group: null,
+  });
+  m.studentFind.mockResolvedValue({
+    id: "etu-B",
+    program: "Licence 2 MPI",
+    level: "Licence 2",
+    group: "G1",
+  });
 });
 
 describe("mode http : accès croisés et authentification", () => {
