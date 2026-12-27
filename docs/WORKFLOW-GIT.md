@@ -61,7 +61,7 @@ npx tsc --noEmit
 npx vitest run
 npm run build
 git status
-npx git add <fichiers modifiés>
+git add <fichiers modifiés>
 git commit -m "<message clair>"
 git push origin <branche-de-travail>
 ```
