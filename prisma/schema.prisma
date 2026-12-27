@@ -1223,3 +1223,24 @@ model SyncFileSortante {
 
   @@index([statut, creeLe])
 }
+
+
+/// Copies locales des fichiers officiels reçus du central (convocations,
+/// sanctions, annonces, fichiers de cours). Chaque version est conservée.
+model CopieLocale {
+  id         String    @id @default(cuid())
+  entite     String
+  idCentral  String
+  version    Int       @default(1)
+  nomFichier String
+  typeMime   String
+  taille     Int
+  sha256     String    @db.VarChar(64)
+  contenu    Bytes?
+  statut     String    @default("ACTIF")
+  createdAt  DateTime  @default(now())
+  annuleLe   DateTime?
+
+  @@unique([entite, idCentral, version])
+  @@index([entite, idCentral, statut])
+}
