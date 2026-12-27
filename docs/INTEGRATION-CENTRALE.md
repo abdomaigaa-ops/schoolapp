@@ -360,3 +360,25 @@ Contrôle de propriété côté web (même en mode `http`) :
 - File sortante persistante : table `SyncFileSortante` (clé unique, statut `en_attente`/`envoye`/`acquitte`/`echec`, tentatives, erreur).
 - Reprise après coupure : `reinitialiserEnvoyeNonAcquittes` repasse les envoyés non acquittés en attente.
 - Contrat OpenAPI : `docs/openapi-central.yaml`.
+
+## 10. Tableau des sources
+
+| Donnée | Source de vérité | Le web peut saisir | Le central peut modifier la saisie web |
+|---|---|---|---|
+| Comptes (étudiants, enseignants, doctorants) | Central | Non | Oui (statut, groupe, niveau) |
+| Inscriptions | Central | Non | Oui |
+| Cours et référentiel | Central | Non | Oui |
+| Affectations pédagogiques | Central | Non | Oui |
+| Emplois du temps et séances | Central | Non | Oui |
+| Résultats et notes publiés | Central | Non | Oui (publication) |
+| Absences | Central | Non | Oui |
+| Convocations | Central | Non | Oui |
+| Sanctions | Central | Non | Oui |
+| Annonces | Central | Non | Oui |
+| Configuration, marque, calendrier, règles | Central | Non | Oui |
+| Notes (saisie web) | Web (brouillon), central (publication) | Oui (brouillon) | Oui après soumission (correction) |
+| Appels de présence | Web (saisie), central (validation) | Oui (saisie) | Oui après envoi (correction) |
+| Messages et signalements | Web (envoi), central (validation) | Oui | Oui |
+| Documents officiels et PDF | Central | Demande | Oui |
+
+Un envoi reçu avant sa dépendance (ex. résultat avant l'étudiant) est mis en attente puis rejoué automatiquement quand la dépendance arrive.

@@ -111,7 +111,7 @@ components:
       properties:
         statut:
           type: string
-          enum: [applique, doublon, obsolete, annulation, conflit]
+          enum: [applique, doublon, obsolete, annulation, conflit, en_attente]
         idEvenement:
           type: string
         conflit:
