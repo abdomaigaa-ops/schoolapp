@@ -1,0 +1,27 @@
+name: tmp lotI
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ contains(github.event.head_commit.message, '[run-lotI]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+      - name: Appliquer
+        run: |
+          set -e
+          git apply --verbose .github/lotI.patch
+          rm -f .github/lotI.patch .github/workflows/tmp-lotI.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "test(sync): réactivation après annulation et suivi section I [skip-tmp-copies]"
+          git push
