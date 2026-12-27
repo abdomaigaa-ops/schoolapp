@@ -55,8 +55,8 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 9.8 | Tiret ambigu des absences | Non fait | — |
 | 10.1 | Recette des trois espaces | Non fait | — |
 | 10.2 | Coupures, doublons, doubles envois, central indisponible | Fait | tests `tests/sync-db.test.ts` avec PostgreSQL : doublon, simultané, désordre, annulation, coupure/reprise, redémarrage, clé invalide |
-| 10.3 | Charge (normal, pic, rupture) avec hypothèses écrites | Non fait | — |
-| C.1 | Contrat réécrit (`docs/INTEGRATION-CENTRALE.md`) + OpenAPI | Non fait | — |
+| 10.3 | Charge (normal, pic, rupture) avec hypothèses écrites | Partiel | `docs/CHARGE-HYPOTHESES.md` (scénarios et métriques) ; mesures réelles restantes |
+| C.1 | Contrat réécrit (`docs/INTEGRATION-CENTRALE.md`) + OpenAPI | Partiel | section 9 synchronisation ajoutée + `docs/openapi-central.yaml` ; contrat complet à poursuivre |
 | C.2 | Règles métier à faire valider par la scolarité | Fait | `docs/REGLES-A-VALIDER.md` (R1 à R8) ; validation par la scolarité à obtenir |
 
 ## B. Problèmes relevés à l'état des lieux
@@ -146,6 +146,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.24 | 4.3/4.4 : comptes et valeurs de démo alignés ; tests `auth-actions` (+1) et `demo-valeurs-identiques` (2) ; CI 52059442082, captures 52059442134 | Fait | `f099ab1` |
 | R.25 | Moteur pur de synchronisation + tests (coupure, reprise, doublon, désordre, annulation, concurrence) ; 12 tests verts ; tsc OK | Fait | `src/features/synchronisation/domain/synchronisation.ts`, `tests/synchronisation.test.ts` |
 | R.26 | 5.1/6.1 : API entrante authentifiée + persistance sync en base + file sortante ; migration `20261227000300_sync_persistence` ; tests PostgreSQL `tests/sync-db.test.ts` (12) | Fait | `a011f96` (schéma), `581c712` (tests), `84a07a4` (route), `2422fb3` (service) ; CI en cours `52062280978` |
+| R.27 | 10.3/C.1 : hypothèses de charge écrites + section sync et OpenAPI | Partiel | `docs/CHARGE-HYPOTHESES.md`, `docs/openapi-central.yaml`, section 9 de `docs/INTEGRATION-CENTRALE.md` |
 
 ## E. Justification des différences de captures (avant `3036679` → après `d436265`)
 
