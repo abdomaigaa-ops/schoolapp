@@ -203,4 +203,6 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 - Réactivation : une mise à jour reçue ensuite remet `annule = false`. Test PostgreSQL ajouté : un élément annulé puis renvoyé actif par le central réapparaît (`tests/sync-espaces-travail-db.test.ts` et `tests/sync-db.test.ts`).
 - CI verte : run #228 (`e6bb024e`), `checks` et `captures` success. Cause des échecs #224 à #226 : un test oubliait de supprimer l'absence conservée avant l'étudiant, corrigé par `b7f86dd3`.
 - Étape 9 (interface) : à faire, un espace à la fois. Étape 10 : protocole écrit dans `docs/RECETTE-ETAPE10.md`, mesures réelles à faire.
-- Reprise : commencer par les captures (trois espaces, doctorant compris, mobile et ordinateur, écrans principaux et de détail, en artifacts), puis étape 9, puis étape 10.
+- Captures : **Fait**. `tests/e2e/captures-espaces.spec.ts` et `.github/workflows/captures-espaces.yml` couvrent les trois espaces (étudiant, enseignant, doctorant) en mobile 375 et ordinateur 1456, écrans principaux et de détail. Workflow vert sur `3f9599f4`, artifact `captures-espaces` (3,7 Mo, environ 40 captures).
+- Étape 9 : à faire, un espace à la fois. Point vérifié : le libellé « Support de cours » est au singulier dans les écrans et attendu au singulier par `tests/capacites-doctorant.test.ts` ; ne pas le changer sans décision.
+- Reprise : étape 9 espace étudiant, puis enseignant, puis doctorant ; puis étape 10 (recette et mesures réelles).
