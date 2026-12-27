@@ -3,6 +3,10 @@ import type { ComponentType } from "react";
 import { requireStudent } from "@/lib/session";
 import { peut } from "@/features/doctorant/domain/capacites";
 import { getMaThese, getMoi, getSeancesMoi } from "@/features/doctorant/server/moi";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
+import { dateDepuisIso } from "@/lib/calendrier";
+import { prochaineSeanceHebdomadaire } from "@/lib/prochain-cours";
+import { shortDayDate } from "@/lib/teacher-schedule";
 import {
   IconeAnnonces,
   IconeEmploiDuTemps,
@@ -26,6 +30,7 @@ export default async function DoctorantHomePage() {
   const student = await requireStudent();
   const moi = await getMoi(student);
   const caps = moi.capacites;
+  const calendrier = await getCalendrierPedagogique();
   const seances = await getSeancesMoi(student);
   const these = await getMaThese(student);
   const msgUnread = await getUnreadCounter({ role: "etudiant", id: student.id });
@@ -102,7 +107,10 @@ export default async function DoctorantHomePage() {
   });
 
   const prochaineSeance = aAffectation
-    ? seances.find((s) => s.role === "charge_tp" || s.role === "charge_td") ?? null
+    ? prochaineSeanceHebdomadaire(
+        seances.filter((s) => s.role === "charge_tp" || s.role === "charge_td"),
+        calendrier,
+      )
     : null;
   const prochaineReunion = these?.prochaine_reunion ?? null;
   const hrefAujourdhui = aAffectation
@@ -111,7 +119,7 @@ export default async function DoctorantHomePage() {
       ? "/doctorant/ma-these/reunions"
       : "/doctorant";
   const aujourdhui = prochaineSeance
-    ? `Prochain cours : ${prochaineSeance.debut} — ${prochaineSeance.ue} (${prochaineSeance.salle})`
+    ? `Prochain cours : ${shortDayDate(dateDepuisIso(prochaineSeance.date))} ${prochaineSeance.debut} — ${prochaineSeance.ue} (${prochaineSeance.salle})`
     : prochaineReunion
       ? `Prochaine réunion de thèse : ${prochaineReunion.date} à ${prochaineReunion.debut} (${prochaineReunion.lieu})`
       : "Aucune séance ni réunion prévue.";
