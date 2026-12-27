@@ -3,6 +3,8 @@ import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { DAYS_SHORT, formatYearLabel } from "@/lib/format";
 import { getBrand } from "@/lib/brand";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
+import { prochainCours } from "@/lib/prochain-cours";
 import { vocabulaire } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { getStudentAnnouncements } from "@/lib/announcements";
@@ -106,6 +108,7 @@ const cards = [
 
 export default async function DashboardPage() {
   const brand = await getBrand();
+  await getCalendrierPedagogique();
   const student = await requireStudent();
   const voc = vocabulaire(brand.profilEtablissement);
   const structureDash = structureEtudiant(
@@ -118,17 +121,8 @@ export default async function DashboardPage() {
   const schedule = await adapter.getSchedule(student.id, year);
   const grades = await adapter.getGrades(student.id, year);
 
-  const now = new Date();
-  const todayIndex = (now.getDay() + 6) % 7;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const toMinutes = (t: string) => {
-    const [h, m] = t.split(":").map(Number);
-    return h * 60 + m;
-  };
-  const nextSlot =
-    schedule.find((s) => s.day === todayIndex + 1 && toMinutes(s.end) > nowMinutes) ??
-    schedule.find((s) => s.day > todayIndex + 1) ??
-    schedule[0];
+  // Prochain cours réel (date du calendrier actif) ; jamais un cours passé.
+  const nextSlot = prochainCours(schedule);
 
   const cartes = cards
     .filter((card) => card.href !== "/emploi-du-temps" || schedule.length > 0)
