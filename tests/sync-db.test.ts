@@ -91,7 +91,10 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
         group: "G",
         evaluation: "E",
         statut: "enregistre",
-        notes: [{ etudiantId: "e-atomic-retry", valeur: "pas-une-note" }],
+        notes: [
+          { etudiantId: "e-atomic-retry", valeur: 10 },
+          { etudiantId: "e-atomic-retry-2", valeur: "pas-une-note" },
+        ],
       },
     };
 
@@ -106,12 +109,20 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
         where: { id: invalide.idCentral },
       }),
     ).toBeNull();
+    expect(
+      await db.noteEvaluation.count({
+        where: { evaluationId: invalide.idCentral },
+      }),
+    ).toBe(0);
 
     const rejoue = await recevoirEvenement({
       ...invalide,
       donnees: {
         ...invalide.donnees,
-        notes: [{ etudiantId: "e-atomic-retry", valeur: 10 }],
+        notes: [
+          { etudiantId: "e-atomic-retry", valeur: 10 },
+          { etudiantId: "e-atomic-retry-2", valeur: 12 },
+        ],
       },
     });
     expect(rejoue.statut).toBe("applique");
@@ -125,6 +136,16 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
         },
       }),
     ).toMatchObject({ valeur: 10 });
+    expect(
+      await db.noteEvaluation.findUnique({
+        where: {
+          evaluationId_etudiantId: {
+            evaluationId: invalide.idCentral,
+            etudiantId: "e-atomic-retry-2",
+          },
+        },
+      }),
+    ).toMatchObject({ valeur: 12 });
 
     await db.noteEvaluation.deleteMany({
       where: { evaluationId: invalide.idCentral },
