@@ -1,0 +1,63 @@
+name: tmp patch test
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-tmp-patch]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+          fetch-depth: 0
+      - name: Appliquer la modification ciblee
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("tests/sync-db.test.ts")
+          s = p.read_text()
+          old = """    await expect(recevoirEvenement(invalide)).rejects.toThrow();
+              expect(
+                await db.syncEvenementEntrant.findUnique({
+                  where: { idEvenement: invalide.idEvenement },
+                }),
+              ).toBeNull();
+              expect(
+                await db.evaluationCentrale.findUnique({
+                  where: { id: invalide.idCentral },
+                }),
+              ).toBeNull();
+
+              const rejoue = await recevoirEvenement({
+                ...invalide,
+                donnees: {
+                  ...invalide.donnees,
+                  notes: [{ etudiantId: "e-atomic-retry", valeur: 10 }],
+                },
+              });
+              expect(rejoue.statut).toBe("applique");
+              expect(
+                await db.noteEvaluation.findUnique({
+                  where: {
+                    evaluationId_etudiantId: {
+                      evaluationId: invalide.idCentral,
+                      etudiantId: "e-atomic-retry",
+                    },
+                  },
+                }),
+              ).toMatchObject({ valeur: 10 });
+
+              await db.noteEvaluation.deleteMany({
+                where: { evaluationId: invalide.idCentral },
+              });
+              await db.evaluationCentrale.delete({
+                where: { id: invalide.idCentral },
+              });
+            });"""
