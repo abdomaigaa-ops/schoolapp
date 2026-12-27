@@ -46,7 +46,6 @@ model Student {
   sessionAttendances         SessionAttendance[]
   encadrements               Encadrement[]
   sessions                   StudentSession[]
-  documentsOfficiels         DocumentOfficiel[]
 }
 
 model Course {
@@ -261,39 +260,6 @@ model DocumentDownload {
 
   @@index([requestId, at])
   @@index([studentId])
-}
-
-/// Métadonnées web des documents officiels reçus de la scolarité centrale.
-model DocumentOfficiel {
-  id        String                    @id
-  studentId String
-  type      String
-  titre     String
-  statut    String                    @default("ACTIF")
-  createdAt DateTime                  @default(now())
-  updatedAt DateTime                  @updatedAt
-  annuleLe  DateTime?
-  student   Student                   @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  versions  DocumentOfficielVersion[]
-
-  @@index([studentId, statut, updatedAt])
-}
-
-/// Copies immuables : chaque version conserve contenu, empreinte et type.
-model DocumentOfficielVersion {
-  id         String           @id @default(cuid())
-  documentId String
-  numero     Int
-  nomFichier String
-  typeMime   String
-  taille     Int
-  sha256     String           @db.VarChar(64)
-  contenu    Bytes?
-  createdAt  DateTime         @default(now())
-  document   DocumentOfficiel @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  @@unique([documentId, numero])
-  @@index([documentId, createdAt])
 }
 
 model Notification {
@@ -1228,19 +1194,23 @@ model SyncFileSortante {
 /// Copies locales des fichiers officiels reçus du central (convocations,
 /// sanctions, annonces, fichiers de cours). Chaque version est conservée.
 model CopieLocale {
-  id         String    @id @default(cuid())
-  entite     String
-  idCentral  String
-  version    Int       @default(1)
-  nomFichier String
-  typeMime   String
-  taille     Int
-  sha256     String    @db.VarChar(64)
-  contenu    Bytes?
-  statut     String    @default("ACTIF")
-  createdAt  DateTime  @default(now())
-  annuleLe   DateTime?
+  id           String    @id @default(cuid())
+  entite       String
+  idCentral    String
+  version      Int       @default(1)
+  nomFichier   String
+  typeMime     String
+  taille       Int
+  sha256       String    @db.VarChar(64)
+  contenu      Bytes?
+  statut       String    @default("ACTIF")
+  studentId    String?
+  typeDocument String?
+  titre        String?
+  createdAt    DateTime  @default(now())
+  annuleLe     DateTime?
 
   @@unique([entite, idCentral, version])
   @@index([entite, idCentral, statut])
+  @@index([studentId, entite, statut])
 }
