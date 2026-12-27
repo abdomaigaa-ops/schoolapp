@@ -4,6 +4,8 @@ const m = vi.hoisted(() => ({
   getStudentId: vi.fn(),
   getBrand: vi.fn(),
   documentRequestFind: vi.fn(),
+  copieFindFirst: vi.fn(),
+  copieFindUnique: vi.fn(),
   documentDownloadCreate: vi.fn(),
   announcementFind: vi.fn(),
   studentFind: vi.fn(),
@@ -18,6 +20,7 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   db: {
     documentRequest: { findUnique: m.documentRequestFind, update: vi.fn() },
+    copieLocale: { findFirst: m.copieFindFirst, findUnique: m.copieFindUnique },
     documentDownload: { create: m.documentDownloadCreate },
     announcement: { findUnique: m.announcementFind },
     student: { findUnique: m.studentFind },
@@ -67,15 +70,8 @@ beforeEach(() => {
 describe("droits : un utilisateur n'accède pas aux données d'un autre", () => {
   it("PDF de document : le document d'un autre étudiant répond 404, sans journal de téléchargement", async () => {
     m.getStudentId.mockResolvedValue("etu-B");
-    m.documentRequestFind.mockResolvedValue({
-      id: "doc-1",
-      studentId: "etu-A",
-      type: "RELEVE_NOTES",
-      status: "DISPONIBLE",
-      createdAt: new Date(),
-      processedAt: null,
-      deliveredAt: null,
-    });
+    m.copieFindFirst.mockResolvedValue(null);
+    m.documentRequestFind.mockResolvedValue({ id: "doc-1", studentId: "etu-A" });
     const res = await getDocumentPdf(req(), { params: Promise.resolve({ id: "doc-1" }) });
     expect(res.status).toBe(404);
     expect(m.documentDownloadCreate).not.toHaveBeenCalled();
