@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { enqueuerSortant } from "@/features/synchronisation/server/sync-service";
 
 /**
  * Service de domaine « planning » : seules lectures de la table ScheduleSlot
@@ -60,6 +61,13 @@ export async function enregistrerPresencesSeance(
       }),
     ),
   );
+  await enqueuerSortant({
+    cle: `appel:${slotId}`,
+    entite: "appel",
+    idCentral: slotId,
+    operation: "mettre_a_jour",
+    donnees: { slotId, teacherId, entries, recordedAt: recordedAt.toISOString() } as Record<string, unknown>,
+  });
 }
 
 export async function marquerCoursEffectue(slotId: string, teacherId: string): Promise<void> {
@@ -83,4 +91,11 @@ export async function creerDemandeChangement(data: {
   makeupInfo: string | null;
 }): Promise<void> {
   await db.scheduleChangeRequest.create({ data });
+  await enqueuerSortant({
+    cle: `signalement:${data.reference}`,
+    entite: "signalement",
+    idCentral: data.reference,
+    operation: "creer",
+    donnees: data as unknown as Record<string, unknown>,
+  });
 }
