@@ -215,7 +215,15 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
         version: 1,
         date: "2026-12-01",
         operation: "creer",
-        donnees: { valeur: 7 },
+        donnees: {
+          teacherId: "teacher-api",
+          code: "UE-API",
+          course: "Cours API",
+          group: "G1",
+          evaluation: "Devoir",
+          statut: "enregistre",
+          notes: [{ etudiantId: "student-api", valeur: 7 }],
+        },
       }),
     });
     const res = await POST(req);

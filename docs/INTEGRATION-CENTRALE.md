@@ -354,7 +354,24 @@ Contrôle de propriété côté web (même en mode `http`) :
 ## 9. Synchronisation (API entrante et file sortante)
 
 - API entrante authentifiée : `POST /api/v1/central/sync` (clé `CENTRAL_API_KEY` ou `CENTRAL_SYNC_KEY`, Bearer ou `X-Central-Key`).
-- Corps : `idEvenement`, `entite`, `idCentral`, `version`, `date`, `operation` (`creer` | `mettre_a_jour` | `annuler`), `donnees`, `auteur`, `annule`.
+- Corps JSON UTF-8 strict, 1 Mio maximum. Champs racine autorisés :
+  `idEvenement`, `entite`, `idCentral`, `version`, `date`, `operation`,
+  `donnees`, `auteur`, `annule`. Identifiants non vides (200 caractères
+  maximum), version entière positive, date ISO (`YYYY-MM-DD` ou date/heure
+  ISO avec fuseau), et `annule` doit correspondre à `operation=annuler`.
+- Entités autorisées : `configuration`, `etudiant`, `compte`, `inscription`,
+  `cours`, `affectation`, `emploiDuTemps`, `resultat`, `absence`,
+  `convocation`, `sanction`, `annonce`, `note`, `appel`, `message`,
+  `signalement`. Les données sont validées selon l'entité (champs obligatoires,
+  types, notes entre 0 et 20, statuts d'appel, ordre des heures). Maximum 512
+  propriétés à la racine de `donnees`.
+- Annulations acceptées pour les entités actuellement annulables localement :
+  `etudiant`, `compte`, `inscription`, `affectation`, `emploiDuTemps`,
+  `resultat`, `absence`, `convocation`, `sanction`, `annonce`. Une annulation
+  d'une autre entité est refusée (400), plutôt qu'accusée comme appliquée sans
+  effet métier.
+- Réponses d'entrée : 400 pour JSON/données invalides, 401 pour clé invalide,
+  413 au-delà de 1 Mio, 415 si le type de contenu n'est pas JSON.
 - Persistance : table `SyncEvenementEntrant` (déduplication par `idEvenement`, journal avec `dateReception`, `auteur`, `statut`).
 - Rejeu par entité/idCentral pour reconstruire l'état local sans doublon ni écrasement silencieux.
 - Entités reçues : configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement.

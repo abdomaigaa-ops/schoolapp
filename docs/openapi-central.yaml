@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: U-Connect — Synchronisation centrale
   version: 1.0.0
-  description: Contrat minimal de l'API de synchronisation entrante authentifiée et de la file sortante persistante.
+  description: Contrat de l'API de synchronisation entrante authentifiée et de la file sortante persistante.
 servers:
   - url: http://localhost:3000
     description: Développement local
@@ -10,12 +10,14 @@ paths:
   /api/v1/central/sync:
     post:
       summary: Recevoir un événement central
-      description: API entrante authentifiée par clé (Bearer ou X-Central-Key). Persiste l'événement sans doublon et retourne le statut.
+      description: API entrante authentifiée par clé (Bearer ou X-Central-Key). JSON strict limité à 1 Mio; les champs de données requis dépendent de l'entité et de l'opération.
       security:
         - bearerAuth: []
         - centralKey: []
       requestBody:
         required: true
+        description: Corps JSON UTF-8 de 1 Mio maximum.
+        x-maxBodySizeBytes: 1048576
         content:
           application/json:
             schema:
@@ -28,9 +30,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ResultatReception'
         '400':
-          description: Corps invalide ou champ manquant
+          description: JSON, champs, formats ou cohérence invalide
         '401':
           description: Clé invalide
+        '413':
+          description: Corps supérieur à 1 Mio
+        '415':
+          description: Type de contenu différent de application/json
         '500':
           description: Erreur serveur
   /api/v1/central/sortant:
@@ -86,27 +92,70 @@ components:
     EvenementEntrant:
       type: object
       required: [idEvenement, entite, idCentral, version, date, operation, donnees]
+      additionalProperties: false
       properties:
         idEvenement:
           type: string
+          minLength: 1
+          maxLength: 200
         entite:
           type: string
           enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement]
         idCentral:
           type: string
+          minLength: 1
+          maxLength: 200
         version:
           type: integer
+          minimum: 1
+          maximum: 9007199254740991
         date:
           type: string
+          oneOf:
+            - type: string
+              format: date
+            - type: string
+              format: date-time
         operation:
           type: string
           enum: [creer, mettre_a_jour, annuler]
         donnees:
           type: object
+          maxProperties: 512
+          x-requiredFieldsByEntity:
+            configuration: [document]
+            etudiant: [studentNumber, firstName, lastName, email, program, level, group, startYear, enrollmentStatus]
+            compte: [studentNumber, firstName, lastName, email, program, level, group, startYear, enrollmentStatus]
+            inscription: [enrollmentStatus]
+            cours: [code, title, teacher, credits, semester, year, description]
+            affectation: [teacherId, courseId, groupCode, modality, academicYear, semester]
+            emploiDuTemps: [courseId, week, day, start, end, kind, room, teacher, group, semester, year]
+            resultat: [studentId, courseId, year, semester]
+            absence: [studentId, date, start, end, kind]
+            convocation: [studentId, date, location, object, status]
+            sanction: [studentId, date, motif, decision, status]
+            annonce: [title, body, category, audience]
+            note: [teacherId, code, course, group, evaluation, statut, notes]
+            appel: [slotId, teacherId, entries]
+            message: [conversationId, texte]
+            signalement: [slotId, teacherId, type, motif]
+          x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce]
+          x-maxTextFieldLength: 100000
+          description: >-
+            Les champs requis sont listés par entité dans x-requiredFieldsByEntity;
+            les autres champs sont facultatifs et contrôlés par type, format et taille.
+            Les notes doivent référencer un étudiant avec une valeur de 0 à 20
+            (ou null); les appels valident étudiants et statuts; les créneaux
+            valident semaine, jour, heures et ordre début/fin. Une annulation doit
+            correspondre à operation=annuler et n'est acceptée que pour les entités
+            de x-cancelableEntities. Chaque valeur textuelle contrôlée est limitée
+            à 100 000 caractères.
         auteur:
           type: string
+          maxLength: 160
         annule:
           type: boolean
+          description: Doit correspondre à operation=annuler.
     ResultatReception:
       type: object
       properties:
