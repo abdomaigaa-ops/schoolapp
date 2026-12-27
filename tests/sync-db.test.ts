@@ -214,3 +214,110 @@ describe("6.1 - file sortante persistante (base réelle)", () => {
     expect(row?.statut).toBe("en_attente");
   });
 });
+
+describe("4.x - données reçues mettent à jour les tables lues", () => {
+  it("note reçue crée EvaluationCentrale et NoteEvaluation", async () => {
+    const ev = {
+      idEvenement: "ev-note-table",
+      entite: "note",
+      idCentral: "eval-table-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: {
+        teacherId: "ens-1",
+        code: "UE1",
+        course: "Cours",
+        group: "G1",
+        evaluation: "CC1",
+        etudiants: "[]",
+        statut: "soumis",
+        notes: [{ etudiantId: "etu-1", valeur: 12.5 }],
+      },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const evalRow = await db.evaluationCentrale.findUnique({ where: { id: "eval-table-1" } });
+    expect(evalRow?.statut).toBe("soumis");
+    const note = await db.noteEvaluation.findUnique({ where: { evaluationId_etudiantId: { evaluationId: "eval-table-1", etudiantId: "etu-1" } } });
+    expect(note?.valeur).toBe(12.5);
+    await db.noteEvaluation.deleteMany({ where: { evaluationId: "eval-table-1" } });
+    await db.evaluationCentrale.delete({ where: { id: "eval-table-1" } });
+  });
+
+  it("appel reçu crée SessionAttendance", async () => {
+    const course = await db.course.create({ data: { id: "c-appel", code: "CAPP", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
+    const slot = await db.scheduleSlot.create({ data: { id: "slot-appel", courseId: course.id, day: 1, start: "08:00", end: "10:00", kind: "CM", room: "R", teacher: "T", group: "G", semester: "S1", year: "2026" } });
+    const student = await db.student.create({ data: { id: "stu-appel", studentNumber: "SA1", firstName: "A", lastName: "B", email: "sa1@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
+    const ev = {
+      idEvenement: "ev-appel-table",
+      entite: "appel",
+      idCentral: "slot-appel",
+      version: 1,
+      date: "2026-12-01",
+      operation: "mettre_a_jour" as const,
+      donnees: { slotId: "slot-appel", teacherId: "ens-1", recordedAt: "2026-12-01T08:00:00Z", entries: [{ studentId: "stu-appel", status: "ABSENT" }] },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const att = await db.sessionAttendance.findUnique({ where: { slotId_studentId: { slotId: "slot-appel", studentId: "stu-appel" } } });
+    expect(att?.status).toBe("ABSENT");
+    await db.sessionAttendance.deleteMany({ where: { slotId: "slot-appel" } });
+    await db.student.delete({ where: { id: "stu-appel" } });
+    await db.scheduleSlot.delete({ where: { id: "slot-appel" } });
+    await db.course.delete({ where: { id: "c-appel" } });
+  });
+
+  it("message reçu crée Message dans conversation existante", async () => {
+    const teacher = await db.teacher.create({ data: { id: "t-msg", teacherNumber: "TM1", firstName: "A", lastName: "B", email: "tm1@test.com", passwordHash: "x" } });
+    const conv = await db.conversation.create({ data: { id: "conv-msg", type: "administration", teacherId: teacher.id, lastMessageAt: new Date() } });
+    const ev = {
+      idEvenement: "ev-msg-table",
+      entite: "message",
+      idCentral: "msg-table-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { conversationId: "conv-msg", auteurRole: "enseignant", auteurId: "t-msg", texte: "bonjour", pieces: [], creeLe: "2026-12-01T09:00:00Z" },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const m = await db.message.findUnique({ where: { id: "msg-table-1" } });
+    expect(m?.texte).toBe("bonjour");
+    await db.message.deleteMany({ where: { conversationId: "conv-msg" } });
+    await db.conversation.delete({ where: { id: "conv-msg" } });
+    await db.teacher.delete({ where: { id: "t-msg" } });
+  });
+
+  it("signalement reçu crée ScheduleChangeRequest", async () => {
+    const course = await db.course.create({ data: { id: "c-sig", code: "CSIG", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
+    const slot = await db.scheduleSlot.create({ data: { id: "slot-sig", courseId: course.id, day: 1, start: "08:00", end: "10:00", kind: "CM", room: "R", teacher: "T", group: "G", semester: "S1", year: "2026" } });
+    const teacher = await db.teacher.create({ data: { id: "t-sig", teacherNumber: "TS1", firstName: "A", lastName: "B", email: "ts1@test.com", passwordHash: "x" } });
+    const ev = {
+      idEvenement: "ev-sig-table",
+      entite: "signalement",
+      idCentral: "CHG-2026-ABC",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { reference: "CHG-2026-ABC", slotId: "slot-sig", teacherId: "t-sig", type: "SALLE", motif: "motif", status: "EN_ATTENTE", proposedRoom: "B2" },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const scr = await db.scheduleChangeRequest.findUnique({ where: { reference: "CHG-2026-ABC" } });
+    expect(scr?.type).toBe("SALLE");
+    await db.scheduleChangeRequest.deleteMany({ where: { reference: "CHG-2026-ABC" } });
+    await db.scheduleSlot.delete({ where: { id: "slot-sig" } });
+    await db.course.delete({ where: { id: "c-sig" } });
+    await db.teacher.delete({ where: { id: "t-sig" } });
+  });
+
+  it("envoi non confirmé représenté une seule fois", async () => {
+    await enqueuerSortant({ cle: "k-uniq", entite: "note", operation: "creer", donnees: { valeur: 1 }, creeLe: "2026-12-27T09:00:00Z" });
+    await enqueuerSortant({ cle: "k-uniq", entite: "note", operation: "creer", donnees: { valeur: 2 }, creeLe: "2026-12-27T09:00:00Z" });
+    const n = await db.syncFileSortante.count({ where: { cle: "k-uniq" } });
+    expect(n).toBe(1);
+    const row = await db.syncFileSortante.findUnique({ where: { cle: "k-uniq" } });
+    expect(row?.statut).not.toBe("acquitte");
+  });
+});
