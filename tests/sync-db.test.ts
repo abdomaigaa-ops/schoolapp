@@ -633,6 +633,42 @@ describe("central-source - complet (modification, annulation, doublon, desordre)
   });
 });
 
+describe("central-source - réactivation après annulation", () => {
+  it("absence, annonce et résultat annulés puis renvoyés actifs réapparaissent", async () => {
+    const student = await db.student.create({ data: { id: "stu-react", studentNumber: "SREACT", firstName: "A", lastName: "B", email: "sreact@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
+    const course = await db.course.create({ data: { id: "c-react", code: "CREACT", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
+
+    const abs1 = { idEvenement: "ev-react-abs-1", entite: "absence", idCentral: "abs-react", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: "stu-react", date: "2026-12-01", start: "08:00", end: "10:00", kind: "CM", justified: false } };
+    await recevoirEvenement(abs1);
+    await recevoirEvenement({ ...abs1, idEvenement: "ev-react-abs-2", version: 2, operation: "annuler", annule: true });
+    expect(await db.absence.count({ where: { studentId: "stu-react", annule: false } })).toBe(0);
+    await recevoirEvenement({ ...abs1, idEvenement: "ev-react-abs-3", version: 3, operation: "mettre_a_jour" });
+    expect(await db.absence.count({ where: { studentId: "stu-react", annule: false } })).toBe(1);
+
+    const ann1 = { idEvenement: "ev-react-ann-1", entite: "annonce", idCentral: "ann-react", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { title: "T", body: "B", category: "INFORMATION", audience: "STUDENT" } };
+    await recevoirEvenement(ann1);
+    await recevoirEvenement({ ...ann1, idEvenement: "ev-react-ann-2", version: 2, operation: "annuler", annule: true });
+    expect((await db.announcement.findUnique({ where: { id: "ann-react" } }))?.annule).toBe(true);
+    await recevoirEvenement({ ...ann1, idEvenement: "ev-react-ann-3", version: 3, operation: "mettre_a_jour" });
+    expect((await db.announcement.findUnique({ where: { id: "ann-react" } }))?.annule).toBe(false);
+
+    const res1 = { idEvenement: "ev-react-res-1", entite: "resultat", idCentral: "g-react", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: "stu-react", courseId: "c-react", year: "2026", semester: "S1", value: 10, coefficient: 1, credits: 1 } };
+    await recevoirEvenement(res1);
+    await recevoirEvenement({ ...res1, idEvenement: "ev-react-res-2", version: 2, operation: "annuler", annule: true });
+    expect((await db.grade.findFirst({ where: { studentId: "stu-react" } }))?.annule).toBe(true);
+    await recevoirEvenement({ ...res1, idEvenement: "ev-react-res-3", version: 3, operation: "mettre_a_jour" });
+    const grade = await db.grade.findFirst({ where: { studentId: "stu-react" } });
+    expect(grade?.annule).toBe(false);
+    expect(grade?.value).toBe(10);
+
+    await db.absence.deleteMany({ where: { studentId: "stu-react" } });
+    await db.announcement.deleteMany({ where: { id: "ann-react" } });
+    await db.grade.deleteMany({ where: { studentId: "stu-react" } });
+    await db.course.delete({ where: { id: "c-react" } });
+    await db.student.delete({ where: { id: "stu-react" } });
+  });
+});
+
 describe("central-source - resultats, emploi, affectations, convocations, sanctions", () => {
   it("resultat : modification, annulation, doublon, desordre", async () => {
     const student = await db.student.create({ data: { id: "stu-res", studentNumber: "SRES", firstName: "A", lastName: "B", email: "sres@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });

@@ -356,6 +356,50 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
     expect(await client.getIncidents(SURV)).toEqual([]);
   });
 
+  it("un élément annulé puis renvoyé actif par le central réapparaît", async () => {
+    const client = getLocalCentralClient();
+    await creerAffectation();
+    await creerSurveillance();
+
+    const noteV1 = ev("note", EVAL, 1, "creer", { ...NOTE_DATA, type: "TP" });
+    expect((await recevoirEvenement(noteV1)).statut).toBe("applique");
+    expect((await recevoirEvenement(ev("note", EVAL, 2, "annuler", { ...NOTE_DATA, type: "TP" }))).statut).toBe("annulation");
+    expect(await client.getEvaluation(EVAL)).toBeNull();
+    const noteV3 = ev("note", EVAL, 3, "mettre_a_jour", {
+      ...NOTE_DATA,
+      type: "TP",
+      statut: "enregistre",
+      notes: [{ etudiantId: ETU, valeur: 16 }],
+    });
+    expect((await recevoirEvenement(noteV3)).statut).toBe("applique");
+    const noteReactivee = await client.getEvaluation(EVAL);
+    expect(noteReactivee).not.toBeNull();
+    expect(noteReactivee?.notes[ETU]).toBe(16);
+    expect((await db.noteEvaluation.findMany({ where: { evaluationId: EVAL } }))[0].annule).toBe(false);
+
+    const survV1 = ev("surveillance", SURV, 1, "creer", SURV_DATA);
+    expect((await recevoirEvenement(survV1)).statut).toBe("applique");
+    expect((await recevoirEvenement(ev("surveillance", SURV, 2, "annuler", SURV_DATA))).statut).toBe("annulation");
+    expect((await client.getSurveillancesEnseignant(ENS)).some((x) => x.id === SURV)).toBe(false);
+    expect((await recevoirEvenement(ev("surveillance", SURV, 3, "mettre_a_jour", { ...SURV_DATA, salle: "B2" }))).statut).toBe("applique");
+    expect((await client.getSurveillancesEnseignant(ENS)).find((x) => x.id === SURV)?.salle).toBe("B2");
+    expect((await db.surveillanceCentrale.findUnique({ where: { id: SURV } }))?.annule).toBe(false);
+
+    const presenceId = `${SURV}:${ETU}`;
+    const presenceData = { surveillanceId: SURV, etudiantId: ETU, statut: "PRESENT", enregistrePar: ENS };
+    expect((await recevoirEvenement(ev("presence", presenceId, 1, "creer", presenceData))).statut).toBe("applique");
+    expect((await recevoirEvenement(ev("presence", presenceId, 2, "annuler", presenceData))).statut).toBe("annulation");
+    expect((await client.getPresences(SURV))[ETU]).toBeUndefined();
+    expect((await recevoirEvenement(ev("presence", presenceId, 3, "mettre_a_jour", { ...presenceData, statut: "ABSENT" }))).statut).toBe("applique");
+    expect((await client.getPresences(SURV))[ETU]).toBe("ABSENT");
+
+    expect((await recevoirEvenement(ev("incident", INC, 1, "creer", INC_DATA))).statut).toBe("applique");
+    expect((await recevoirEvenement(ev("incident", INC, 2, "annuler", INC_DATA))).statut).toBe("annulation");
+    expect(await client.getIncidents(SURV)).toEqual([]);
+    expect((await recevoirEvenement(ev("incident", INC, 3, "mettre_a_jour", { ...INC_DATA, texte: "De retour" }))).statut).toBe("applique");
+    expect((await client.getIncidents(SURV))[0].texte).toBe("De retour");
+  });
+
   it("chaque saisie de l'écran part dans la file sortante", async () => {
     await creerAffectation();
     await db.evaluationCentrale.create({

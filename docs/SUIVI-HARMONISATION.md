@@ -195,3 +195,12 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 - `docs/APPELS-CENTRAL-RESTANTS.md` mis à jour (section 3).
 - CI verte sur `5b8f0c56` : `checks` success, `captures` success. Workflows temporaires supprimés.
 - Reste à faire : étape 9 (vérification de chaque point d'interface, corrections, captures doctorant mobile et ordinateur), étape 10 (recette des trois espaces, mesures de charge réelles, hypothèses et limites).
+
+## I. Reprise 27/12/2026 — annulations corrigées (étape 8 close)
+
+- Annulations reçues du central : plus aucune suppression. La ligne est conservée avec `annule = true` sur `Grade`, `Absence`, `Announcement`, `SurveillanceCentrale`, `EvaluationCentrale`, `NoteEvaluation`, `PresenceSurveillance`, `IncidentSurveillance` (migration `20261227223000_annulations_sans_suppression`). Détails : `docs/ANNULATIONS-SYNC.md`.
+- Note TP annulée : évaluation et notes conservées (`annule = true`), statut et valeurs gardés, historique dans `SyncEvenementEntrant`. Masquées à l'écran (`getEvaluation` renvoie `null`, `getEvaluationsTp` exclut, `evaluationView` ignore les notes annulées, publication des notes bloquée).
+- Réactivation : une mise à jour reçue ensuite remet `annule = false`. Test PostgreSQL ajouté : un élément annulé puis renvoyé actif par le central réapparaît (`tests/sync-espaces-travail-db.test.ts` et `tests/sync-db.test.ts`).
+- CI verte : run #228 (`e6bb024e`), `checks` et `captures` success. Cause des échecs #224 à #226 : un test oubliait de supprimer l'absence conservée avant l'étudiant, corrigé par `b7f86dd3`.
+- Étape 9 (interface) : à faire, un espace à la fois. Étape 10 : protocole écrit dans `docs/RECETTE-ETAPE10.md`, mesures réelles à faire.
+- Reprise : commencer par les captures (trois espaces, doctorant compris, mobile et ordinateur, écrans principaux et de détail, en artifacts), puis étape 9, puis étape 10.
