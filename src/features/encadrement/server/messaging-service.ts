@@ -394,31 +394,37 @@ export async function sendMessage(
 
   const maintenant = new Date();
   const auteurRole = acteur.role === "enseignant" ? "enseignant" : "encadre";
-  const message = await db.message.create({
-    data: {
-      conversationId,
-      auteurRole,
-      auteurId: acteur.id,
-      texte,
-      piecesJointes: JSON.stringify(pieces),
-      statut: "envoye",
-      idempotencyKey,
-      creeLe: maintenant,
-    },
-  });
-  await enqueuerSortant({
-    cle: `message:${message.id}`,
-    entite: "message",
-    idCentral: message.id,
-    operation: "creer",
-    donnees: { conversationId, auteurRole, auteurId: acteur.id, texte, pieces, creeLe: maintenant.toISOString() } as Record<string, unknown>,
-  });
-  await db.conversation.update({
-    where: { id: conversationId },
-    data: {
-      lastMessageAt: maintenant,
-      ...(acteur.role === "enseignant" ? { teacherLastReadAt: maintenant } : { studentLastReadAt: maintenant }),
-    },
+  const message = await db.$transaction(async (tx) => {
+    const m = await tx.message.create({
+      data: {
+        conversationId,
+        auteurRole,
+        auteurId: acteur.id,
+        texte,
+        piecesJointes: JSON.stringify(pieces),
+        statut: "envoye",
+        idempotencyKey,
+        creeLe: maintenant,
+      },
+    });
+    await enqueuerSortant(
+      {
+        cle: `message:${m.id}`,
+        entite: "message",
+        idCentral: m.id,
+        operation: "creer",
+        donnees: { conversationId, auteurRole, auteurId: acteur.id, texte, pieces, creeLe: maintenant.toISOString() } as Record<string, unknown>,
+      },
+      tx,
+    );
+    await tx.conversation.update({
+      where: { id: conversationId },
+      data: {
+        lastMessageAt: maintenant,
+        ...(acteur.role === "enseignant" ? { teacherLastReadAt: maintenant } : { studentLastReadAt: maintenant }),
+      },
+    });
+    return m;
   });
 
   const vue = messageVersView(message);
