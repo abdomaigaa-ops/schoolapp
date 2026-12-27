@@ -1,0 +1,100 @@
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -93,6 +93,8 @@
+    * Défaillance EXPLICITE : NORMAL | DEFAILLANT. Jamais déduite d'une note absente.
+    */
+   statutDefaillance String    @default("NORMAL")
++  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
++  annule            Boolean   @default(false)
+   motifDefaillance  String?
+   /**
+    * EXAMEN_ABSENT | EXCLUSION_TD | SAISIE_SCOLARITE
+@@ -327,6 +329,8 @@
+   justified        Boolean             @default(false)
+   pending          Boolean             @default(false)
+   reason           String?
++  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
++  annule           Boolean             @default(false)
+   student          Student             @relation(fields: [studentId], references: [id])
+   audits           AuditJustificatif[]
+ 
+@@ -430,6 +434,8 @@
+   attachmentUrl  String?
+   actionLabel    String?
+   actionUrl      String?
++  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
++  annule         Boolean                     @default(false)
+   reads          AnnouncementRead[]
+   teacherReads   AnnouncementReadTeacher[]
+   doctorantReads AnnouncementReadDoctorant[]
+@@ -1038,6 +1044,8 @@
+   /// JSON ["Pr …", "…"]
+   surveillants String   @default("[]")
+   consignes    String   @default("")
++  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
++  annule       Boolean  @default(false)
+   createdAt    DateTime @default(now())
+ 
+   @@index([studentId, date])
+@@ -1057,6 +1065,8 @@
+   etudiants     String    @default("[]")
+   /// a_saisir | enregistre | soumis
+   statut        String    @default("a_saisir")
++  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
++  annule        Boolean   @default(false)
+   enregistreLe  DateTime?
+   enregistrePar String?
+   soumisLe      DateTime?
+@@ -1073,6 +1083,8 @@
+   etudiantId   String
+   valeur       Float?
+   updatedBy    String
++  /// Note annulée par une annulation reçue du central (conservée, masquée à l'écran).
++  annule       Boolean  @default(false)
+   updatedAt    DateTime @updatedAt
+ 
+   @@unique([evaluationId, etudiantId])
+@@ -1102,6 +1114,8 @@
+   statut         String
+   enregistrePar  String
+   enregistreLe   DateTime @default(now())
++  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
++  annule         Boolean  @default(false)
+ 
+   @@unique([surveillanceId, etudiantId])
+ }
+@@ -1113,6 +1127,8 @@
+   pieceJointeId  String?
+   creePar        String
+   creeLe         DateTime @default(now())
++  /// Annulé par une annulation reçue du central (conservé, masqué à l'écran).
++  annule         Boolean  @default(false)
+ 
+   @@index([surveillanceId])
+ }
+diff --git a/src/features/absences/server/absence-service.ts b/src/features/absences/server/absence-service.ts
+--- a/src/features/absences/server/absence-service.ts
++++ b/src/features/absences/server/absence-service.ts
+@@ -6,7 +6,7 @@
+ export async function getAbsencesLmdEtudiant(studentId: string) {
+   const [compteurs, absences] = await Promise.all([
+     db.compteurAbsence.findMany({ where: { studentId } }),
+-    db.absence.findMany({ where: { studentId }, orderBy: { date: "desc" } }),
++    db.absence.findMany({ where: { studentId, annule: false }, orderBy: { date: "desc" } }),
+   ]);
+   return { compteurs, absences };
+ }
+diff --git a/src/features/annonces/server/annonce-service.ts b/src/features/annonces/server/annonce-service.ts
+--- a/src/features/annonces/server/annonce-service.ts
++++ b/src/features/annonces/server/annonce-service.ts
+@@ -10,7 +10,8 @@
+ export type ActeurAnnonce = { type: "ETUDIANT" | "ENSEIGNANT"; id: string };
+ 
+ async function chargerAnnonce(id: string) {
+-  return db.announcement.findUnique({ where: { id } });
++  const annonce = await db.announcement.findUnique({ where: { id } });
++  return annonce && !annonce.annule ? annonce : null;
+ }
+ 
+ export type AnnonceRow = NonNullable<Awaited<ReturnType<typeof chargerAnnonce>>>;

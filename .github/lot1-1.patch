@@ -1,0 +1,92 @@
+diff --git a/src/features/doctorant/server/central-client.ts b/src/features/doctorant/server/central-client.ts
+--- a/src/features/doctorant/server/central-client.ts
++++ b/src/features/doctorant/server/central-client.ts
+@@ -148,7 +148,7 @@
+   },
+ ): Promise<EvaluationTpView> {
+   const etudiants = parseJson<{ id: string; matricule: string; nom: string }[]>(r.etudiants, []);
+-  const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId: r.id } });
++  const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId: r.id, annule: false } });
+   const notes: Record<string, number | null> = {};
+   for (const etu of etudiants) notes[etu.id] = null;
+   for (const n of notesRows) notes[n.etudiantId] = n.valeur;
+@@ -201,6 +201,7 @@
+   ): Promise<SurveillanceView[]> {
+     const rows = await db.surveillanceCentrale.findMany({
+       where: {
++        annule: false,
+         studentId,
+         ...(filtres.du || filtres.au
+           ? { date: { ...(filtres.du ? { gte: filtres.du } : {}), ...(filtres.au ? { lte: filtres.au } : {}) } }
+@@ -213,7 +214,7 @@
+ 
+   async getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
+     const rows = await db.surveillanceCentrale.findMany({
+-      where: { teacherId },
++      where: { teacherId, annule: false },
+       orderBy: [{ date: "asc" }, { debut: "asc" }],
+     });
+     return rows.map(surveillanceView);
+@@ -229,7 +230,7 @@
+     );
+     if (affs.length === 0) return [];
+     const rows = await db.evaluationCentrale.findMany({
+-      where: { type: "TP" },
++      where: { type: "TP", annule: false },
+       orderBy: { id: "asc" },
+     });
+     const autorisees = rows.filter((r) =>
+@@ -246,7 +247,7 @@
+ 
+   async getEvaluation(id: string): Promise<EvaluationTpView | null> {
+     const r = await db.evaluationCentrale.findUnique({ where: { id } });
+-    return r ? evaluationView(r) : null;
++    return r && !r.annule ? evaluationView(r) : null;
+   }
+ 
+   async enregistrerNotes(
+@@ -255,7 +256,7 @@
+     meta: MetaNote,
+   ): Promise<EvaluationTpView> {
+     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
+-    if (!r) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
++    if (!r || r.annule) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
+     if (r.type !== "TP") throw new ErreurApi(403, "ACCES_REFUSE", "Seules les évaluations de TP ont des notes.");
+     if (r.statut === "soumis") {
+       throw new ErreurApi(409, "EVALUATION_SOUMISE", "Cette évaluation a été soumise par l'enseignant.");
+@@ -315,7 +316,7 @@
+ 
+   async soumettreEvaluation(evaluationId: string, meta: MetaNote): Promise<EvaluationTpView> {
+     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
+-    if (!r) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
++    if (!r || r.annule) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
+     const maintenant = new Date();
+     const etudiants = parseJson<{ id: string }[]>(r.etudiants, []);
+     const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId } });
+@@ -359,7 +360,7 @@
+   }
+ 
+   async getPresences(surveillanceId: string) {
+-    const rows = await db.presenceSurveillance.findMany({ where: { surveillanceId } });
++    const rows = await db.presenceSurveillance.findMany({ where: { surveillanceId, annule: false } });
+     const res: Record<string, "PRESENT" | "ABSENT"> = {};
+     for (const r of rows) res[r.etudiantId] = r.statut === "ABSENT" ? "ABSENT" : "PRESENT";
+     return res;
+@@ -398,7 +399,7 @@
+ 
+   async getIncidents(surveillanceId: string): Promise<IncidentView[]> {
+     const rows = await db.incidentSurveillance.findMany({
+-      where: { surveillanceId },
++      where: { surveillanceId, annule: false },
+       orderBy: { creeLe: "desc" },
+     });
+     return rows.map((r) => ({
+@@ -45,7 +45,7 @@
+ 
+ export async function getAbsenceEtudiant(id: string, studentId: string) {
+   const absence = await db.absence.findUnique({ where: { id } });
+-  if (!absence || absence.studentId !== studentId) return null;
++  if (!absence || absence.annule || absence.studentId !== studentId) return null;
+   return absence;
+ }
+ 
