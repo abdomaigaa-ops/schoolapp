@@ -46,9 +46,9 @@ export async function enregistrerPresencesSeance(
   entries: { studentId: string; status: string }[],
 ): Promise<void> {
   const recordedAt = new Date();
-  await db.$transaction(
-    entries.map((entry) =>
-      db.sessionAttendance.upsert({
+  await db.$transaction(async (tx) => {
+    for (const entry of entries) {
+      await tx.sessionAttendance.upsert({
         where: { slotId_studentId: { slotId, studentId: entry.studentId } },
         create: {
           slotId,
@@ -58,15 +58,18 @@ export async function enregistrerPresencesSeance(
           recordedAt,
         },
         update: { status: entry.status, recordedById: teacherId, recordedAt },
-      }),
-    ),
-  );
-  await enqueuerSortant({
-    cle: `appel:${slotId}`,
-    entite: "appel",
-    idCentral: slotId,
-    operation: "mettre_a_jour",
-    donnees: { slotId, teacherId, entries, recordedAt: recordedAt.toISOString() } as Record<string, unknown>,
+      });
+    }
+    await enqueuerSortant(
+      {
+        cle: `appel:${slotId}`,
+        entite: "appel",
+        idCentral: slotId,
+        operation: "mettre_a_jour",
+        donnees: { slotId, teacherId, entries, recordedAt: recordedAt.toISOString() } as Record<string, unknown>,
+      },
+      tx,
+    );
   });
 }
 
@@ -90,12 +93,17 @@ export async function creerDemandeChangement(data: {
   proposedEnd: string | null;
   makeupInfo: string | null;
 }): Promise<void> {
-  await db.scheduleChangeRequest.create({ data });
-  await enqueuerSortant({
-    cle: `signalement:${data.reference}`,
-    entite: "signalement",
-    idCentral: data.reference,
-    operation: "creer",
-    donnees: data as unknown as Record<string, unknown>,
+  await db.$transaction(async (tx) => {
+    await tx.scheduleChangeRequest.create({ data });
+    await enqueuerSortant(
+      {
+        cle: `signalement:${data.reference}`,
+        entite: "signalement",
+        idCentral: data.reference,
+        operation: "creer",
+        donnees: data as unknown as Record<string, unknown>,
+      },
+      tx,
+    );
   });
 }
