@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { db } from "@/lib/db";
 import { getStudentId } from "@/lib/session";
+import { preparerDocumentPdfEtudiant } from "@/features/documents/server/document-service";
 import { adapter } from "@/lib/adapter";
 import { getBrand } from "@/lib/brand";
 import { modeCentral } from "@/lib/central/config";
@@ -36,29 +36,10 @@ export async function GET(
     );
     return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
-  const request = await db.documentRequest.findUnique({ where: { id } });
-  if (!request || request.studentId !== studentId) {
-    return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-  }
-  if (request.status !== "DISPONIBLE") {
-    return NextResponse.json({ error: "NOT_READY" }, { status: 409 });
-  }
-
-  // Date de délivrance d'origine : figée à la première émission, jamais modifiée.
-  if (!request.deliveredAt) {
-    const origin = request.processedAt ?? request.createdAt;
-    await db.documentRequest.update({
-      where: { id: request.id },
-      data: { deliveredAt: origin, processedAt: request.processedAt ?? origin },
-    });
-    request.deliveredAt = origin;
-  }
-
-  // Journal du téléchargement : étudiant, document, date.
-  await db.documentDownload.create({ data: { requestId: request.id, studentId } });
-
-  const student = await db.student.findUnique({ where: { id: studentId } });
-  if (!student) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  const acces = await preparerDocumentPdfEtudiant(studentId, id);
+  if (acces.status === "NOT_FOUND") return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  if (acces.status === "NOT_READY") return NextResponse.json({ error: "NOT_READY" }, { status: 409 });
+  const { request, student } = acces;
   const brand = await getBrand();
 
   const pdf = await PDFDocument.create();
