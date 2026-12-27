@@ -63,7 +63,7 @@ describe("documents officiels centralisés", () => {
     process.env.CENTRAL_API_KEY = API_KEY;
     getStudentIdMock.mockReset();
     getStudentIdMock.mockResolvedValue(STUDENT_ID);
-    await db.documentOfficiel.deleteMany({ where: { id: DOCUMENT_ID } });
+    await db.copieLocale.deleteMany({ where: { entite: "DOCUMENT", idCentral: DOCUMENT_ID } });
     await db.student.upsert({
       where: { id: STUDENT_ID },
       create: {
@@ -104,7 +104,7 @@ describe("documents officiels centralisés", () => {
     expect(response.headers.get("X-Content-SHA256")).toBe(digest(PDF_V1));
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(
-      await db.documentOfficielVersion.count({ where: { documentId: DOCUMENT_ID } }),
+      await db.copieLocale.count({ where: { entite: "DOCUMENT", idCentral: DOCUMENT_ID } }),
     ).toBe(2);
   });
 
@@ -115,7 +115,7 @@ describe("documents officiels centralisés", () => {
       (await recevoir(uploadRequest(PDF_V2, { version: "1" }))).status,
     ).toBe(409);
     expect(
-      await db.documentOfficielVersion.count({ where: { documentId: DOCUMENT_ID } }),
+      await db.copieLocale.count({ where: { entite: "DOCUMENT", idCentral: DOCUMENT_ID } }),
     ).toBe(1);
   });
 
@@ -124,7 +124,7 @@ describe("documents officiels centralisés", () => {
       uploadRequest(PDF_V1, { sha256: "0".repeat(64) }),
     );
     expect(response.status).toBe(400);
-    expect(await db.documentOfficiel.findUnique({ where: { id: DOCUMENT_ID } })).toBeNull();
+    expect(await db.copieLocale.findFirst({ where: { entite: "DOCUMENT", idCentral: DOCUMENT_ID } })).toBeNull();
   });
 
   it("refuse un faux PDF et une version manquante dans la séquence", async () => {
@@ -137,7 +137,7 @@ describe("documents officiels centralisés", () => {
         )
       ).status,
     ).toBe(409);
-    expect(await db.documentOfficiel.findUnique({ where: { id: DOCUMENT_ID } })).toBeNull();
+    expect(await db.copieLocale.findFirst({ where: { entite: "DOCUMENT", idCentral: DOCUMENT_ID } })).toBeNull();
   });
 
   it("refuse les types non PDF et les fichiers trop volumineux", async () => {
@@ -166,22 +166,19 @@ describe("documents officiels centralisés", () => {
   });
 
   it("retourne 503 si la copie locale est absente", async () => {
-    await db.documentOfficiel.create({
+    await db.copieLocale.create({
       data: {
-        id: DOCUMENT_ID,
+        entite: "DOCUMENT",
+        idCentral: DOCUMENT_ID,
+        version: 1,
         studentId: STUDENT_ID,
-        type: "ATTESTATION_SCOLARITE",
+        typeDocument: "ATTESTATION_SCOLARITE",
         titre: "Attestation",
-        versions: {
-          create: {
-            numero: 1,
-            nomFichier: "attestation.pdf",
-            typeMime: "application/pdf",
-            taille: 0,
-            sha256: digest(PDF_V1),
-            contenu: null,
-          },
-        },
+        nomFichier: "attestation.pdf",
+        typeMime: "application/pdf",
+        taille: 0,
+        sha256: digest(PDF_V1),
+        contenu: null,
       },
     });
     const response = await telecharger(
@@ -218,7 +215,7 @@ describe("documents officiels centralisés", () => {
     );
     expect(response.status).toBe(410);
     expect(
-      await db.documentOfficielVersion.count({ where: { documentId: DOCUMENT_ID } }),
+      await db.copieLocale.count({ where: { entite: "DOCUMENT", idCentral: DOCUMENT_ID } }),
     ).toBe(1);
   });
 
