@@ -1,7 +1,7 @@
 import { acteurConnecte } from "@/features/encadrement/server/auth-route";
 import { fichierAccessible } from "@/features/encadrement/server/mail-service";
 import { ErreurApi, reponseErreur } from "@/features/encadrement/server/http";
-import { db } from "@/lib/db";
+import { getFichierMessage } from "@/features/fichiers/server/fichier-service";
 import { modeCentral } from "@/lib/central/config";
 import { relayerOuErreur } from "@/lib/central/relais";
 
@@ -28,11 +28,18 @@ const MIME: Record<string, string> = {
   ODP: "application/vnd.oasis.opendocument.presentation",
 };
 
-/** Téléchargement d'une pièce jointe (contrôle d'accès par fil). */
+/** Téléchargement d'une pièce jointe (contrôle d'accès par fil, y compris en mode http). */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const acteur = await acteurConnecte();
     const { id } = await params;
+    // Le web vérifie lui-même la propriété avant tout relais : un central qui
+    // accepterait tout ne peut pas ouvrir la pièce jointe d'un autre.
+    const fichier = await getFichierMessage(id);
+    if (!fichier) throw new ErreurApi(404, "FICHIER_INTROUVABLE", "Ce fichier n'existe plus.");
+    if (!(await fichierAccessible(acteur, id))) {
+      throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce fichier.");
+    }
     if (modeCentral() === "http") {
       const inline = request.url.includes("inline=1");
       const reponse = await relayerOuErreur(
@@ -41,11 +48,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         { type: acteur.role === "enseignant" ? "ENSEIGNANT" : "ETUDIANT", id: acteur.id },
       );
       return reponse ?? Response.json({ erreur: { code: "FICHIER_INTROUVABLE", message: "Ce fichier n'existe plus." } }, { status: 404 });
-    }
-    const fichier = await db.fichierMessage.findUnique({ where: { id } });
-    if (!fichier) throw new ErreurApi(404, "FICHIER_INTROUVABLE", "Ce fichier n'existe plus.");
-    if (!(await fichierAccessible(acteur, id))) {
-      throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce fichier.");
     }
     const mime = MIME[fichier.type.toUpperCase()] ?? "application/octet-stream";
     const inline =

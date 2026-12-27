@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { db } from "@/lib/db";
 import { getStudentId } from "@/lib/session";
 import { getCurrentTeacher } from "@/lib/teacher-session";
 import { getBrand } from "@/lib/brand";
 import { modeCentral } from "@/lib/central/config";
 import { relayerOuErreur } from "@/lib/central/relais";
-import { estDoctorant } from "@/features/doctorant/server/moi";
+import { verifierAccesAnnonce, type ActeurAnnonce } from "@/features/annonces/server/annonce-service";
 
 export const dynamic = "force-dynamic";
 
@@ -57,33 +56,24 @@ export async function GET(
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
+  // Contrôle d'accès côté web, même en mode http : les en-têtes X-Acteur seuls
+  // ne suffisent pas, un central qui accepte tout doit rester sans effet.
+  const acteur: ActeurAnnonce = teacher
+    ? { type: "ENSEIGNANT", id: teacher.id }
+    : { type: "ETUDIANT", id: studentId! };
+  const acces = await verifierAccesAnnonce(acteur, id);
+  if (!acces.ok) {
+    return NextResponse.json(
+      { error: acces.status === 404 ? "NOT_FOUND" : "FORBIDDEN" },
+      { status: acces.status },
+    );
+  }
+
   if (modeCentral() === "http") {
-    // L'identité vérifiée accompagne la demande : le central contrôle l'audience.
-    const acteur = teacher
-      ? ({ type: "ENSEIGNANT", id: teacher.id } as const)
-      : ({ type: "ETUDIANT", id: studentId! } as const);
     const reponse = await relayerOuErreur(`/annonces/${encodeURIComponent(id)}/pdf`, undefined, acteur);
     return reponse ?? NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
-  const ann = await db.announcement.findUnique({ where: { id } });
-  if (!ann) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-
-  let allowed = false;
-  if (teacher) {
-    allowed = ann.audience === "TEACHER";
-  } else if (studentId) {
-    const student = await db.student.findUnique({ where: { id: studentId } });
-    if (!student) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-    if (ann.audience === "DOCTORANT") {
-      allowed = estDoctorant(student);
-    } else if (ann.audience === "STUDENT") {
-      allowed =
-        (!ann.program || ann.program === student.program) &&
-        (!ann.level || ann.level === student.level) &&
-        (!ann.group || ann.group === student.group);
-    }
-  }
-  if (!allowed) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+  const ann = acces.annonce;
 
   const brand = await getBrand();
   const pdf = await PDFDocument.create();
