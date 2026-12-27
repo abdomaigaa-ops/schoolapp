@@ -39,6 +39,130 @@ paths:
           description: Type de contenu différent de application/json
         '500':
           description: Erreur serveur
+  /api/v1/central/documents:
+    post:
+      summary: Recevoir une version de document officiel
+      description: Réception centrale en multipart. Le PDF est borné à 10 Mio et son SHA-256 est recalculé et comparé avant persistance.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        x-maxFileSizeBytes: 10485760
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, studentId, type, titre, version, sha256, fichier]
+              properties:
+                id:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                studentId:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                type:
+                  type: string
+                  pattern: '^[A-Z][A-Z0-9_]{0,79}$'
+                titre:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                version:
+                  type: integer
+                  minimum: 1
+                sha256:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+                fichier:
+                  type: string
+                  format: binary
+                  description: PDF seulement, maximum 10 Mio, nom de fichier limité à 180 caractères.
+      responses:
+        '200':
+          description: Version identique déjà reçue (rejeu idempotent)
+        '201':
+          description: Version créée et conservée
+        '400':
+          description: Métadonnées, version ou empreinte invalides
+        '401':
+          description: Clé centrale invalide
+        '409':
+          description: Version déjà utilisée, séquence invalide ou métadonnées incohérentes
+        '413':
+          description: Fichier ou multipart supérieur à la limite
+        '415':
+          description: Contenu ou type de fichier différent d'un PDF
+        '422':
+          description: Étudiant cible absent
+  /api/v1/central/documents/{id}:
+    delete:
+      summary: Annuler un document officiel
+      description: Marque le document comme annulé sans supprimer ses versions conservées.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Document annulé
+        '401':
+          description: Clé centrale invalide
+        '404':
+          description: Document absent
+  /api/v1/documents-officiels:
+    get:
+      summary: Lister les documents officiels de l'étudiant connecté
+      security:
+        - studentCookie: []
+      responses:
+        '200':
+          description: Documents et métadonnées des versions conservées
+        '401':
+          description: Session étudiante absente ou invalide
+  /api/v1/documents-officiels/{docId}/versions/{n}/fichier:
+    get:
+      summary: Télécharger une copie locale d'une version officielle
+      description: Contrôle la propriété côté web; aucune requête au système central n'est effectuée.
+      security:
+        - studentCookie: []
+      parameters:
+        - name: docId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: n
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: PDF local avec SHA-256 et Content-Length
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Session étudiante absente ou invalide
+        '404':
+          description: Document absent ou appartenant à un autre étudiant
+        '410':
+          description: Document annulé
+        '503':
+          description: Copie/version locale absente
   /api/v1/central/sortant:
     get:
       summary: Lister la file sortante non acquittée
@@ -88,6 +212,10 @@ components:
       type: apiKey
       in: header
       name: X-Central-Key
+    studentCookie:
+      type: apiKey
+      in: cookie
+      name: schoolapp_student
   schemas:
     EvenementEntrant:
       type: object

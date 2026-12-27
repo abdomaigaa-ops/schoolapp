@@ -378,6 +378,30 @@ Contrôle de propriété côté web (même en mode `http`) :
 - Dépendance manquante : l'événement est persisté avec le statut `en_attente` puis rejoué automatiquement quand la dépendance arrive (ex. resultat avant etudiant).
 - File sortante persistante : table `SyncFileSortante` (clé unique, statut `en_attente`/`envoye`/`acquitte`/`echec`, tentatives, erreur).
 - Reprise après coupure : `reinitialiserEnvoyeNonAcquittes` repasse les envoyés non acquittés en attente.
+
+### 9.1 Documents officiels reçus et servis localement
+
+- Réception centrale : `POST /api/v1/central/documents`, authentifiée par
+  `CENTRAL_API_KEY`/`CENTRAL_SYNC_KEY` (Bearer ou `X-Central-Key`), en
+  `multipart/form-data`. Champs requis : `id`, `studentId`, `type`, `titre`,
+  `version` (entier positif), `sha256` (64 caractères hexadécimaux minuscules)
+  et `fichier`.
+- Seuls les PDF sont acceptés (extension `.pdf`, MIME `application/pdf` et
+  signature `%PDF-`, nom de fichier limité à 180 caractères), jusqu'à 10 Mio.
+  Le web recalcule SHA-256 et refuse le fichier si l'empreinte déclarée ne
+  correspond pas. Multipart limité à 10 Mio plus 64 Kio d'en-têtes.
+- Une version déjà présente avec la même empreinte est un rejeu idempotent ;
+  une empreinte différente, une métadonnée incompatible ou une version hors
+  séquence produit 409. Chaque nouvelle version est insérée, sans écraser les
+  précédentes (`DocumentOfficielVersion`).
+- Annulation centrale : `DELETE /api/v1/central/documents/{id}`. Elle marque
+  le document comme annulé sans supprimer ses versions ; le téléchargement
+  retourne ensuite 410.
+- Lecture web locale : `GET /api/v1/documents-officiels` et
+  `GET /api/v1/documents-officiels/{id}/versions/{n}/fichier`. La session web
+  doit correspondre à `studentId`; absence de session retourne 401, document
+  d'un autre étudiant 404, copie locale absente 503. Ces routes n'appellent
+  pas le système central et servent le SHA-256/Content-Length stockés.
 - Contrat OpenAPI : `docs/openapi-central.yaml`.
 
 ## 10. Tableau des sources
