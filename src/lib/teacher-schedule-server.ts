@@ -1,12 +1,14 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { EdtSlotView } from "@/lib/teacher-schedule";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
 
 /**
  * Séances de l'enseignant connecté : toujours filtrées côté serveur par
  * l'identifiant issu de la session (aucun identifiant client n'est cru).
  */
 export async function getTeacherSchedule(teacherId: string): Promise<EdtSlotView[]> {
+  await getCalendrierPedagogique();
   const slots = await db.scheduleSlot.findMany({
     where: { teacherId },
     include: { course: { select: { code: true, title: true } } },
@@ -67,6 +69,7 @@ export type TeacherSlotDetail = {
 };
 
 export async function getTeacherSlotDetail(teacherId: string, slotId: string): Promise<TeacherSlotDetail | null> {
+  await getCalendrierPedagogique();
   const slot = await db.scheduleSlot.findFirst({
     where: { id: slotId, teacherId },
     include: {

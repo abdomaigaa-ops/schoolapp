@@ -12,6 +12,7 @@ import {
   marquerCoursEffectue,
 } from "@/features/planning/server/planning-service";
 import { isSlotFuture, isSlotToday } from "@/lib/teacher-schedule";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
 
 export type AppelActionState = { ok?: boolean; message?: string; error?: string };
 
@@ -28,6 +29,7 @@ export async function enregistrerAppelAction(
 ): Promise<AppelActionState> {
   const teacher = await teacherForAction();
   if (!teacher) return { error: "Votre session a expiré. Reconnectez-vous." };
+  await getCalendrierPedagogique();
 
   const slotId = String(formData.get("slotId") ?? "").trim();
   const raw = String(formData.get("presences") ?? "");
@@ -76,6 +78,7 @@ export async function enregistrerAppelAction(
 export async function validerCoursAction(formData: FormData): Promise<void> {
   const teacher = await teacherForAction();
   if (!teacher) redirect("/connexion");
+  await getCalendrierPedagogique();
 
   const slotId = String(formData.get("slotId") ?? "").trim();
   if (!slotId) return;
@@ -112,6 +115,7 @@ export async function signalerChangementAction(
 ): Promise<SignalementState> {
   const teacher = await teacherForAction();
   if (!teacher) return { error: "Votre session a expiré. Reconnectez-vous." };
+  await getCalendrierPedagogique();
 
   const slotId = String(formData.get("slotId") ?? "").trim();
   const type = String(formData.get("type") ?? "").trim().toUpperCase();

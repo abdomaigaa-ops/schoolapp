@@ -7,14 +7,14 @@ import { getUnreadCounter } from "@/features/encadrement/server/messaging-servic
 import type { TeacherAffiliation } from "@/lib/teacher-assignments";
 import type { EdtSlotView } from "@/lib/teacher-schedule";
 import { dateOfSlot, minutesOf } from "@/lib/teacher-schedule";
-import { EDT_TODAY } from "@/lib/teacher-schedule";
+import { getCalendrierActif, todayFrom } from "@/lib/calendrier";
 
 /**
  * Prochain cours à venir pour l'enseignant, en excluant les séances
  * annulées et déjà effectuées. Renvoie null si aucun cours à venir.
  */
 export function findNextCourse(slots: EdtSlotView[]): EdtSlotView | null {
-  const today = EDT_TODAY;
+  const today = todayFrom(getCalendrierActif());
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const nowMinutes = today.getHours() * 60 + today.getMinutes();
 

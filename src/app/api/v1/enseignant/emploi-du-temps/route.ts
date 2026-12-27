@@ -4,6 +4,7 @@ import { getTeacherWeekSlots } from "@/features/planning/server/planning-service
 import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse } from "@/lib/horaires-grid";
 import { getGrilleForWeek } from "@/lib/horaires-grille-server";
 import { buildSeances } from "@/lib/schedule-seances-server";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
 import { getConfirmedReunionsForWeek } from "@/features/encadrement/server/encadrement-service";
 import { getTeacherAssignments } from "@/lib/teacher-assignments";
 import type { SeanceResponse } from "@/lib/horaires-grid";
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
   if (!teacher) {
     return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
   }
+  await getCalendrierPedagogique();
   const assignments = await getTeacherAssignments(teacher.id);
   if (assignments.length === 0) {
     return NextResponse.json({ error: "Aucune affectation active." }, { status: 403 });

@@ -6,6 +6,7 @@ import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse }
 import { getGrilleForWeek } from "@/lib/horaires-grille-server";
 import { studentScope } from "@/lib/horaires-scope";
 import { buildSeances } from "@/lib/schedule-seances-server";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
   if (!student) {
     return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
   }
+  await getCalendrierPedagogique();
 
   const semaine = new URL(request.url).searchParams.get("semaine");
   if (!semaine) {

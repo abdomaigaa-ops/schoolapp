@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { getCalendrierPedagogique } from "@/lib/calendrier-server";
 
 export type StudentSlotDetail = {
   id: string;
@@ -31,6 +32,7 @@ export async function getStudentSlotDetail(
   year: string,
   slotId: string,
 ): Promise<StudentSlotDetail | null> {
+  await getCalendrierPedagogique();
   const slot = await db.scheduleSlot.findFirst({
     where: { id: slotId, group: student.group, year },
     include: { course: { select: { code: true, title: true } } },

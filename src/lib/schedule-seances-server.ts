@@ -1,5 +1,5 @@
 import "server-only";
-import { EDT_SEMESTER_START } from "@/lib/teacher-schedule";
+import { dateOfSlot } from "@/lib/teacher-schedule";
 import {
   toIsoDate,
   type GrilleResponse,
@@ -30,9 +30,7 @@ type SlotForSeance = {
 };
 
 function dateOfScheduleSlot(week: number, day: number): Date {
-  const result = new Date(EDT_SEMESTER_START);
-  result.setDate(result.getDate() + (week - 1) * 7 + (day - 1));
-  return result;
+  return dateOfSlot(week, day);
 }
 
 function groupLabelFor(kind: string, publicLabel: string | null, group: string): string | null {
