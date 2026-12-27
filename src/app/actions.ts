@@ -3,8 +3,22 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
 import { getCurrentStudent, SESSION_COOKIE, isSecureRequest, createStudentSession, revokeCurrentStudentSession } from "@/lib/session";
+import {
+  chercherComptesConnexion,
+  effacerTentativeConnexion,
+  enregistrerTentativeConnexion,
+  getTentativeConnexion,
+  marquerToutesNotificationsLues,
+} from "@/features/comptes/server/comptes-service";
+import {
+  creerDemandeDocument,
+  getAbsenceEtudiant,
+  getDemandesDocumentEnAttente,
+  getEtudiantParId,
+  mettreAJourJustificatifAbsence,
+  referenceDocumentExiste,
+} from "@/features/etudiants/server/etudiant-service";
 import { createTeacherSession, getCurrentTeacher, revokeCurrentTeacherSession } from "@/lib/teacher-session";
 import { verifyPassword } from "@/lib/password";
 import { adapter, type CourseStats } from "@/lib/adapter";
@@ -28,38 +42,8 @@ import {
 } from "@/lib/documents";
 
 /** Limitation des tentatives : 5 essais, puis 60 s d'attente. Persistée en base (table LoginAttempt) pour survivre à un redémarrage ; repli en mémoire si la table est absente (tests). */
-const attempts = new Map<string, { count: number; until: number }>();
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 60_000;
-
-async function getAttempt(key: string): Promise<{ count: number; until: number } | null> {
-  if (db.loginAttempt?.findUnique) {
-    const r = await db.loginAttempt.findUnique({ where: { key } });
-    if (!r) return null;
-    return { count: r.count, until: r.until ? r.until.getTime() : 0 };
-  }
-  return attempts.get(key) ?? null;
-}
-
-async function setAttempt(key: string, count: number, until: number): Promise<void> {
-  if (db.loginAttempt?.upsert) {
-    await db.loginAttempt.upsert({
-      where: { key },
-      create: { key, count, until: until > 0 ? new Date(until) : null },
-      update: { count, until: until > 0 ? new Date(until) : null },
-    });
-  } else {
-    attempts.set(key, { count, until });
-  }
-}
-
-async function clearAttempt(key: string): Promise<void> {
-  if (db.loginAttempt?.delete) {
-    await db.loginAttempt.delete({ where: { key } }).catch(() => {});
-  } else {
-    attempts.delete(key);
-  }
-}
 
 export async function loginAction(
   _prev: LoginState,
@@ -84,7 +68,7 @@ export async function loginAction(
   const key = identifiant.toLowerCase();
   const keyUpper = identifiant.toUpperCase();
   const now = Date.now();
-  const record = await getAttempt(key);
+  const record = await getTentativeConnexion(key);
   if (record && record.until > now) {
     const seconds = Math.ceil((record.until - now) / 1000);
     return {
@@ -97,23 +81,7 @@ export async function loginAction(
   let student: { id: string; passwordHash: string; enrollmentStatus: string; level: string } | null = null;
   let teacher: { id: string; teacherNumber: string; passwordHash: string } | null = null;
   try {
-    [student, teacher] = await Promise.all([
-      db.student.findFirst({
-        where: {
-          OR: [{ email: key }, { studentNumber: identifiant }, { studentNumber: keyUpper }],
-        },
-        select: { id: true, passwordHash: true, enrollmentStatus: true, level: true },
-      }),
-      db.teacher.findFirst({
-        where: {
-          OR: [{ email: key }, { teacherNumber: keyUpper }],
-          profileDonnees: "UNIVERSITE_LMD",
-          roleCode: "ENSEIGNANT",
-          accountStatus: "ACTIF",
-        },
-        select: { id: true, teacherNumber: true, passwordHash: true },
-      }),
-    ]);
+    [student, teacher] = await chercherComptesConnexion(identifiant, key, keyUpper);
   } catch (error) {
     console.error("loginAction: erreur base de données", error);
     return {
@@ -141,7 +109,7 @@ export async function loginAction(
     const expired = Boolean(record && record.until > 0 && record.until <= now);
     const count = (expired || !record ? 0 : record.count) + 1;
     const until = count >= MAX_ATTEMPTS ? now + LOCK_MS : 0;
-    await setAttempt(key, count, until);
+    await enregistrerTentativeConnexion(key, count, until);
     return { error: "Identifiant ou mot de passe incorrect.", field: null };
   }
 
@@ -150,7 +118,7 @@ export async function loginAction(
     teacherValid && teacher && (!studentValid || teacher.teacherNumber.toUpperCase() === keyUpper);
 
   if (isTeacher && teacher) {
-    attempts.delete(key);
+    await effacerTentativeConnexion(key);
     try {
       await revokeCurrentStudentSession();
       await createTeacherSession(teacher.id, remember);
@@ -176,7 +144,7 @@ export async function loginAction(
     };
   }
 
-  attempts.delete(key);
+  await effacerTentativeConnexion(key);
   try {
     await revokeCurrentTeacherSession();
     await revokeCurrentStudentSession();
@@ -210,7 +178,7 @@ export async function requestDocumentAction(
 ): Promise<{ success: boolean; status?: number; request?: DocumentRow; error?: string }> {
   const session = await getCurrentStudent();
   if (!session) return { success: false, status: 401, error: "Session expirée. Reconnectez-vous." };
-  const student = await db.student.findUnique({ where: { id: session.id } });
+  const student = await getEtudiantParId(session.id);
   if (!student) return { success: false, status: 401, error: "Session expirée. Reconnectez-vous." };
 
   const type = String(formData.get("type") ?? "").trim();
@@ -272,16 +240,7 @@ export async function requestDocumentAction(
   }
   inflightDocRequests.add(lockKey);
 
-  const pending = await db.documentRequest.findMany({
-    where: { studentId: student.id, type, status: "EN_ATTENTE" },
-    select: {
-      academicYear: true,
-      scope: true,
-      semesterCode: true,
-      stageStart: true,
-      stageEnd: true,
-    },
-  });
+  const pending = await getDemandesDocumentEnAttente(student.id, type);
   if (pending.some((p) => docSignature(p) === signature)) {
     inflightDocRequests.delete(lockKey);
     return { success: false, status: 409, error: "Une demande identique est déjà en attente." };
@@ -302,27 +261,24 @@ export async function requestDocumentAction(
   // Référence unique de type DOC-xxx.
   let reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
   for (let i = 0; i < 5; i++) {
-    const clash = await db.documentRequest.findUnique({ where: { reference } });
-    if (!clash) break;
+    if (!(await referenceDocumentExiste(reference))) break;
     reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
   }
 
-  const created = await db.documentRequest.create({
-    data: {
-      reference,
-      studentId: student.id,
-      type,
-      period: detail,
-      academicYear,
-      scope,
-      semesterCode,
-      stageStart,
-      stageEnd,
-      status: auto ? "DISPONIBLE" : "EN_ATTENTE",
-      serialNumber: serial,
-      processedAt: auto ? now : null,
-      deliveredAt: auto ? now : null,
-    },
+  const created = await creerDemandeDocument({
+    reference,
+    studentId: student.id,
+    type,
+    period: detail,
+    academicYear,
+    scope,
+    semesterCode,
+    stageStart,
+    stageEnd,
+    status: auto ? "DISPONIBLE" : "EN_ATTENTE",
+    serialNumber: serial,
+    processedAt: auto ? now : null,
+    deliveredAt: auto ? now : null,
   });
 
   inflightDocRequests.delete(lockKey);
@@ -418,8 +374,8 @@ export async function justifyAbsenceAction(formData: FormData) {
   if (!studentId || !absenceId || !session || session.id !== studentId) {
     return { success: false, error: "Absence introuvable." };
   }
-  const absence = await db.absence.findUnique({ where: { id: absenceId } });
-  if (!absence || absence.studentId !== studentId) {
+  const absence = await getAbsenceEtudiant(absenceId, studentId);
+  if (!absence) {
     return { success: false, error: "Absence introuvable." };
   }
   // Pièces jointes : liste blanche de formats, 10 Mo max, 5 fichiers max.
@@ -447,13 +403,10 @@ export async function justifyAbsenceAction(formData: FormData) {
     return { success: true, files: entries.length };
   }
 
-  await db.absence.update({
-    where: { id: absenceId },
-    data: {
-      pending: true,
-      justified: false,
-      reason: motif ? (comment ? `${motif} — ${comment}` : motif) : comment || absence.reason,
-    },
+  await mettreAJourJustificatifAbsence(absenceId, {
+    pending: true,
+    justified: false,
+    reason: motif ? (comment ? `${motif} — ${comment}` : motif) : comment || absence.reason,
   });
   await createNotification({
     studentId,
@@ -475,10 +428,7 @@ export async function justifyAbsenceAction(formData: FormData) {
 export async function markAllReadAction(formData: FormData) {
   const studentId = String(formData.get("studentId") ?? "");
   if (!studentId) redirect("/connexion");
-  await db.notification.updateMany({
-    where: { studentId, readAt: null },
-    data: { readAt: new Date() },
-  });
+  await marquerToutesNotificationsLues(studentId);
   revalidatePath("/notifications");
   revalidatePath("/tableau-de-bord");
 }
