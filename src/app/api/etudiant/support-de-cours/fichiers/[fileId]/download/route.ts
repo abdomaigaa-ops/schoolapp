@@ -1,14 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentStudent } from "@/lib/session";
-import { modeCentral } from "@/lib/central/config";
-import { relayerOuErreur } from "@/lib/central/relais";
-import { apiErrorResponse, problem } from "@/features/support-cours/server/http";
-import {
-  contentDispositionAttachment,
-  getFileForStudentDownload,
-} from "@/features/support-cours/server/support-service";
-import { assertFileForStudentAccess } from "@/features/support-cours/server/support-access";
+import { problem } from "@/features/support-cours/server/http";
+import { accesCopieLocale, servirCopieLocale } from "@/features/documents/server/copie-locale";
 
 export const dynamic = "force-dynamic";
 
@@ -24,34 +18,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
     );
   }
   const { fileId } = await params;
-  if (modeCentral() === "http") {
-    // Le web vérifie lui-même l'accès avant de relayer le contenu central.
-    try {
-      await assertFileForStudentAccess(student.id, fileId);
-    } catch (error) {
-      return apiErrorResponse(error);
-    }
-    const reponse = await relayerOuErreur(
-      `/fichiers/${encodeURIComponent(fileId)}/contenu`,
-      undefined,
-      { type: "ETUDIANT", id: student.id },
+  const acces = await accesCopieLocale("FICHIER_COURS", fileId, { teacherId: null, studentId: student.id });
+  if (acces !== null) {
+    return problem(
+      acces === 404 ? 404 : acces,
+      acces === 404 ? "ELEMENT_INTROUVABLE" : "ACCES_REFUSE",
+      acces === 404 ? "Élément introuvable" : "Accès refusé",
+      acces === 404 ? "Ce fichier n'existe plus." : "Vous n'avez pas accès à ce fichier.",
+      randomUUID(),
     );
-    return reponse ?? problem(404, "ELEMENT_INTROUVABLE", "Élément introuvable", "Ce fichier n'existe plus.", randomUUID());
   }
-  try {
-    const file = await getFileForStudentDownload(student.id, fileId);
-    const body = new Uint8Array(file.content as Uint8Array);
-    return new NextResponse(body, {
-      status: 200,
-      headers: {
-        "Content-Type": file.mimeType || "application/octet-stream",
-        "Content-Disposition": contentDispositionAttachment(file.name),
-        "Content-Length": String(body.byteLength),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch (error) {
-    return apiErrorResponse(error);
-  }
+  return servirCopieLocale("FICHIER_COURS", fileId);
 }
