@@ -1,0 +1,30 @@
+name: tmp lot consultation
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-tmp-copies]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+          fetch-depth: 0
+      - name: Appliquer le patch et le suivi
+        run: |
+          git apply .github/tmp-lot.diff
+          python3 .github/tmp-suivi.py
+          rm -f .github/tmp-lot.diff .github/tmp-suivi.py .github/workflows/tmp-lot-consultation.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "rien a faire"; exit 0; fi
+          git commit -m "fix(documents): accès doctorant local, suivi et tests [skip-tmp-copies]"
+          git push

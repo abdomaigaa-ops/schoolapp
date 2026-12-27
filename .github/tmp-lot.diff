@@ -1,0 +1,110 @@
+diff --git a/src/features/documents/server/copie-locale.ts b/src/features/documents/server/copie-locale.ts
+index bcc7cd7..0d9499e 100644
+--- a/src/features/documents/server/copie-locale.ts
++++ b/src/features/documents/server/copie-locale.ts
+@@ -3,7 +3,6 @@ import { Prisma } from "@prisma/client";
+ import { db } from "@/lib/db";
+ import { verifierAccesAnnonce } from "@/features/annonces/server/annonce-service";
+ import {
+-  assertFileForDoctorantAccess,
+   assertFileForStudentAccess,
+   assertFileForTeacherAccess,
+ } from "@/features/support-cours/server/support-access";
+@@ -225,8 +224,29 @@ export async function accesCopieLocale(
+         select: { level: true },
+       });
+       if (!etudiant) return 404;
+-      if (estDoctorant(etudiant)) await assertFileForDoctorantAccess(session.studentId, idCentral);
+-      else await assertFileForStudentAccess(session.studentId, idCentral);
++      if (estDoctorant(etudiant)) {
++        const fichier = await db.supportItem.findUnique({
++          where: { id: idCentral },
++          select: { courseId: true, kind: true },
++        });
++        if (!fichier || fichier.kind !== "FILE") return 404;
++        const course = await db.course.findUnique({
++          where: { id: fichier.courseId },
++          select: { code: true },
++        });
++        const affectations = await db.affectationCentrale.findMany({
++          where: { studentId: session.studentId },
++          select: { ue: true, statut: true },
++        });
++        const ues = new Set(
++          affectations
++            .filter((a) => a.statut === "active" || a.statut === "a_venir")
++            .map((a) => a.ue.trim().toUpperCase()),
++        );
++        if (!course || !ues.has(course.code.trim().toUpperCase())) return 404;
++      } else {
++        await assertFileForStudentAccess(session.studentId, idCentral);
++      }
+     } else {
+       return 401;
+     }
+diff --git a/tests/routes-consultation-copies.test.ts b/tests/routes-consultation-copies.test.ts
+index 4d6b4b2..403ef77 100644
+--- a/tests/routes-consultation-copies.test.ts
++++ b/tests/routes-consultation-copies.test.ts
+@@ -18,6 +18,7 @@ const m = vi.hoisted(() => ({
+     assignments: any[];
+     courses: any[];
+     fichiers: any[];
++    affectations: any[];
+   } = {
+     copies: [],
+     students: {},
+@@ -29,6 +30,7 @@ const m = vi.hoisted(() => ({
+     assignments: [],
+     courses: [],
+     fichiers: [],
++    affectations: [],
+   };
+   return {
+     state,
+@@ -101,8 +103,10 @@ const m = vi.hoisted(() => ({
+       async (args: any) => state.fichiers.find((f) => f.id === args?.where?.id) ?? null,
+     ),
+     conversationFindMany: vi.fn(async () => []),
+-    getAffectationsMoi: vi.fn(async (student: { id: string }) =>
+-      student.id === "etu-D" ? [{ ue: "CODE1", statut: "active" }] : [],
++    affectationFindMany: vi.fn(async (args: any) =>
++      state.affectations
++        .filter((a) => a.studentId === args?.where?.studentId)
++        .map((a) => ({ ue: a.ue, statut: a.statut })),
+     ),
+   };
+ });
+@@ -121,6 +125,7 @@ vi.mock("@/lib/db", () => ({
+     course: { findUnique: m.courseFindUnique },
+     fichierMessage: { findUnique: m.fichierMessageFindUnique },
+     conversation: { findMany: m.conversationFindMany },
++    affectationCentrale: { findMany: m.affectationFindMany },
+   },
+ }));
+ vi.mock("@/lib/session", () => ({
+@@ -144,7 +149,6 @@ vi.mock("@/lib/central/relais", () => ({
+ }));
+ vi.mock("@/features/doctorant/server/moi", () => ({
+   estDoctorant: (s: { level?: string } | null) => /^doctorat/i.test(s?.level ?? ""),
+-  getAffectationsMoi: m.getAffectationsMoi,
+ }));
+ 
+ import { GET as getDocumentPdf } from "@/app/api/documents/[id]/pdf/route";
+@@ -214,6 +218,7 @@ function resetState() {
+     { id: "doc-1", studentId: "etu-A" },
+   ];
+   s.courses = [{ id: "c1", code: "CODE1" }];
++  s.affectations = [{ studentId: "etu-D", ue: "CODE1", statut: "active" }];
+   s.supportItems = ["fic-1", "fic-abs", "fic-can"].map((id) => ({
+     id,
+     courseId: "c1",
+@@ -426,7 +431,7 @@ describe("consultation avec le central indisponible", () => {
+     expect((await appeler("support-enseignant", "fic-1")).status).toBe(404);
+ 
+     setSession({ etudiant: "etu-D" });
+-    m.getAffectationsMoi.mockResolvedValueOnce([]);
++    m.affectationFindMany.mockResolvedValueOnce([]);
+     expect((await appeler("support-doctorant", "fic-1")).status).toBe(404);
+ 
+     expect(m.fetchSpy).not.toHaveBeenCalled();
