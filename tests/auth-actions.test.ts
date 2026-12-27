@@ -176,4 +176,16 @@ describe("loginAction (étudiant)", () => {
     expect(state.error).toContain("momentanément indisponible");
     expect(state.retry).toBe(true);
   });
+
+  it("aucun compte en dur : un identifiant de démo absent de la base est refusé", async () => {
+    studentFindFirst.mockResolvedValueOnce(null);
+    teacherFindFirst.mockResolvedValueOnce(null);
+    const state = await loginAction(
+      {},
+      form({ identifiant: "ETU2400001", motDePasse: "Maiga@227" }),
+    );
+    expect(state.error).toBe("Identifiant ou mot de passe incorrect.");
+    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(cookieSet).not.toHaveBeenCalled();
+  });
 });
