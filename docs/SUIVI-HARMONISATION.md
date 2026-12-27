@@ -150,6 +150,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.28 | Branchement file sortante : notes, appels, messages, signalements appellent `enqueuerSortant` ; réception applique les données aux tables lues (EvaluationCentrale, NoteEvaluation, SessionAttendance, Message, ScheduleChangeRequest) ; tests `tests/sync-db.test.ts` étendus (+5) | Fait | build OK ; CI `52064253868` success ; commit `bdeda8b` |
 | R.29 | Transaction unique saisie+enfilement (notes, appels, messages, signalements) ; API sortante `/api/v1/central/sortant` (GET/POST, clé invalide 401) ; handlers central-source pour configuration et étudiant ; tests API + handlers ; OpenAPI sortant | Fait | CI `52065634682` success ; commits `aacbd67`, `967609b`, `79a9b71`, `4c2cf41`, `9a90261` |
 | R.30 | Réception de toutes les données central-source (inscriptions, cours, affectations, emplois du temps, résultats, absences, convocations, sanctions, annonces) ; mise en attente/rejeu des dépendances manquantes ; compte étudiant créé par le central ; désactivation révoque la session dans `getCurrentStudent` ; conflit notes/appels testé ; tests `tests/sync-db.test.ts` étendus | Fait | commits `0c3e477`, `f695489` ; tests ajoutés ; build/tsc locaux OK |
+| R.31 | Tableau des sources ajouté (section 10 de `docs/INTEGRATION-CENTRALE.md`) ; OpenAPI : statut `en_attente` ; C.1 avancé | Partiel | commit `d9cd561` ; suivi mis à jour |
 
 ## E. Justification des différences de captures (avant `3036679` → après `d436265`)
 
@@ -164,7 +165,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 ## F. Limites et reprise
 
 - Pas de PostgreSQL local ; migrations et build validés par GitHub Actions.
-- Dernier commit distant : `f695489` ; tests restaurés ; CI à vérifier. R.30 poussé.
+- Dernier commit distant : `d9cd561` ; CI à vérifier. R.31 poussé.
 - Étapes restantes : 7.x, 8.x, 9.x (hors 9.6), 10.1, 10.3 (mesures réelles), C.1 (complément).
 - Prochain point : 5.1 API entrante authentifiée + persistance du moteur (tables/journal) ; puis 6.1 file sortante persistante ; puis 7.x documents ; 8.x retrait relais ; 9.x UI ; 10.3 charge ; C.1 contrat/OpenAPI.
 - Synchronisation restante : brancher le moteur pur sur PostgreSQL et l'API HTTP (5.1, 6.1), puis tests coupure/réseau.
