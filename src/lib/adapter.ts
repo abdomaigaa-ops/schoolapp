@@ -354,7 +354,7 @@ const localAdapter: UniversityAdapter = {
   },
   async getGrades(studentId, year, semester) {
     const rows = await db.grade.findMany({
-      where: { studentId, year, ...(semester ? { semester } : {}) },
+      where: { annule: false, studentId, year, ...(semester ? { semester } : {}) },
       include: { course: true },
       orderBy: [{ semester: "asc" }, { course: { code: "asc" } }],
     });
@@ -371,7 +371,7 @@ const localAdapter: UniversityAdapter = {
       const ecuesMod = coursesMod.filter((c) => codeModuleDe(c.code) === courseCode.toUpperCase());
       if (ecuesMod.length > 1) {
         const rowsMod = await db.grade.findMany({
-          where: { courseId: { in: ecuesMod.map((c) => c.id) }, year, semester },
+          where: { annule: false, courseId: { in: ecuesMod.map((c) => c.id) }, year, semester },
           include: { course: true },
         });
         const exigencesMod = await exigencesParMatiere(ecuesMod.map((c) => c.code));
@@ -421,7 +421,7 @@ const localAdapter: UniversityAdapter = {
       return { courseCode, courseTitle: courseCode, metrics };
     }
     const rows = await db.grade.findMany({
-      where: { courseId: course.id, year, semester },
+      where: { annule: false, courseId: course.id, year, semester },
       include: { course: true },
     });
     const exigencesCours = (await exigencesParMatiere([course.code])).get(course.code);
@@ -516,7 +516,7 @@ const localAdapter: UniversityAdapter = {
   },
   async getAbsences(studentId, year) {
     const rows = await db.absence.findMany({
-      where: { studentId },
+      where: { annule: false, studentId },
       orderBy: { date: "desc" },
     });
     // Map courseCode -> title.
@@ -677,7 +677,7 @@ const localAdapter: UniversityAdapter = {
   },
   async getYears(studentId) {
     const rows = await db.grade.findMany({
-      where: { studentId },
+      where: { annule: false, studentId },
       select: { year: true },
       distinct: ["year"],
       orderBy: { year: "desc" },

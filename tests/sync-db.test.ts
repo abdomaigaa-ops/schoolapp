@@ -606,7 +606,9 @@ describe("central-source - complet (modification, annulation, doublon, desordre)
     expect(n).toBe(1);
     const ann = { idEvenement: "ev-abs2-a", entite: "absence", idCentral: "abs-2", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: { studentId: "stu-ab2", date: "2026-12-01", start: "08:00", end: "10:00" }, annule: true };
     await recevoirEvenement(ann);
-    n = await db.absence.count({ where: { studentId: "stu-ab2" } });
+    const restante = await db.absence.findFirst({ where: { studentId: "stu-ab2" } });
+    expect(restante?.annule).toBe(true);
+    n = await db.absence.count({ where: { studentId: "stu-ab2", annule: false } });
     expect(n).toBe(0);
     const dup = await recevoirEvenement(v2);
     expect(dup.statut).toBe("doublon");
@@ -623,7 +625,7 @@ describe("central-source - complet (modification, annulation, doublon, desordre)
     const ann = { idEvenement: "ev-ann2-a", entite: "annonce", idCentral: "ann-2", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
     await recevoirEvenement(ann);
     row = await db.announcement.findUnique({ where: { id: "ann-2" } });
-    expect(row).toBeNull();
+    expect(row?.annule).toBe(true);
     const dup = await recevoirEvenement(v2);
     expect(dup.statut).toBe("doublon");
     await db.announcement.deleteMany({ where: { id: "ann-2" } });
@@ -643,7 +645,7 @@ describe("central-source - resultats, emploi, affectations, convocations, sancti
     const ann = { idEvenement: "ev-res-a", entite: "resultat", idCentral: "g-res", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: { studentId: "stu-res", courseId: "c-res", year: "2026", semester: "S1" }, annule: true };
     await recevoirEvenement(ann);
     grade = await db.grade.findFirst({ where: { studentId: "stu-res", courseId: "c-res" } });
-    expect(grade).toBeNull();
+    expect(grade?.annule).toBe(true);
     const dup = await recevoirEvenement(v2);
     expect(dup.statut).toBe("doublon");
     const old = await recevoirEvenement({ ...v1, idEvenement: "ev-res-old" });

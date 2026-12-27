@@ -228,6 +228,7 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
     const ann = ev("surveillance", SURV, 3, "annuler", SURV_DATA);
     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
     expect((await client.getSurveillancesEnseignant(ENS)).some((x) => x.id === SURV)).toBe(false);
+    expect((await db.surveillanceCentrale.findUnique({ where: { id: SURV } }))?.annule).toBe(true);
 
     const tardif = ev("surveillance", SURV, 2, "mettre_a_jour", { ...SURV_DATA, salle: "T4" }, "-tard");
     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");
@@ -259,6 +260,13 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
     const ann = ev("presence", idCentral, 3, "annuler", base);
     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
     expect((await client.getPresences(SURV))[ETU]).toBeUndefined();
+    expect(
+      (
+        await db.presenceSurveillance.findUnique({
+          where: { surveillanceId_etudiantId: { surveillanceId: SURV, etudiantId: ETU } },
+        })
+      )?.annule,
+    ).toBe(true);
 
     const tardif = ev("presence", idCentral, 2, "mettre_a_jour", { ...base, statut: "ABSENT" }, "-tard");
     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");
@@ -300,7 +308,16 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
     expect(await client.getEvaluation(EVAL)).toBeNull();
     expect(await client.getEvaluationsTp(ETU)).toEqual([]);
-    expect(await db.noteEvaluation.count({ where: { evaluationId: EVAL } })).toBe(0);
+    const evaluationAnnulee = await db.evaluationCentrale.findUnique({ where: { id: EVAL } });
+    expect(evaluationAnnulee?.annule).toBe(true);
+    expect(evaluationAnnulee?.statut).toBe("soumis");
+    const notesConservees = await db.noteEvaluation.findMany({ where: { evaluationId: EVAL } });
+    expect(notesConservees).toHaveLength(1);
+    expect(notesConservees[0].valeur).toBe(15);
+    expect(notesConservees[0].annule).toBe(true);
+    expect(
+      await db.syncEvenementEntrant.count({ where: { entite: "note", idCentral: EVAL } }),
+    ).toBeGreaterThanOrEqual(4);
 
     const tardif = ev("note", EVAL, 2, "mettre_a_jour", { ...NOTE_DATA, type: "TP", notes: [{ etudiantId: ETU, valeur: 9 }] }, "-tard");
     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");
@@ -332,6 +349,7 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
     const ann = ev("incident", INC, 3, "annuler", INC_DATA);
     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
     expect(await client.getIncidents(SURV)).toEqual([]);
+    expect((await db.incidentSurveillance.findUnique({ where: { id: INC } }))?.annule).toBe(true);
 
     const tardif = ev("incident", INC, 2, "mettre_a_jour", { ...INC_DATA, texte: "Tardif" }, "-tard");
     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");

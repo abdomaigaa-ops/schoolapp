@@ -93,6 +93,8 @@ model Grade {
    * Défaillance EXPLICITE : NORMAL | DEFAILLANT. Jamais déduite d'une note absente.
    */
   statutDefaillance String    @default("NORMAL")
+  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
+  annule            Boolean   @default(false)
   motifDefaillance  String?
   /**
    * EXAMEN_ABSENT | EXCLUSION_TD | SAISIE_SCOLARITE
@@ -327,6 +329,8 @@ model Absence {
   justified        Boolean             @default(false)
   pending          Boolean             @default(false)
   reason           String?
+  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
+  annule           Boolean             @default(false)
   student          Student             @relation(fields: [studentId], references: [id])
   audits           AuditJustificatif[]
 
@@ -430,6 +434,8 @@ model Announcement {
   attachmentUrl  String?
   actionLabel    String?
   actionUrl      String?
+  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
+  annule         Boolean                     @default(false)
   reads          AnnouncementRead[]
   teacherReads   AnnouncementReadTeacher[]
   doctorantReads AnnouncementReadDoctorant[]
@@ -1038,6 +1044,8 @@ model SurveillanceCentrale {
   /// JSON ["Pr …", "…"]
   surveillants String   @default("[]")
   consignes    String   @default("")
+  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
+  annule       Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   @@index([studentId, date])
@@ -1057,6 +1065,8 @@ model EvaluationCentrale {
   etudiants     String    @default("[]")
   /// a_saisir | enregistre | soumis
   statut        String    @default("a_saisir")
+  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
+  annule        Boolean   @default(false)
   enregistreLe  DateTime?
   enregistrePar String?
   soumisLe      DateTime?
@@ -1073,6 +1083,8 @@ model NoteEvaluation {
   etudiantId   String
   valeur       Float?
   updatedBy    String
+  /// Note annulée par une annulation reçue du central (conservée, masquée à l'écran).
+  annule       Boolean  @default(false)
   updatedAt    DateTime @updatedAt
 
   @@unique([evaluationId, etudiantId])
@@ -1102,6 +1114,8 @@ model PresenceSurveillance {
   statut         String
   enregistrePar  String
   enregistreLe   DateTime @default(now())
+  /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
+  annule         Boolean  @default(false)
 
   @@unique([surveillanceId, etudiantId])
 }
@@ -1113,6 +1127,8 @@ model IncidentSurveillance {
   pieceJointeId  String?
   creePar        String
   creeLe         DateTime @default(now())
+  /// Annulé par une annulation reçue du central (conservé, masqué à l'écran).
+  annule         Boolean  @default(false)
 
   @@index([surveillanceId])
 }

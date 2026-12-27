@@ -6,7 +6,7 @@ import { deposerJustificatifLmd } from "@/lib/absences-lmd-traitement";
 export async function getAbsencesLmdEtudiant(studentId: string) {
   const [compteurs, absences] = await Promise.all([
     db.compteurAbsence.findMany({ where: { studentId } }),
-    db.absence.findMany({ where: { studentId }, orderBy: { date: "desc" } }),
+    db.absence.findMany({ where: { studentId, annule: false }, orderBy: { date: "desc" } }),
   ]);
   return { compteurs, absences };
 }

@@ -45,7 +45,7 @@ export async function creerDemandeDocument(data: {
 
 export async function getAbsenceEtudiant(id: string, studentId: string) {
   const absence = await db.absence.findUnique({ where: { id } });
-  if (!absence || absence.studentId !== studentId) return null;
+  if (!absence || absence.annule || absence.studentId !== studentId) return null;
   return absence;
 }
 

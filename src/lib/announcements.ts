@@ -38,7 +38,7 @@ export async function getStudentAnnouncements(student: {
   const key = targetingKey(student);
   const base = await cached(`annonces:${key}`, 30_000, async () => {
     const rows = await db.announcement.findMany({
-      where: {
+      where: { annule: false,
         AND: [
           { OR: [{ program: null }, { program: student.program }] },
           { OR: [{ level: null }, { level: student.level }] },
@@ -100,7 +100,7 @@ export async function getStudentAnnouncements(student: {
 export async function getTeacherAnnouncements(teacher: { id: string }): Promise<AnnouncementView[]> {
   await ensureAnnouncementSchema();
   const rows = await db.announcement.findMany({
-    where: { audience: "TEACHER" },
+    where: { annule: false, audience: "TEACHER" },
     orderBy: { publishedAt: "desc" },
     take: PAGE_SIZE,
     select: {
@@ -151,7 +151,7 @@ export async function getTeacherAnnouncements(teacher: { id: string }): Promise<
 export async function getDoctorantAnnouncements(student: { id: string }): Promise<AnnouncementView[]> {
   await ensureAnnouncementSchema();
   const rows = await db.announcement.findMany({
-    where: { audience: "DOCTORANT" },
+    where: { annule: false, audience: "DOCTORANT" },
     orderBy: { publishedAt: "desc" },
     take: PAGE_SIZE,
     select: {
@@ -202,7 +202,7 @@ export async function getDoctorantAnnouncements(student: { id: string }): Promis
 export async function markTeacherAnnouncementRead(teacherId: string, announcementId: string): Promise<boolean> {
   await ensureAnnouncementSchema();
   const targeted = await db.announcement.findFirst({
-    where: { id: announcementId, audience: "TEACHER" },
+    where: { annule: false, id: announcementId, audience: "TEACHER" },
     select: { id: true },
   });
   if (!targeted) return false;
@@ -220,7 +220,7 @@ export async function markTeacherAnnouncementRead(teacherId: string, announcemen
 export async function markDoctorantAnnouncementRead(studentId: string, announcementId: string): Promise<boolean> {
   await ensureAnnouncementSchema();
   const targeted = await db.announcement.findFirst({
-    where: { id: announcementId, audience: "DOCTORANT" },
+    where: { annule: false, id: announcementId, audience: "DOCTORANT" },
     select: { id: true },
   });
   if (!targeted) return false;
@@ -241,7 +241,7 @@ export async function markAnnouncementRead(
   announcementId: string,
 ): Promise<boolean> {
   const targeted = await db.announcement.findFirst({
-    where: {
+    where: { annule: false,
       id: announcementId,
       AND: [
         { OR: [{ program: null }, { program: student.program }] },
@@ -283,9 +283,9 @@ export async function markAllAnnouncementsRead(student: {
 export async function notifyUrgentAnnouncement(announcementId: string): Promise<void> {
   const ann = await db.announcement.findUnique({
     where: { id: announcementId },
-    select: { title: true, program: true, level: true, group: true, category: true },
+    select: { title: true, program: true, level: true, group: true, category: true, annule: true },
   });
-  if (!ann || ann.category !== "URGENT") return;
+  if (!ann || ann.annule || ann.category !== "URGENT") return;
   const where: { program?: string; level?: string; group?: string } = {};
   if (ann.program) where.program = ann.program;
   if (ann.level) where.level = ann.level;

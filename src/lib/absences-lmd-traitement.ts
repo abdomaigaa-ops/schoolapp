@@ -194,7 +194,7 @@ async function recalculerCompteursLmd(
   consequenceAvantOverride?: string | null,
 ): Promise<{ levee: boolean }> {
   const lignes: LigneAbsence[] = await db.absence.findMany({
-    where: { studentId, statutLmd: { not: null } },
+    where: { studentId, annule: false, statutLmd: { not: null } },
     select: { id: true, ecueCode: true, modalite: true, statutLmd: true, enregistreeLe: true, date: true },
   });
   const recues = lignes
@@ -326,7 +326,7 @@ export async function deposerJustificatifLmd(
 ): Promise<{ ok: boolean; status: number; error?: string }> {
   const maintenant = args.maintenant ?? new Date();
   const absence = await db.absence.findUnique({ where: { id: args.absenceId } });
-  if (!absence || absence.studentId !== args.studentId || !absence.ecueCode || !absence.modalite) {
+  if (!absence || absence.annule || absence.studentId !== args.studentId || !absence.ecueCode || !absence.modalite) {
     return { ok: false, status: 404, error: "Absence introuvable." };
   }
   const modalite = absence.modalite as ModaliteAbsence;
@@ -393,7 +393,7 @@ export async function traiterJustificatifLmd(
 ): Promise<{ ok: boolean; status: number; error?: string; levee?: boolean }> {
   const maintenant = args.maintenant ?? new Date();
   const absence = await db.absence.findUnique({ where: { id: args.absenceId } });
-  if (!absence || !absence.ecueCode || !absence.modalite) {
+  if (!absence || absence.annule || !absence.ecueCode || !absence.modalite) {
     return { ok: false, status: 404, error: "Absence introuvable." };
   }
   const modalite = absence.modalite as ModaliteAbsence;
@@ -437,7 +437,7 @@ export async function traiterJustificatifLmd(
   let consequenceSiComptait: string | null | undefined;
   if (accepte) {
     const lignesAvant: LigneAbsence[] = await db.absence.findMany({
-      where: { studentId: absence.studentId, statutLmd: { not: null } },
+      where: { studentId: absence.studentId, annule: false, statutLmd: { not: null } },
       select: { id: true, ecueCode: true, modalite: true, statutLmd: true, enregistreeLe: true, date: true },
     });
     const recuesAvant = lignesAvant

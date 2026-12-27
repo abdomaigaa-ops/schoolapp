@@ -11,10 +11,10 @@ import { creneauEvaluation } from "@/lib/matieres";
  */
 export async function publierNotesAuxEtudiants(evaluationId: string): Promise<number> {
   const ev = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
-  if (!ev) return 0;
+  if (!ev || ev.annule) return 0;
   const course = await db.course.findFirst({ where: { code: ev.ue } });
   if (!course) return 0;
-  const notes = await db.noteEvaluation.findMany({ where: { evaluationId } });
+  const notes = await db.noteEvaluation.findMany({ where: { evaluationId, annule: false } });
   if (notes.length === 0) return 0;
 
   const creneau = creneauEvaluation(ev.type, ev.intitule);
@@ -43,7 +43,7 @@ export async function publierNotesAuxEtudiants(evaluationId: string): Promise<nu
         creneau === "cc" ? { cc: n.valeur } : creneau === "tp" ? { tp: n.valeur } : { value: n.valeur };
       const existant = await tx.grade.findFirst({ where: { studentId, courseId: course.id } });
       if (existant) {
-        await tx.grade.update({ where: { id: existant.id }, data: { ...donnees, publishedAt: maintenant } });
+        await tx.grade.update({ where: { id: existant.id }, data: { ...donnees, publishedAt: maintenant, annule: false } });
       } else {
         await tx.grade.create({
           data: {
@@ -55,6 +55,7 @@ export async function publierNotesAuxEtudiants(evaluationId: string): Promise<nu
             semester: course.semester,
             year: course.year,
             publishedAt: maintenant,
+            annule: false,
           },
         });
       }

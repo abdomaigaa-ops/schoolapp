@@ -10,7 +10,8 @@ import { db } from "@/lib/db";
 export type ActeurAnnonce = { type: "ETUDIANT" | "ENSEIGNANT"; id: string };
 
 async function chargerAnnonce(id: string) {
-  return db.announcement.findUnique({ where: { id } });
+  const annonce = await db.announcement.findUnique({ where: { id } });
+  return annonce && !annonce.annule ? annonce : null;
 }
 
 export type AnnonceRow = NonNullable<Awaited<ReturnType<typeof chargerAnnonce>>>;
