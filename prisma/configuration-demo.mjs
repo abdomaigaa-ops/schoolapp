@@ -3,6 +3,8 @@
  * Mêmes valeurs pour les deux profils, sauf les règles propres au profil.
  * Appelée par prisma/seed.mjs avant le jeu de données.
  */
+import { seedSeancesDoctorantDemo } from "./seances-doctorant-demo.mjs";
+
 export function documentConfigurationDemo(profil) {
   return {
     profilEtablissement: profil,
@@ -54,5 +56,7 @@ export async function seedConfiguration(db, profil) {
     create: { id: "default", document },
     update: { document },
   });
+  // Séances hebdomadaires de démonstration de l'espace doctorant (profil UAM).
+  if (profil === "UNIVERSITE_LMD") await seedSeancesDoctorantDemo(db);
   return document;
 }
