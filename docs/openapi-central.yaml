@@ -1,1 +1,58 @@
-PASTE_OPENAPI_HERE
+openapi: 3.0.3
+info:
+  title: Plateforme centrale - API d'integration
+  version: 1.0.0
+paths:
+  /api/v1/central/sync:
+    post:
+      summary: Reception d'un evenement de synchronisation
+      security:
+        - CentralApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idEvenement, entite, idCentral, version, date, operation, donnees]
+              properties:
+                idEvenement: { type: string }
+                entite:
+                  type: string
+                  enum: [etudiant, compte, inscription, cours, affectation, emploiDuTemps, note, appel, message, absence, convocation, sanction, resultat, annonce, configuration, signalement, documentOfficiel]
+                idCentral: { type: string }
+                version: { type: integer }
+                date: { type: string, format: date-time }
+                operation: { type: string, enum: [creer, mettre_a_jour, annuler] }
+                donnees: { type: object }
+                auteur: { type: string }
+                annule: { type: boolean }
+      responses:
+        '200':
+          description: Evenement traite
+        '400':
+          description: Evenement invalide
+        '401':
+          description: Cle invalide
+  /api/v1/central/sync/outgoing:
+    get:
+      summary: Liste des evenements sortants a acquitter
+      security:
+        - CentralApiKey: []
+      responses:
+        '200':
+          description: Liste des evenements
+  /api/v1/central/sync/ack:
+    post:
+      summary: Acquittement d'un evenement sortant
+      security:
+        - CentralApiKey: []
+      responses:
+        '200':
+          description: Acquitte
+components:
+  securitySchemes:
+    CentralApiKey:
+      type: apiKey
+      in: header
+      name: x-central-key
