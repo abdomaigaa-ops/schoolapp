@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
  * tolérées (elles ne servent pas de fichier en consultation).
  */
 const SRC_APP = path.resolve(process.cwd(), "src/app");
+const SRC_FEATURES = path.resolve(process.cwd(), "src/features");
+const SRC_LIB = path.resolve(process.cwd(), "src/lib");
 
 const ECRITURES_AUTORISEES = new Set([
   "api/v1/evaluations/[id]/soumission/route.ts",
@@ -40,6 +42,32 @@ describe("consultation sans appel au central", () => {
       if (ECRITURES_AUTORISEES.has(relatif)) continue;
       const contenu = fs.readFileSync(fichier, "utf8");
       if (INTERDITS.some((motif) => motif.test(contenu))) violations.push(relatif);
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("src/features n'appelle plus getCentralClient (hors central-client.ts) ni le relais", () => {
+    const violations: string[] = [];
+    for (const fichier of fichiers(SRC_FEATURES)) {
+      const relatif = path.relative(SRC_FEATURES, fichier).split(path.sep).join("/");
+      if (relatif === "doctorant/server/central-client.ts") continue;
+      const contenu = fs.readFileSync(fichier, "utf8");
+      if (/\bgetCentralClient\s*\(|@\/lib\/central\/relais|\brelayerOuErreur\b|\blireFichierCentral\b/.test(contenu)) {
+        violations.push(relatif);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("src/lib n'appelle plus le relais (hors relais.ts)", () => {
+    const violations: string[] = [];
+    for (const fichier of fichiers(SRC_LIB)) {
+      const relatif = path.relative(SRC_LIB, fichier).split(path.sep).join("/");
+      if (relatif === "central/relais.ts") continue;
+      const contenu = fs.readFileSync(fichier, "utf8");
+      if (/@\/lib\/central\/relais|\brelayerOuErreur\b|\blireFichierCentral\b|\bgetCentralClient\s*\(/.test(contenu)) {
+        violations.push(relatif);
+      }
     }
     expect(violations).toEqual([]);
   });

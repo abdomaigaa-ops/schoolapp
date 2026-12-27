@@ -9,12 +9,13 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   db: { fichierMessage: { findUnique: m.fichierFindUnique } },
 }));
-vi.mock("@/features/doctorant/server/central-client", () => ({
-  getCentralClient: () => ({
+vi.mock("@/features/doctorant/server/central-client", () => {
+  const client = {
     getSurveillances: m.getSurveillances,
     signalerIncident: m.signalerIncidentCentral,
-  }),
-}));
+  };
+  return { getCentralClient: () => client, getLocalCentralClient: () => client };
+});
 
 import { estDoctorant, signalerIncident } from "@/features/doctorant/server/moi";
 import { ErreurApi } from "@/features/encadrement/server/http";

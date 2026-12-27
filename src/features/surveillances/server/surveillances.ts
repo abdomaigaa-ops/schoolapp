@@ -1,13 +1,13 @@
 import { db } from "@/lib/db";
 import { ErreurApi } from "@/features/encadrement/server/http";
-import { getCentralClient, type IncidentView } from "@/features/doctorant/server/central-client";
+import { getLocalCentralClient, type IncidentView } from "@/features/doctorant/server/central-client";
 import { typeFichierDocument } from "@/features/encadrement/server/documents-service";
 import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
 
 const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
 
 export function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
-  return getCentralClient().getSurveillancesEnseignant(teacherId);
+  return getLocalCentralClient().getSurveillancesEnseignant(teacherId);
 }
 
 async function survAutorisee(teacherId: string, surveillanceId: string): Promise<SurveillanceView> {
@@ -19,7 +19,7 @@ async function survAutorisee(teacherId: string, surveillanceId: string): Promise
 
 export async function getPresencesEnseignant(teacherId: string, surveillanceId: string) {
   await survAutorisee(teacherId, surveillanceId);
-  const client = getCentralClient();
+  const client = getLocalCentralClient();
   const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation("eval_tp_1")]);
   const etudiants = (ev?.etudiants ?? []).map((e) => {
     const parts = e.nom.trim().split(/\s+/);
@@ -38,12 +38,12 @@ export async function enregistrerPresencesEnseignant(
   presences: Record<string, "PRESENT" | "ABSENT">,
 ) {
   await survAutorisee(teacherId, surveillanceId);
-  return getCentralClient().enregistrerPresences(surveillanceId, presences, teacherId);
+  return getLocalCentralClient().enregistrerPresences(surveillanceId, presences, teacherId);
 }
 
 export async function getIncidentsEnseignant(teacherId: string, surveillanceId: string): Promise<IncidentView[]> {
   await survAutorisee(teacherId, surveillanceId);
-  return getCentralClient().getIncidents(surveillanceId);
+  return getLocalCentralClient().getIncidents(surveillanceId);
 }
 
 /** Contrôle et enregistre une pièce jointe d'incident (PDF ou image, 10 Mo max). */
@@ -98,5 +98,5 @@ export async function signalerIncidentEnseignant(
     await verifierPieceIncident(pieceJointeId);
     pieceId = pieceJointeId;
   }
-  return getCentralClient().signalerIncident(surveillanceId, t.slice(0, 2000), pieceId, teacherId);
+  return getLocalCentralClient().signalerIncident(surveillanceId, t.slice(0, 2000), pieceId, teacherId);
 }

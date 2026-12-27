@@ -5,8 +5,10 @@
  * CENTRAL_CLIENT=http et CENTRAL_API_URL=https://… .
  */
 
+import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { ErreurApi } from "@/features/encadrement/server/http";
+import { enqueuerSortant } from "@/features/synchronisation/server/sync-service";
 import type { AffectationView, SurveillanceView } from "../domain/capacites";
 import { getConfigCentrale } from "@/lib/central/config";
 import { lireConfigurationLocale } from "@/lib/configuration-locale";
@@ -289,6 +291,24 @@ class LocalCentralClient implements CentralClient {
           details: JSON.stringify(notes).slice(0, 2000),
         },
       });
+      await enqueuerSortant(
+        {
+          cle: `note:${evaluationId}:${randomUUID()}`,
+          entite: "note",
+          idCentral: evaluationId,
+          operation: "mettre_a_jour",
+          donnees: {
+            teacherId: meta.acteurId,
+            code: r.ue,
+            course: r.ueTitre,
+            group: r.groupe,
+            evaluation: r.intitule,
+            statut: "enregistre",
+            notes: etudiants.map((etu) => ({ etudiantId: etu.id, valeur: notes[etu.id] ?? null })),
+          },
+        },
+        tx,
+      );
     });
     return (await this.getEvaluation(evaluationId))!;
   }
@@ -297,12 +317,17 @@ class LocalCentralClient implements CentralClient {
     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
     if (!r) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
     const maintenant = new Date();
-    await db.$transaction([
-      db.evaluationCentrale.update({
+    const etudiants = parseJson<{ id: string }[]>(r.etudiants, []);
+    const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId } });
+    const notes: Record<string, number | null> = {};
+    for (const etu of etudiants) notes[etu.id] = null;
+    for (const n of notesRows) notes[n.etudiantId] = n.valeur;
+    await db.$transaction(async (tx) => {
+      await tx.evaluationCentrale.update({
         where: { id: evaluationId },
         data: { statut: "soumis", soumisLe: maintenant, soumisPar: meta.acteurId },
-      }),
-      db.auditNote.create({
+      });
+      await tx.auditNote.create({
         data: {
           evaluationId,
           action: "soumettre",
@@ -310,8 +335,26 @@ class LocalCentralClient implements CentralClient {
           acteurRole: meta.acteurRole,
           details: "",
         },
-      }),
-    ]);
+      });
+      await enqueuerSortant(
+        {
+          cle: `note:${evaluationId}:${randomUUID()}`,
+          entite: "note",
+          idCentral: evaluationId,
+          operation: "mettre_a_jour",
+          donnees: {
+            teacherId: meta.acteurId,
+            code: r.ue,
+            course: r.ueTitre,
+            group: r.groupe,
+            evaluation: r.intitule,
+            statut: "soumis",
+            notes: etudiants.map((etu) => ({ etudiantId: etu.id, valeur: notes[etu.id] ?? null })),
+          },
+        },
+        tx,
+      );
+    });
     return (await this.getEvaluation(evaluationId))!;
   }
 
@@ -327,15 +370,29 @@ class LocalCentralClient implements CentralClient {
     presences: Record<string, "PRESENT" | "ABSENT">,
     acteurId: string,
   ) {
-    await db.$transaction(
-      Object.entries(presences).map(([etudiantId, statut]) =>
-        db.presenceSurveillance.upsert({
+    await db.$transaction(async (tx) => {
+      for (const [etudiantId, statut] of Object.entries(presences)) {
+        await tx.presenceSurveillance.upsert({
           where: { surveillanceId_etudiantId: { surveillanceId, etudiantId } },
           create: { surveillanceId, etudiantId, statut, enregistrePar: acteurId },
           update: { statut, enregistrePar: acteurId, enregistreLe: new Date() },
-        }),
-      ),
-    );
+        });
+      }
+      await enqueuerSortant(
+        {
+          cle: `presence:${surveillanceId}:${randomUUID()}`,
+          entite: "presence",
+          idCentral: surveillanceId,
+          operation: "mettre_a_jour",
+          donnees: {
+            surveillanceId,
+            acteurId,
+            entries: Object.entries(presences).map(([etudiantId, statut]) => ({ etudiantId, statut })),
+          },
+        },
+        tx,
+      );
+    });
     return this.getPresences(surveillanceId);
   }
 
@@ -361,8 +418,21 @@ class LocalCentralClient implements CentralClient {
   ): Promise<IncidentView> {
     const t = texte.trim();
     if (!t) throw new ErreurApi(422, "VALIDATION", "Décrivez l'incident.");
-    const r = await db.incidentSurveillance.create({
-      data: { surveillanceId, texte: t.slice(0, 1000), pieceJointeId, creePar: acteurId },
+    const r = await db.$transaction(async (tx) => {
+      const cree = await tx.incidentSurveillance.create({
+        data: { surveillanceId, texte: t.slice(0, 1000), pieceJointeId, creePar: acteurId },
+      });
+      await enqueuerSortant(
+        {
+          cle: `incident:${cree.id}`,
+          entite: "incident",
+          idCentral: cree.id,
+          operation: "creer",
+          donnees: { surveillanceId, texte: cree.texte, pieceJointeId, creePar: acteurId },
+        },
+        tx,
+      );
+      return cree;
     });
     return {
       id: r.id,
@@ -498,4 +568,14 @@ export function getCentralClient(): CentralClient {
     g.__uconnectCentralClient = process.env.CENTRAL_CLIENT === "http" ? new HttpCentralClient() : new LocalCentralClient();
   }
   return g.__uconnectCentralClient;
+}
+
+const localCentralClient = new LocalCentralClient();
+
+/**
+ * Client local unique des écrans doctorant/enseignant : lit et écrit la base
+ * locale, sans appel réseau. Les saisies partent par la file sortante.
+ */
+export function getLocalCentralClient(): LocalCentralClient {
+  return localCentralClient;
 }

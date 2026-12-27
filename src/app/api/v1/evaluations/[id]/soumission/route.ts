@@ -1,7 +1,7 @@
 import { ErreurApi, json, reponseErreur } from "@/features/encadrement/server/http";
 import { enseignantAffecteUe } from "@/features/notes/server/notes-service";
 import { acteurConnecteApi } from "@/features/doctorant/server/auth-route";
-import { getCentralClient } from "@/features/doctorant/server/central-client";
+import { getLocalCentralClient } from "@/features/doctorant/server/central-client";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       throw new ErreurApi(403, "ACCES_REFUSE", "La soumission est réservée à l'enseignant responsable.");
     }
     const { id } = await params;
-    const client = getCentralClient();
+    const client = getLocalCentralClient();
     const ev = await client.getEvaluation(id);
     if (!ev) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
     let autorise = ev.responsable_id === acteur.teacher.id;

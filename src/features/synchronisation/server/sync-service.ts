@@ -95,19 +95,26 @@ async function appliquerSurTables(
         responsableId: String(d.teacherId ?? ""),
         ue: String(d.code ?? ""),
         ueTitre: String(d.course ?? ""),
-        type: "EVAL",
+        type: d.type === "TP" ? "TP" : "EVAL",
         groupe: String(d.group ?? ""),
         intitule: String(d.evaluation ?? ""),
-        etudiants: typeof d.etudiants === "string" ? d.etudiants : "[]",
+        etudiants:
+          typeof d.etudiants === "string"
+            ? d.etudiants
+            : JSON.stringify(Array.isArray(d.etudiants) ? d.etudiants : []),
         statut: String(d.statut ?? "enregistre"),
       },
       update: {
         responsableId: String(d.teacherId ?? ""),
         ue: String(d.code ?? ""),
         ueTitre: String(d.course ?? ""),
+        type: d.type === "TP" ? "TP" : "EVAL",
         groupe: String(d.group ?? ""),
         intitule: String(d.evaluation ?? ""),
-        etudiants: typeof d.etudiants === "string" ? d.etudiants : "[]",
+        etudiants:
+          typeof d.etudiants === "string"
+            ? d.etudiants
+            : JSON.stringify(Array.isArray(d.etudiants) ? d.etudiants : []),
         statut: String(d.statut ?? "enregistre"),
       },
     });
@@ -511,6 +518,91 @@ async function appliquerSurTables(
         attachmentUrl: d.attachmentUrl ? String(d.attachmentUrl) : null,
         actionLabel: d.actionLabel ? String(d.actionLabel) : null,
         actionUrl: d.actionUrl ? String(d.actionUrl) : null,
+      },
+    });
+    return;
+  }
+
+  if (e.entite === "affectationCentrale") {
+    const id = e.idCentral;
+    if (annulation) {
+      await db.affectationCentrale.updateMany({ where: { id }, data: { statut: "revoquee" } });
+      return;
+    }
+    const data = {
+      studentId: String(d.studentId ?? ""),
+      ue: String(d.ue ?? ""),
+      ueTitre: String(d.ueTitre ?? ""),
+      type: String(d.type ?? "TP"),
+      groupes: typeof d.groupes === "string" ? d.groupes : JSON.stringify(Array.isArray(d.groupes) ? d.groupes : []),
+      responsableId: String(d.responsableId ?? ""),
+      responsableNom: String(d.responsableNom ?? ""),
+      du: String(d.du ?? ""),
+      au: String(d.au ?? ""),
+      statut: String(d.statut ?? "active"),
+    };
+    await db.affectationCentrale.upsert({ where: { id }, create: { id, ...data }, update: data });
+    return;
+  }
+
+  if (e.entite === "surveillance") {
+    const id = e.idCentral;
+    if (annulation) {
+      await db.surveillanceCentrale.deleteMany({ where: { id } });
+      return;
+    }
+    const data = {
+      studentId: String(d.studentId ?? ""),
+      teacherId: d.teacherId ? String(d.teacherId) : null,
+      intitule: String(d.intitule ?? ""),
+      ue: String(d.ue ?? ""),
+      ueTitre: String(d.ueTitre ?? ""),
+      date: String(d.date ?? ""),
+      debut: String(d.debut ?? ""),
+      fin: String(d.fin ?? ""),
+      salle: String(d.salle ?? ""),
+      effectif: Number(d.effectif ?? 0),
+      surveillants: typeof d.surveillants === "string" ? d.surveillants : JSON.stringify(Array.isArray(d.surveillants) ? d.surveillants : []),
+      consignes: String(d.consignes ?? ""),
+    };
+    await db.surveillanceCentrale.upsert({ where: { id }, create: { id, ...data }, update: data });
+    return;
+  }
+
+  if (e.entite === "presence") {
+    const surveillanceId = String(d.surveillanceId ?? "");
+    const etudiantId = String(d.etudiantId ?? "");
+    if (annulation) {
+      await db.presenceSurveillance.deleteMany({ where: { surveillanceId, etudiantId } });
+      return;
+    }
+    const data = {
+      statut: String(d.statut ?? "PRESENT"),
+      enregistrePar: String(d.enregistrePar ?? ""),
+    };
+    await db.presenceSurveillance.upsert({
+      where: { surveillanceId_etudiantId: { surveillanceId, etudiantId } },
+      create: { surveillanceId, etudiantId, ...data },
+      update: data,
+    });
+    return;
+  }
+
+  if (e.entite === "incident") {
+    const id = e.idCentral;
+    if (annulation) {
+      await db.incidentSurveillance.deleteMany({ where: { id } });
+      return;
+    }
+    const existant = await db.incidentSurveillance.findUnique({ where: { id } });
+    if (existant) return;
+    await db.incidentSurveillance.create({
+      data: {
+        id,
+        surveillanceId: String(d.surveillanceId ?? ""),
+        texte: String(d.texte ?? ""),
+        pieceJointeId: d.pieceJointeId ? String(d.pieceJointeId) : null,
+        creePar: String(d.creePar ?? ""),
       },
     });
     return;

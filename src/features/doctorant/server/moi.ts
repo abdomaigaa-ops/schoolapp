@@ -14,7 +14,7 @@ import {
   type SeanceAffecteeView,
   type SurveillanceView,
 } from "../domain/capacites";
-import { getCentralClient, type EvaluationTpView, type IncidentView, type OptionsAccueil } from "./central-client";
+import { getLocalCentralClient, type EvaluationTpView, type IncidentView, type OptionsAccueil } from "./central-client";
 
 export type { EvaluationTpView, IncidentView };
 
@@ -65,14 +65,14 @@ export type MoiView = {
 };
 
 export function getAffectationsMoi(student: Pick<EtudiantSession, "id">, statut?: string | null) {
-  return getCentralClient().getAffectations(student.id, statut);
+  return getLocalCentralClient().getAffectations(student.id, statut);
 }
 
 export function getSurveillancesMoi(
   student: Pick<EtudiantSession, "id">,
   filtres: { du?: string | null; au?: string | null } = {},
 ) {
-  return getCentralClient().getSurveillances(student.id, filtres);
+  return getLocalCentralClient().getSurveillances(student.id, filtres);
 }
 
 /** Séances : lignes en base (SeanceDoctorant) + surveillances affectées. */
@@ -202,7 +202,7 @@ export async function getMoi(student: EtudiantSession): Promise<MoiView> {
   const [affectations, surveillances, options] = await Promise.all([
     getAffectationsMoi(student),
     getSurveillancesMoi(student),
-    getCentralClient().getOptions(student.id),
+    getLocalCentralClient().getOptions(student.id),
   ]);
   return {
     type: "etudiant",
@@ -232,7 +232,7 @@ export function getEvaluationsTp(
   student: EtudiantSession,
   filtres: { ue?: string; type?: string; groupe?: string } = {},
 ): Promise<EvaluationTpView[]> {
-  return getCentralClient().getEvaluationsTp(student.id, filtres);
+  return getLocalCentralClient().getEvaluationsTp(student.id, filtres);
 }
 
 export async function getEvaluationTp(student: EtudiantSession, id: string): Promise<EvaluationTpView | null> {
@@ -248,7 +248,7 @@ export async function enregistrerNotesTp(
   const [ev, affs] = await Promise.all([getEvaluationTp(student, evaluationId), getAffectationsMoi(student)]);
   if (!ev) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cette évaluation.");
   const affectation = affs.find((a) => a.type === "TP" && a.ue === ev.ue && a.groupes.includes(ev.groupe));
-  return getCentralClient().enregistrerNotes(evaluationId, notes, {
+  return getLocalCentralClient().enregistrerNotes(evaluationId, notes, {
     acteurId: student.id,
     acteurRole: "etudiant",
     affectationId: affectation?.id ?? null,
@@ -264,7 +264,7 @@ export async function soumettreNotesTp(
   const [ev, affs] = await Promise.all([getEvaluationTp(student, evaluationId), getAffectationsMoi(student)]);
   if (!ev) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cette évaluation.");
   const affectation = affs.find((a) => a.type === "TP" && a.ue === ev.ue && a.groupes.includes(ev.groupe));
-  return getCentralClient().soumettreEvaluation(evaluationId, {
+  return getLocalCentralClient().soumettreEvaluation(evaluationId, {
     acteurId: student.id,
     acteurRole: "etudiant",
     affectationId: affectation?.id ?? null,
@@ -280,7 +280,7 @@ export async function getPresencesSurveillance(student: EtudiantSession, surveil
   if (!survs.some((s) => s.id === surveillanceId)) {
     throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'êtes pas affecté à cette surveillance.");
   }
-  const client = getCentralClient();
+  const client = getLocalCentralClient();
   const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation("eval_tp_1")]);
   const etudiants = (ev?.etudiants ?? []).map((e) => {
     const parts = e.nom.trim().split(/\s+/);
@@ -302,12 +302,12 @@ export async function enregistrerPresencesSurveillance(
   if (!survs.some((s) => s.id === surveillanceId)) {
     throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'êtes pas affecté à cette surveillance.");
   }
-  return getCentralClient().enregistrerPresences(surveillanceId, presences, student.id);
+  return getLocalCentralClient().enregistrerPresences(surveillanceId, presences, student.id);
 }
 
 export async function getIncidentStore(student: EtudiantSession): Promise<IncidentView[]> {
   const survs = await getSurveillancesMoi(student);
-  const client = getCentralClient();
+  const client = getLocalCentralClient();
   const listes = await Promise.all(survs.map((s) => client.getIncidents(s.id)));
   return listes.flat();
 }
@@ -330,7 +330,7 @@ export async function signalerIncident(
       throw new ErreurApi(422, "VALIDATION", "Format de pièce jointe non autorisé (PDF ou image).");
     }
   }
-  return getCentralClient().signalerIncident(surveillanceId, texte, pieceJointeId, student.id);
+  return getLocalCentralClient().signalerIncident(surveillanceId, texte, pieceJointeId, student.id);
 }
 
 // ---------------------------------------------------------------------------

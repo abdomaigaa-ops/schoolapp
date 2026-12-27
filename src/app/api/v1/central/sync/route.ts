@@ -25,6 +25,10 @@ const ENTITES = [
   "appel",
   "message",
   "signalement",
+  "affectationCentrale",
+  "surveillance",
+  "presence",
+  "incident",
 ] as const;
 
 type Entite = (typeof ENTITES)[number];
@@ -47,6 +51,10 @@ const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   appel: ["slotId", "teacherId", "entries"],
   message: ["conversationId", "texte"],
   signalement: ["slotId", "teacherId", "type", "motif"],
+  affectationCentrale: ["studentId", "ue", "ueTitre", "type", "groupes", "responsableId", "responsableNom", "du", "au", "statut"],
+  surveillance: ["intitule", "ue", "ueTitre", "date", "debut", "fin", "salle", "effectif", "surveillants", "consignes"],
+  presence: ["surveillanceId", "etudiantId", "statut"],
+  incident: ["surveillanceId", "texte", "creePar"],
 };
 
 const CHAMPS_ANNULATION_REQUIS: Partial<Record<Entite, readonly string[]>> = {
@@ -85,6 +93,10 @@ const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
   appel: ["slotId", "teacherId"],
   message: ["conversationId", "auteurRole", "auteurId", "texte"],
   signalement: ["slotId", "teacherId", "type", "motif", "status", "proposedRoom", "proposedStart", "proposedEnd", "makeupInfo"],
+  affectationCentrale: ["studentId", "ue", "ueTitre", "type", "responsableId", "responsableNom", "du", "au", "statut"],
+  surveillance: ["studentId", "teacherId", "intitule", "ue", "ueTitre", "date", "debut", "fin", "salle", "consignes"],
+  presence: ["surveillanceId", "etudiantId", "statut", "enregistrePar"],
+  incident: ["surveillanceId", "texte", "pieceJointeId", "creePar"],
 };
 
 const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
@@ -102,6 +114,7 @@ const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
   emploiDuTemps: ["week", "day"],
   resultat: ["cc", "tp", "value", "retake", "jury", "coefficient", "credits"],
   annonce: ["attachmentSize"],
+  surveillance: ["effectif"],
   absence: [],
 };
 
@@ -309,6 +322,8 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
     ) return false;
   }
   if (entite === "message" && "pieces" in donnees && !Array.isArray(donnees.pieces)) return false;
+  if ((entite === "affectationCentrale" || entite === "surveillance") && "groupes" in donnees && typeof donnees.groupes !== "string") return false;
+  if (entite === "presence" && !["PRESENT", "ABSENT"].includes(String(donnees.statut))) return false;
 
   const pairesHeures: [string, string][] = [
     ["start", "end"],
