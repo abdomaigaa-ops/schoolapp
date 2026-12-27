@@ -187,9 +187,10 @@ export async function accesCopieLocale(
     };
     const trouve =
       entite === "CONVOCATION"
-        ? await db.convocation.findFirst({ where, select: { id: true } })
-        : await db.sanction.findFirst({ where, select: { id: true } });
-    return trouve ? null : 404;
+        ? await db.convocation.findFirst({ where, select: { id: true, status: true } })
+        : await db.sanction.findFirst({ where, select: { id: true, status: true } });
+    if (!trouve) return 404;
+    return trouve.status === "Annulée" ? 410 : null;
   }
   if (entite === "DOCUMENT") {
     if (!session.studentId) return 403;
@@ -198,7 +199,12 @@ export async function accesCopieLocale(
       orderBy: { version: "desc" },
       select: { studentId: true },
     });
-    return doc && doc.studentId === session.studentId ? null : 404;
+    if (doc) return doc.studentId === session.studentId ? null : 404;
+    const demande = await db.documentRequest.findUnique({
+      where: { id: idCentral },
+      select: { studentId: true },
+    });
+    return demande && demande.studentId === session.studentId ? null : 404;
   }
   if (entite === "ANNONCE") {
     const acteur = session.teacherId
@@ -227,5 +233,75 @@ export async function accesCopieLocale(
     return null;
   } catch {
     return 404;
+  }
+}
+
+/** Réponse HTTP 200 avec le contenu de la copie locale et ses en-têtes vérifiables. */
+export function reponseCopieLocale(
+  copie: { contenu: Uint8Array | Buffer; typeMime: string; nomFichier: string; sha256: string },
+  options: { inline?: boolean } = {},
+): Response {
+  const body = Buffer.from(copie.contenu);
+  const nom = copie.nomFichier.replace(/["\\\r\n]/g, "_");
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": copie.typeMime || "application/octet-stream",
+      "Content-Disposition": `${options.inline ? "inline" : "attachment"}; filename="${nom}"`,
+      "Content-Length": String(body.byteLength),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Content-SHA256": copie.sha256,
+    },
+  });
+}
+
+/**
+ * Sert la copie locale d'un fichier officiel, sans aucun appel au central.
+ * - copie absente : 503 COPIE_ABSENTE ;
+ * - copie annulée : 410 ANNULEE.
+ */
+export async function servirCopieLocale(
+  entite: EntiteCopieLocale,
+  idCentral: string,
+  options: { inline?: boolean; version?: number } = {},
+): Promise<Response> {
+  try {
+    const copie = await obtenirCopieLocale(entite, idCentral, options.version);
+    if (!copie) {
+      return Response.json(
+        { error: "COPIE_ABSENTE", erreur: { code: "COPIE_ABSENTE", message: "La copie locale de ce fichier n'est pas disponible." } },
+        { status: 503 },
+      );
+    }
+    return reponseCopieLocale(
+      {
+        contenu: copie.contenu as Buffer,
+        typeMime: copie.typeMime,
+        nomFichier: copie.nomFichier,
+        sha256: copie.sha256,
+      },
+      { inline: options.inline },
+    );
+  } catch (error) {
+    if (error instanceof CopieLocaleErreur) {
+      if (error.status === 410) {
+        return Response.json(
+          { error: "ANNULEE", erreur: { code: "COPIE_ANNULEE", message: error.message } },
+          { status: 410 },
+        );
+      }
+      if (error.status === 503) {
+        return Response.json(
+          { error: "COPIE_ABSENTE", erreur: { code: "COPIE_ABSENTE", message: error.message } },
+          { status: 503 },
+        );
+      }
+      return Response.json(
+        { error: error.code, erreur: { code: error.code, message: error.message } },
+        { status: error.status },
+      );
+    }
+    throw error;
   }
 }
