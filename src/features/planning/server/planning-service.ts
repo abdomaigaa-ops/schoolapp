@@ -24,3 +24,63 @@ export async function getStudentWeekSlots(group: string, year: string): Promise<
 export async function getTeacherWeekSlots(teacherId: string): Promise<WeekSlotRow[]> {
   return findSlots({ teacherId });
 }
+
+/** Séance d'un enseignant (propriété vérifiée par l'identifiant du propriétaire). */
+export async function getSlotEnseignant(slotId: string, teacherId: string) {
+  return db.scheduleSlot.findFirst({ where: { id: slotId, teacherId } });
+}
+
+/** Étudiants LMD inscrits d'un groupe (liste blanche de l'appel). */
+export async function getEtudiantsLmdInscritsGroupe(group: string) {
+  return db.student.findMany({
+    where: { profilDonnees: "UNIVERSITE_LMD", enrollmentStatus: "INSCRIT", group },
+    select: { id: true },
+  });
+}
+
+/** Enregistre l'appel d'une séance dans une seule transaction. */
+export async function enregistrerPresencesSeance(
+  slotId: string,
+  teacherId: string,
+  entries: { studentId: string; status: string }[],
+): Promise<void> {
+  const recordedAt = new Date();
+  await db.$transaction(
+    entries.map((entry) =>
+      db.sessionAttendance.upsert({
+        where: { slotId_studentId: { slotId, studentId: entry.studentId } },
+        create: {
+          slotId,
+          studentId: entry.studentId,
+          status: entry.status,
+          recordedById: teacherId,
+          recordedAt,
+        },
+        update: { status: entry.status, recordedById: teacherId, recordedAt },
+      }),
+    ),
+  );
+}
+
+export async function marquerCoursEffectue(slotId: string, teacherId: string): Promise<void> {
+  await db.scheduleSlot.update({
+    where: { id: slotId },
+    data: { conductedAt: new Date(), conductedById: teacherId },
+  });
+}
+
+export async function creerDemandeChangement(data: {
+  reference: string;
+  slotId: string;
+  teacherId: string;
+  type: string;
+  motif: string;
+  status: string;
+  proposedRoom: string | null;
+  proposedDay: number | null;
+  proposedStart: string | null;
+  proposedEnd: string | null;
+  makeupInfo: string | null;
+}): Promise<void> {
+  await db.scheduleChangeRequest.create({ data });
+}
