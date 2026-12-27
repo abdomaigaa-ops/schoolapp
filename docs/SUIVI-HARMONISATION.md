@@ -147,6 +147,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.25 | Moteur pur de synchronisation + tests (coupure, reprise, doublon, désordre, annulation, concurrence) ; 12 tests verts ; tsc OK | Fait | `src/features/synchronisation/domain/synchronisation.ts`, `tests/synchronisation.test.ts` |
 | R.26 | 5.1/6.1 : API entrante authentifiée + persistance sync en base + file sortante ; migration `20261227000300_sync_persistence` ; tests PostgreSQL `tests/sync-db.test.ts` (12) | Fait | `a011f96` (schéma), `581c712` (tests), `84a07a4` (route), `2422fb3` (service) ; CI en cours `52062280978` |
 | R.27 | 10.3/C.1 : hypothèses de charge écrites + section sync et OpenAPI | Partiel | `docs/CHARGE-HYPOTHESES.md`, `docs/openapi-central.yaml`, section 9 de `docs/INTEGRATION-CENTRALE.md` |
+| R.28 | Branchement file sortante : notes, appels, messages, signalements appellent `enqueuerSortant` ; réception applique les données aux tables lues (EvaluationCentrale, NoteEvaluation, SessionAttendance, Message, ScheduleChangeRequest) ; tests `tests/sync-db.test.ts` étendus (+5) | Partiel | build OK ; CI en attente |
 
 ## E. Justification des différences de captures (avant `3036679` → après `d436265`)
 
