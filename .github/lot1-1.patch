@@ -81,6 +81,9 @@ diff --git a/src/features/doctorant/server/central-client.ts b/src/features/doct
        orderBy: { creeLe: "desc" },
      });
      return rows.map((r) => ({
+diff --git a/src/features/etudiants/server/etudiant-service.ts b/src/features/etudiants/server/etudiant-service.ts
+--- a/src/features/etudiants/server/etudiant-service.ts
++++ b/src/features/etudiants/server/etudiant-service.ts
 @@ -45,7 +45,7 @@
  
  export async function getAbsenceEtudiant(id: string, studentId: string) {
