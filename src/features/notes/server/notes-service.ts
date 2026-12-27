@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { enqueuerSortant } from "@/features/synchronisation/server/sync-service";
 import { ErreurApi } from "@/features/encadrement/server/http";
 import { publierNotesAuxEtudiants } from "@/lib/publication-notes";
 import { DEMO_EVALUATIONS, DEMO_STUDENTS, type DemoEvaluation } from "@/app/enseignant/notes/demo-data";
@@ -157,6 +158,28 @@ async function ecrireFeuille(
   if (statutFinal === "soumis") {
     await publierNotesAuxEtudiants(evaluationId);
   }
+
+  const notesEnvoyees = Object.entries(propres).map(([numero, valeur]) => ({
+    etudiantId: reels.get(numero)?.id ?? numero,
+    valeur,
+  }));
+  await enqueuerSortant({
+    cle: `note:${evaluationId}`,
+    entite: "note",
+    idCentral: evaluationId,
+    operation: "mettre_a_jour",
+    donnees: {
+      evaluationId,
+      teacherId,
+      code: ev.code,
+      course: ev.course,
+      group: ev.group,
+      evaluation: ev.evaluation,
+      etudiants,
+      statut: statutFinal,
+      notes: notesEnvoyees,
+    } as Record<string, unknown>,
+  });
 
   const lignes = await db.noteEvaluation.findMany({ where: { evaluationId } });
   const idVersNumero = new Map<string, string>();
