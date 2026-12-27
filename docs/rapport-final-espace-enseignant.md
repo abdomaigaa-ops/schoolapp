@@ -144,8 +144,9 @@ L'école reste inchangée : on ne change que les libellés, les règles, les sta
 - Enseignants :
   - `ENS240001` Moussa Garba, grade PROFESSEUR_TITULAIRE → « Pr. Moussa Garba ».
   - `ENS240002` Aïssata Mahamadou, grade null → « Dr. Aïssata Mahamadou ».
-  - Mot de passe : `TeacherDemo2026!`, `roleCode="ENSEIGNANT"`.
-- Étudiants : `ETU2400001` … `ETU2400009`, mot de passe `SchoolApp2026`.
+  - Mot de passe défini par `DEMO_TEACHER_PASSWORD`, `roleCode="ENSEIGNANT"`.
+- Étudiants : `ETU2400001` … `ETU2400009`, mot de passe défini par
+  `DEMO_PASSWORD`.
 - Affectations seed :
   - ENS-001 → MAT3011 TD + MAT3012 CM (Groupe MPI-2, effectif 8).
   - ENS-002 → MAT3013 TP + PHY3011 TD (Groupe MPI-2B, effectif 1).

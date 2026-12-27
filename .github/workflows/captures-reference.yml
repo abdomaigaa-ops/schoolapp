@@ -29,9 +29,19 @@ jobs:
           ref: harmonisation
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.19.0
           cache: npm
       - run: npm ci
+      - name: Generer les mots de passe de test ephemeres
+        run: |
+          student_password="$(openssl rand -hex 24)"
+          teacher_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$student_password"
+          echo "::add-mask::$teacher_password"
+          {
+            echo "DEMO_PASSWORD=$student_password"
+            echo "DEMO_TEACHER_PASSWORD=$teacher_password"
+          } >> "$GITHUB_ENV"
       - run: npx prisma generate
       - run: npx prisma migrate deploy
         env:
@@ -39,8 +49,6 @@ jobs:
       - run: node prisma/seed.mjs
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public
-          DEMO_PASSWORD: Maiga@227
-          DEMO_TEACHER_PASSWORD: Maiga@227
           PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
       - run: npm run build
         env:
@@ -56,10 +64,13 @@ jobs:
       - name: Captures Playwright
         run: |
           mkdir -p captures/reference
-          E2E_STUDENT_ID=ETU2400001 E2E_STUDENT_PASSWORD=Maiga@227 E2E_TEACHER_ID=ENS240001 E2E_TEACHER_PASSWORD=Maiga@227 CAPTURE_DIR=captures/reference \
+          E2E_STUDENT_PASSWORD="$DEMO_PASSWORD" E2E_TEACHER_PASSWORD="$DEMO_TEACHER_PASSWORD" \
             npx playwright test tests/e2e/captures-reference.spec.ts --project=chromium-375 --project=chromium-1456
         env:
           E2E_BASE_URL: http://127.0.0.1:3000
+          E2E_STUDENT_ID: ETU2400001
+          E2E_TEACHER_ID: ENS240001
+          CAPTURE_DIR: captures/reference
       - name: Verifier les captures
         run: |
           count=$(find captures/reference -name '*.png' | wc -l)
@@ -84,9 +95,19 @@ jobs:
           git show origin/harmonisation:tests/e2e/captures-reference.spec.ts > tests/e2e/captures-reference.spec.ts
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.19.0
           cache: npm
       - run: npm ci
+      - name: Generer les mots de passe de test ephemeres
+        run: |
+          student_password="$(openssl rand -hex 24)"
+          teacher_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$student_password"
+          echo "::add-mask::$teacher_password"
+          {
+            echo "DEMO_PASSWORD=$student_password"
+            echo "DEMO_TEACHER_PASSWORD=$teacher_password"
+          } >> "$GITHUB_ENV"
       - run: npx prisma generate
       - run: npx prisma db push
         env:
@@ -94,8 +115,6 @@ jobs:
       - run: node prisma/seed.mjs
         env:
           DATABASE_URL: file:./dev.db
-          DEMO_PASSWORD: SchoolApp2026
-          DEMO_TEACHER_PASSWORD: TeacherDemo2026!
           PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
       - run: npm run build
         env:
@@ -111,10 +130,13 @@ jobs:
       - name: Captures Playwright
         run: |
           mkdir -p captures/reference
-          E2E_STUDENT_ID=ETU2400001 E2E_STUDENT_PASSWORD=SchoolApp2026 E2E_TEACHER_ID=ENS240001 E2E_TEACHER_PASSWORD=TeacherDemo2026! CAPTURE_DIR=captures/reference \
+          E2E_STUDENT_PASSWORD="$DEMO_PASSWORD" E2E_TEACHER_PASSWORD="$DEMO_TEACHER_PASSWORD" \
             npx playwright test tests/e2e/captures-reference.spec.ts --project=chromium-375 --project=chromium-1456
         env:
           E2E_BASE_URL: http://127.0.0.1:3000
+          E2E_STUDENT_ID: ETU2400001
+          E2E_TEACHER_ID: ENS240001
+          CAPTURE_DIR: captures/reference
       - name: Verifier les captures
         run: |
           count=$(find captures/reference -name '*.png' | wc -l)

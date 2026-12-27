@@ -212,7 +212,7 @@ describe("loginAction (étudiant)", () => {
     teacherFindFirst.mockResolvedValueOnce(null);
     const state = await loginAction(
       {},
-      form({ identifiant: "ETU2400001", motDePasse: "Maiga@227" }),
+      form({ identifiant: "ETU2400001", motDePasse: "unused-demo-test-password" }),
     );
     expect(state.error).toBe("Identifiant ou mot de passe incorrect.");
     expect(verifyPassword).not.toHaveBeenCalled();

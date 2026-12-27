@@ -26,8 +26,6 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public
       PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
-      DEMO_PASSWORD: Maiga@227
-      DEMO_TEACHER_PASSWORD: TeacherDemo2026!
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

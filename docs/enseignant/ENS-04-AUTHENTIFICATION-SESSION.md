@@ -20,8 +20,8 @@
 
 | Matricule | Adresse | Mot de passe |
 |---|---|---|
-| ENS-DEMO-001 | moussa.garba@uam.test | TeacherDemo2026! |
-| ENS-DEMO-002 | aissata.mahamadou@uam.test | TeacherDemo2026! |
+| ENS-DEMO-001 | moussa.garba@uam.test | valeur définie par `DEMO_TEACHER_PASSWORD` |
+| ENS-DEMO-002 | aissata.mahamadou@uam.test | valeur définie par `DEMO_TEACHER_PASSWORD` |
 
 Ces comptes et mots de passe sont strictement fictifs. Ne pas les réutiliser en production et ne pas importer de vrais comptes enseignants dans la base de test.
 

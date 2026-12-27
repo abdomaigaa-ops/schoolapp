@@ -1,8 +1,8 @@
 /**
  * Harmonisation des comptes et du jeu LMD (à lancer sur le serveur, sans risque :
  * le script est idempotent et peut être relancé).
- *   1. Même mot de passe (Maiga@227) pour tous les comptes étudiants,
- *      doctorants et enseignants.
+ *   1. Mot de passe de démonstration fourni par DEMO_PASSWORD pour les comptes
+ *      étudiants et doctorants.
  *   2. Catalogue S3 : modules à sous-modules (deux au plus par module) et
  *      matières seules. Catalogue S4 : matières inscrites, sans note et sans
  *      évaluation en attendant le semestre 4.

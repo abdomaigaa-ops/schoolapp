@@ -9,7 +9,8 @@ l'historique Git des commits antérieurs à ceux qui lisent
 ## Ce qui est fait
 
 - Les seeds ne contiennent plus aucun mot de passe : ils lisent
-  `DEMO_PASSWORD` et `DEMO_TEACHER_PASSWORD` dans l'environnement.
+  `DEMO_PASSWORD` et `DEMO_TEACHER_PASSWORD` dans l'environnement et ne les
+  affichent pas.
 - Les comptes concernés sont des comptes de démonstration uniquement
   (`ETU2400001`, `ENS240001`, etc.). Aucun mot de passe de production n'est
   concerné.
@@ -18,8 +19,9 @@ l'historique Git des commits antérieurs à ceux qui lisent
 
 ## Ce qui reste à la charge de l'exploitant
 
-1. Choisir de nouvelles valeurs `DEMO_PASSWORD` et `DEMO_TEACHER_PASSWORD`
-   dans les secrets de la CI et de tout environnement de démonstration.
+1. Définir des mots de passe distincts dans les secrets de tout environnement
+   de démonstration persistant. Les workflows de CI génèrent des valeurs
+   aléatoires éphémères, masquées dans les journaux, à chaque exécution.
 2. Interdire la réutilisation des anciennes valeurs (rotation).
 3. Réécrire l'historique Git n'est pas fait ici : cela réécrit des commits
    partagés et n'apporte rien pour des comptes de démonstration. Le dépôt

@@ -30,7 +30,6 @@ async function main() {
   if (process.env.PROFIL_ETABLISSEMENT === "UNIVERSITE_LMD") {
     const { seedUAM } = await import("./seed-uam.mjs");
     await seedUAM(db);
-    console.log("Mot de passe de démonstration : SchoolApp2026");
     process.exit(0);
   }
   await db.absence.deleteMany();
@@ -238,7 +237,6 @@ async function main() {
   void annonces;
 
   console.log("Seed OK");
-  console.log(`Mot de passe de demonstration : ${DEMO_PASSWORD}`);
   console.log("Etudiants :");
   console.log(`  ${ahmed.firstName} ${ahmed.lastName} — ${ahmed.studentNumber}`);
   console.log(`  ${yao.firstName} ${yao.lastName} — ${yao.studentNumber}`);
