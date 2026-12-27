@@ -1,1 +1,304 @@
-PASTE_SCHEMA_HERE
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id               String   @id
+  studentNumber    String   @unique
+  firstName        String
+  lastName         String
+  email            String   @unique
+  passwordHash     String
+  program          String
+  level            String
+  group            String
+  profilDonnees    String
+  enrollmentStatus String
+  startYear        String
+  sessions         StudentSession[]
+  absences         Absence[]
+  grades           Grade[]
+  convocations     Convocation[]
+  sanctions        Sanction[]
+}
+
+model StudentSession {
+  id        String    @id @default(cuid())
+  studentId String
+  student   Student   @relation(fields: [studentId], references: [id])
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+  expiresAt  DateTime
+  @@index([studentId])
+}
+
+model Teacher {
+  id           String   @id
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  assignments  TeachingAssignment[]
+}
+
+model Course {
+  id          String   @id
+  code        String   @unique
+  title       String
+  teacher     String
+  credits     Int
+  semester    String
+  year        String
+  description String
+  assignments TeachingAssignment[]
+  slots       ScheduleSlot[]
+  grades      Grade[]
+}
+
+model TeachingAssignment {
+  id              String   @id
+  teacherId       String
+  teacher         Teacher  @relation(fields: [teacherId], references: [id])
+  courseId        String
+  course          Course   @relation(fields: [courseId], references: [id])
+  groupCode       String
+  modality        String
+  responsibility  String
+  academicYear    String
+  semester        String
+  status          String
+  permissionCodes String
+  @@index([teacherId])
+  @@index([courseId])
+}
+
+model ScheduleSlot {
+  id        String   @id
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+  week      Int
+  day       Int
+  start     String
+  end       String
+  kind      String
+  room      String
+  teacher   String
+  group     String
+  semester  String
+  year      String
+  cancelled Boolean  @default(false)
+  teacherId String?
+  @@index([courseId])
+}
+
+model Grade {
+  id               String   @id @default(cuid())
+  studentId        String
+  student          Student  @relation(fields: [studentId], references: [id])
+  courseId         String
+  course           Course   @relation(fields: [courseId], references: [id])
+  year             String
+  semester         String
+  cc               Float?
+  tp               Float?
+  value            Float?
+  retake           Float?
+  jury             Float?
+  coefficient      Float    @default(1)
+  credits          Int      @default(0)
+  statutDefaillance String   @default("NORMAL")
+  motifDefaillance String?
+  sourceDefaillance String?
+  publishedAt      DateTime?
+  @@unique([studentId, courseId, year, semester])
+  @@index([studentId])
+  @@index([courseId])
+}
+
+model Absence {
+  id               String   @id @default(cuid())
+  studentId        String
+  student          Student  @relation(fields: [studentId], references: [id])
+  date             DateTime
+  courseCode       String?
+  ecueCode         String?
+  modalite         String?
+  statutLmd        String?
+  enregistreeLe    DateTime?
+  justificatifCode String?
+  start            String
+  end              String
+  kind             String
+  justified        Boolean  @default(false)
+  pending          Boolean  @default(false)
+  reason           String?
+  @@index([studentId])
+  @@index([date])
+}
+
+model Convocation {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id])
+  reference String   @unique
+  date      DateTime
+  location  String
+  object    String
+  status    String
+  origin    String?
+  convenedBy String?
+  deadline   DateTime?
+  @@index([studentId])
+}
+
+model Sanction {
+  id            String   @id @default(cuid())
+  studentId     String
+  student       Student  @relation(fields: [studentId], references: [id])
+  reference     String   @unique
+  date          DateTime
+  motif         String
+  decision      String
+  status        String
+  detailedMotif String?
+  startDate     DateTime?
+  endDate       DateTime?
+  appealDelay   String?
+  @@index([studentId])
+}
+
+model EvaluationCentrale {
+  id           String   @id
+  responsableId String
+  ue           String
+  ueTitre      String
+  type         String
+  groupe       String
+  intitule     String
+  etudiants    String
+  statut       String
+  notes        NoteEvaluation[]
+}
+
+model NoteEvaluation {
+  id           String   @id @default(cuid())
+  evaluationId String
+  evaluation   EvaluationCentrale @relation(fields: [evaluationId], references: [id])
+  etudiantId   String
+  valeur       Float?
+  updatedBy    String
+  @@unique([evaluationId, etudiantId])
+  @@index([evaluationId])
+}
+
+model SessionAttendance {
+  id           String   @id @default(cuid())
+  slotId       String
+  studentId    String
+  status       String
+  recordedById  String
+  recordedAt   DateTime
+  @@unique([slotId, studentId])
+  @@index([slotId])
+  @@index([studentId])
+}
+
+model Conversation {
+  id          String   @id @default(cuid())
+  studentId   String?
+  teacherId   String?
+  subject     String
+  createdAt   DateTime @default(now())
+  messages    Message[]
+  @@index([studentId])
+  @@index([teacherId])
+}
+
+model Message {
+  id             String   @id
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  auteurRole     String
+  auteurId       String?
+  texte          String
+  piecesJointes  String
+  statut         String
+  creeLe         DateTime
+  @@index([conversationId])
+}
+
+model ConfigurationEtablissement {
+  id        String   @id
+  document  Json
+}
+
+model Announcement {
+  id             String   @id @default(cuid())
+  title          String
+  body           String
+  publishedAt    DateTime
+  category       String
+  audience       String
+  program        String?
+  level          String?
+  group          String?
+  attachmentName String?
+  attachmentSize Int?
+  attachmentUrl  String?
+  actionLabel    String?
+  actionUrl      String?
+  @@index([publishedAt])
+}
+
+model SyncEvenementEntrant {
+  idEvenement   String   @id
+  entite        String
+  idCentral     String
+  version       Int
+  date          String
+  operation     String
+  donnees       Json
+  auteur        String?
+  annule        Boolean  @default(false)
+  statut        String   @default("applique")
+  dateReception DateTime @default(now())
+  @@index([entite, idCentral])
+}
+
+model SyncFileSortante {
+  cle         String   @id
+  entite      String
+  idCentral   String?
+  operation   String
+  donnees     Json
+  statut      String   @default("en_attente")
+  tentatives  Int      @default(0)
+  erreur      String?
+  creeLe      DateTime @default(now())
+  acquitteLe  DateTime?
+  @@index([statut])
+}
+
+model DocumentOfficiel {
+  id        String   @id @default(cuid())
+  idCentral String
+  type      String
+  studentId String?
+  audience  String?
+  content   Bytes
+  mimeType  String
+  version   Int      @default(1)
+  sha256    String
+  etat      String   @default("disponible")
+  createdAt DateTime @default(now())
+  receivedAt DateTime @default(now())
+  @@unique([idCentral, version])
+  @@index([idCentral])
+  @@index([studentId])
+}
