@@ -457,6 +457,12 @@ describe("central-source - toutes données", () => {
     await recevoirEvenement({ idEvenement: "ev-n1", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-01", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", statut: "enregistre", notes: [{ etudiantId: "e1", valeur: 10 }] } });
     const r = await recevoirEvenement({ idEvenement: "ev-n2", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-02", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", statut: "soumis", notes: [{ etudiantId: "e1", valeur: 12 }] } });
     expect(r.statut).toBe("conflit");
+    const note = await db.noteEvaluation.findUnique({
+      where: { evaluationId_etudiantId: { evaluationId: "n-conf", etudiantId: "e1" } },
+    });
+    expect(note?.valeur).toBe(10);
+    const conflit = await db.syncEvenementEntrant.findUnique({ where: { idEvenement: "ev-n2" } });
+    expect(conflit?.statut).toBe("conflit");
     await db.noteEvaluation.deleteMany({ where: { evaluationId: "n-conf" } });
     await db.evaluationCentrale.deleteMany({ where: { id: "n-conf" } });
   });

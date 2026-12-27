@@ -602,7 +602,7 @@ export async function recevoirEvenement(e: EvenementEntrantInput): Promise<Resul
     throw err;
   }
 
-  if (resultat.statut !== "obsolete") {
+  if (resultat.statut === "applique" || resultat.statut === "annulation") {
     try {
       await appliquerSurTables(e);
     } catch (err: any) {
