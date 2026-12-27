@@ -357,6 +357,8 @@ Contrôle de propriété côté web (même en mode `http`) :
 - Corps : `idEvenement`, `entite`, `idCentral`, `version`, `date`, `operation` (`creer` | `mettre_a_jour` | `annuler`), `donnees`, `auteur`, `annule`.
 - Persistance : table `SyncEvenementEntrant` (déduplication par `idEvenement`, journal avec `dateReception`, `auteur`, `statut`).
 - Rejeu par entité/idCentral pour reconstruire l'état local sans doublon ni écrasement silencieux.
+- Entités reçues : configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement.
+- Dépendance manquante : l'événement est persisté avec le statut `en_attente` puis rejoué automatiquement quand la dépendance arrive (ex. resultat avant etudiant).
 - File sortante persistante : table `SyncFileSortante` (clé unique, statut `en_attente`/`envoye`/`acquitte`/`echec`, tentatives, erreur).
 - Reprise après coupure : `reinitialiserEnvoyeNonAcquittes` repasse les envoyés non acquittés en attente.
 - Contrat OpenAPI : `docs/openapi-central.yaml`.
