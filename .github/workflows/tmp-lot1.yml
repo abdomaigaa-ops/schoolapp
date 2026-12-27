@@ -1,0 +1,30 @@
+name: tmp lot1
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ contains(github.event.head_commit.message, '[run-lot1]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+      - name: Appliquer les patchs
+        run: |
+          set -e
+          for f in .github/lot1-0.patch .github/lot1-1.patch .github/lot1-2.patch .github/lot1-3.patch .github/lot1-4.patch .github/lot1-migration.patch; do
+            echo "apply $f"
+            git apply --verbose "$f"
+          done
+          rm -f .github/lot1-0.patch .github/lot1-1.patch .github/lot1-2.patch .github/lot1-3.patch .github/lot1-4.patch .github/lot1-migration.patch .github/workflows/tmp-lot1.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(sync): annulations sans suppression [skip-tmp-copies]"
+          git push
