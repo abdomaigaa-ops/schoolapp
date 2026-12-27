@@ -2,6 +2,7 @@ import { cached } from "./cache";
 import { parseProfil, type ProfilEtablissement } from "./vocabulaire";
 import { modeCentral } from "./central/config";
 import { getConfigurationCentrale } from "./central/configuration";
+import { lireConfigurationLocale } from "./configuration-locale";
 
 /**
  * Configuration de la marque : nom de l'application, nom de l'école, logo…
@@ -177,30 +178,33 @@ async function loadBrand(): Promise<Brand> {
     const doc = await getConfigurationCentrale();
     if (doc) return validateBrand(doc);
   }
-  // 2. Repli local : BRAND_CONFIG_JSON, puis PROFIL_ETABLISSEMENT, puis défauts de démonstration.
+  // 2. Repli local : BRAND_CONFIG_JSON, puis configuration en base,
+  //    puis PROFIL_ETABLISSEMENT, puis défauts de démonstration.
   const rawJson = process.env.BRAND_CONFIG_JSON;
-  if (!rawJson) {
-    if (process.env.PROFIL_ETABLISSEMENT) {
-      return validateBrand({ profilEtablissement: process.env.PROFIL_ETABLISSEMENT });
+  if (rawJson) {
+    try {
+      return validateBrand(JSON.parse(rawJson));
+    } catch {
+      return DEFAULT_BRAND;
     }
-    return DEFAULT_BRAND;
   }
-  try {
-    return validateBrand(JSON.parse(rawJson));
-  } catch {
-    return DEFAULT_BRAND;
+  const docBase = await lireConfigurationLocale();
+  if (docBase) return validateBrand(docBase);
+  if (process.env.PROFIL_ETABLISSEMENT) {
+    return validateBrand({ profilEtablissement: process.env.PROFIL_ETABLISSEMENT });
   }
+  return DEFAULT_BRAND;
 }
 
 /**
  * Ordre de priorité du profil : configuration de marque JSON
- * (`profilEtablissement` de BRAND_CONFIG_JSON) > variable
- * PROFIL_ETABLISSEMENT > défaut ECOLE_INGENIEUR. Sans variable,
+ * (`profilEtablissement` de BRAND_CONFIG_JSON) > configuration en base >
+ * variable PROFIL_ETABLISSEMENT > défaut ECOLE_INGENIEUR. Sans variable,
  * la production reste donc sur le profil école.
  *
  * Configuration de la marque, mise en cache serveur (3 minutes).
  * Source : GET /configuration du système central en mode http ; sinon
- * BRAND_CONFIG_JSON / PROFIL_ETABLISSEMENT / valeurs de démonstration.
+ * BRAND_CONFIG_JSON / base / PROFIL_ETABLISSEMENT / valeurs de démonstration.
  */
 export function getBrand(): Promise<Brand> {
   return cached("brand", 3 * 60_000, loadBrand);
