@@ -41,8 +41,8 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 6.5 | Conflit concurrent : pas d'écrasement silencieux | Partiel | conflit détecté (même version, données différentes) et modification locale avec version attendue fausse ; valeur locale conservée ; tests `tests/synchronisation.test.ts` |
 | 7.1 | Copies locales des documents officiels versionnées | Fait | réception convocation/sanction conserve les lignes ; version portée par l'événement ; tests sync-db |
 | 7.2 | Annulation sans effacer l'historique | Fait | annulation met le statut à « Annulée » sans suppression ; test sync-db |
-| 7.3 | Contrôle d'accès à chaque téléchargement | Fait | routes PDF documents/convocations/sanctions/annonces vérifient la session et le propriétaire ; en-têtes X-Content-SHA256 et Content-Length |
-| 7.4 | Message clair si la copie manque | Fait | route documents renvoie COPIE_ABSENTE (404) si la copie locale n'est pas disponible |
+| 7.3 | Contrôle d'accès à chaque téléchargement | Partiel | routes PDF documents/convocations/sanctions/annonces vérifient la session et le propriétaire ; 410 si annulé ; test `tests/etape7-pdf.test.ts` ; en-têtes X-Content-SHA256 et Content-Length |
+| 7.4 | Message clair si la copie manque | Partiel | route documents renvoie COPIE_ABSENTE (503) si la copie locale n'est pas disponible ; test `tests/etape7-pdf.test.ts` |
 | 8.1 | Équivalence prouvée avant retrait | Non fait | — |
 | 8.2 | Retrait de `relais.ts`, `adapter-http.ts`, appels en ligne | Non fait | — |
 | 9.1 | Boutons retour manquants | Non fait | — |
@@ -152,8 +152,9 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.30 | Réception de toutes les données central-source (inscriptions, cours, affectations, emplois du temps, résultats, absences, convocations, sanctions, annonces) ; mise en attente/rejeu des dépendances manquantes ; compte étudiant créé par le central ; désactivation révoque la session dans `getCurrentStudent` ; conflit notes/appels testé ; tests `tests/sync-db.test.ts` étendus | Fait | commits `0c3e477`, `f695489` ; tests ajoutés ; build/tsc locaux OK |
 | R.33 | Tests complets pour chaque donnée reçue (modification, annulation, doublon, désordre) ; tests compte central et compte désactivé ; contrôle CI anti-placeholder/vide/tronqué ; import db retiré de la route sortant | Fait | commits `e0d3b3a`, `ef64340` ; CI verte run #150 |
 | R.34 | Contrôle CI anti-placeholder précisé (ligne seule) ; restauration `npm ci` dans le job captures ; CI verte | Fait | run #150 success ; commit `897822c` |
-| R.35 | Étape 7 : empreinte SHA-256 et Content-Length sur les routes PDF locales ; message COPIE_ABSENTE ; contrôle d'accès conservé ; annulation conserve l'historique | Fait | routes documents, convocations, sanctions, annonces ; tests tsc/build OK |
+| R.35 | Étape 7 : empreinte SHA-256 et Content-Length sur les routes PDF locales ; message COPIE_ABSENTE (503) ; contrôle d'accès conservé ; annulation 410 ; annulation conserve l'historique | Partiel | routes documents, convocations, sanctions, annonces ; tests `tests/etape7-pdf.test.ts` (4) ; tsc/build OK |
 | R.36 | Restauration des 5 fichiers corrompus par PLACEHOLDER (suivi + 4 routes PDF) ; vérification curl raw + cmp | Fait | commit 5c1c04c, 425cfec, 57a5d39 |
+| R.37 | Étape 7 : COPIE_ABSENTE en 503 ; annulation convocation/sanction en 410 ; test `tests/etape7-pdf.test.ts` (4) ; tsc OK | Partiel | routes documents, convocations, sanctions ; tests verts |
 | R.31 | Tableau des sources ajouté (section 10 de `docs/INTEGRATION-CENTRALE.md`) ; OpenAPI : statut `en_attente` ; C.1 avancé | Partiel | commit `d9cd561` ; suivi mis à jour |
 | R.32 | Contrat C.1 complété : liste des entités reçues et dépendances dans section 9 ; OpenAPI enum entite ; C.1 marqué Fait | Fait | commit à pousser |
 
@@ -171,6 +172,6 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 
 - Pas de PostgreSQL local ; migrations et build validés par GitHub Actions.
 - Dernier commit distant : `897822c` ; CI verte run #150 (checks + captures). R.34 poussé.
-- Étapes restantes : 8.x, 9.x (hors 9.6), 10.1, 10.3 (mesures réelles). 7.x fait.
-- Prochain point : 8.x retrait relais ; 9.x UI ; 10.3 charge.
+- Étapes restantes : 7.x, 8.x, 9.x (hors 9.6), 10.1, 10.3 (mesures réelles).
+- Prochain point : 7.x documents ; 8.x retrait relais ; 9.x UI ; 10.3 charge.
 - Synchronisation restante : brancher le moteur pur sur PostgreSQL et l'API HTTP (5.1, 6.1), puis tests coupure/réseau.

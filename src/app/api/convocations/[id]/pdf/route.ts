@@ -31,6 +31,9 @@ export async function GET(
   if (!conv) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
+  if (conv.status === "Annulée") {
+    return NextResponse.json({ error: "ANNULEE", message: "Cette convocation a été annulée." }, { status: 410 });
+  }
 
   const student = await getIdentiteEtudiant(studentId);
   if (!student) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });

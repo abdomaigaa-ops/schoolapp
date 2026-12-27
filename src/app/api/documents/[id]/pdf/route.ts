@@ -39,7 +39,7 @@ export async function GET(
   }
   const acces = await preparerDocumentPdfEtudiant(studentId, id);
   if (acces.status === "NOT_FOUND") return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-  if (acces.status === "NOT_READY") return NextResponse.json({ error: "COPIE_ABSENTE", message: "La copie locale de ce document n'est pas disponible." }, { status: 404 });
+  if (acces.status === "NOT_READY") return NextResponse.json({ error: "COPIE_ABSENTE", message: "La copie locale de ce document n'est pas disponible." }, { status: 503 });
   const { request, student } = acces;
   const brand = await getBrand();
 

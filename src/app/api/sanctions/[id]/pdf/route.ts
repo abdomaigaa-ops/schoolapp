@@ -31,6 +31,9 @@ export async function GET(
   if (!sanction) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
+  if (sanction.status === "Annulée") {
+    return NextResponse.json({ error: "ANNULEE", message: "Cette sanction a été annulée." }, { status: 410 });
+  }
 
   const student = await getIdentiteEtudiant(studentId);
   if (!student) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
