@@ -24,6 +24,14 @@ export function documentConfigurationDemo(profil) {
         semaineCourante: 12,
         dateReference: "2026-12-17",
       },
+      optionsAccueil: {
+        defaut: { annee: "2026/2027", semestre: "Semestre 1" },
+        parMatricule: {
+          ETU2200035: { annee: "2026/2027", semestre: "Semestre 3" },
+          ETU2200034: { annee: "2026/2027", semestre: "Semestre 5" },
+          ETU2200031: { annee: "2026/2027", semestre: "Semestre 3" },
+        },
+      },
       reglesNotation: {
         schema: { poidsCc: 40, poidsTp: 20, poidsExamen: 40 },
         seuilValidation: 10,

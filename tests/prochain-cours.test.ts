@@ -19,8 +19,13 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { setCalendrierActif, CALENDRIER_DEFAUT, type CalendrierPedagogique } from "@/lib/calendrier";
-import { prochainCours } from "@/lib/prochain-cours";
+import {
+  setCalendrierActif,
+  CALENDRIER_DEFAUT,
+  dateHeureAuNiger,
+  type CalendrierPedagogique,
+} from "@/lib/calendrier";
+import { prochainCours, prochaineSeanceHebdomadaire } from "@/lib/prochain-cours";
 import { getTeacherAffiliation } from "@/lib/teacher-assignments";
 
 const CALENDRIER: CalendrierPedagogique = {
@@ -60,12 +65,65 @@ describe("prochain cours", () => {
   });
 
   it("utilise le calendrier actif (un autre semestre décale les dates)", () => {
+    setCalendrierActif({ ...CALENDRIER, dateReference: "2027-01-07", semaineCourante: 14 });
+    // 7 janvier 2027 = jeudi de la semaine 15 si le semestre commence le 28/09.
     setCalendrierActif({ ...CALENDRIER, dateReference: "2026-09-28" });
     const premier = [
       { id: "s1-lundi", week: 1, day: 1, start: "08:00", end: "10:00" },
       { id: "s1-mardi", week: 1, day: 2, start: "08:00", end: "10:00" },
     ];
     expect(prochainCours(premier)?.id).toBe("s1-mardi");
+  });
+});
+
+describe("prochain cours : heure du Niger (Africa/Niamey)", () => {
+  beforeEach(() => setCalendrierActif(CALENDRIER));
+
+  it("convertit un instant UTC en date et heure du Niger (UTC+1)", () => {
+    expect(dateHeureAuNiger(new Date("2026-12-17T08:15:00Z"))).toEqual({
+      date: "2026-12-17",
+      minutes: 9 * 60 + 15,
+    });
+    // 23:30 UTC = 00:30 le lendemain à Niamey.
+    expect(dateHeureAuNiger(new Date("2026-12-17T23:30:00Z"))).toEqual({
+      date: "2026-12-18",
+      minutes: 30,
+    });
+  });
+
+  it("compare avec l'heure du Niger, pas avec l'heure UTC du serveur", () => {
+    // 09:15 UTC = 10:15 à Niamey : le cours 08:00-10:00 est terminé.
+    expect(prochainCours(seances, CALENDRIER, new Date("2026-12-17T09:15:00Z"))?.id).toBe("prochaine");
+    // 08:45 UTC = 09:45 à Niamey : le cours 08:00-10:00 n'est pas terminé.
+    expect(prochainCours(seances, CALENDRIER, new Date("2026-12-17T08:45:00Z"))?.id).toBe(
+      "aujourdhui-finie",
+    );
+    // 23:30 UTC le 17 = 00:30 le 18 à Niamey : le jeudi est passé, on passe au lundi.
+    expect(prochainCours(seances, CALENDRIER, new Date("2026-12-17T23:30:00Z"))?.id).toBe("plus-tard");
+  });
+
+  it("séances hebdomadaires du doctorant : heure du Niger aussi", () => {
+    const hebdo = [
+      { id: "lundi", jour: "Lundi", debut: "08:00", fin: "10:00" },
+      { id: "jeudi", jour: "Jeudi", debut: "10:00", fin: "12:00" },
+    ];
+    // Référence par défaut : jeudi 17 décembre midi → TD du jeudi fini → lundi 21.
+    const apresMidi = prochaineSeanceHebdomadaire(hebdo, CALENDRIER);
+    expect(apresMidi?.id).toBe("lundi");
+    expect(apresMidi?.date).toBe("2026-12-21");
+    // 11:15 UTC = 12:15 à Niamey : TD du jeudi (10:00-12:00) fini → lundi 21.
+    // (En UTC, 11:15 < 12:00 aurait gardé le jeudi.)
+    expect(prochaineSeanceHebdomadaire(hebdo, CALENDRIER, new Date("2026-12-17T11:15:00Z"))?.id).toBe(
+      "lundi",
+    );
+    // 08:45 UTC = 09:45 à Niamey : TD du jeudi en cours → jeudi 17.
+    const enCours = prochaineSeanceHebdomadaire(hebdo, CALENDRIER, new Date("2026-12-17T08:45:00Z"));
+    expect(enCours?.id).toBe("jeudi");
+    expect(enCours?.date).toBe("2026-12-17");
+    // 23:30 UTC le jeudi = 00:30 le vendredi à Niamey → jeudi passé → lundi 21.
+    const vendredi = prochaineSeanceHebdomadaire(hebdo, CALENDRIER, new Date("2026-12-17T23:30:00Z"));
+    expect(vendredi?.id).toBe("lundi");
+    expect(vendredi?.date).toBe("2026-12-21");
   });
 });
 

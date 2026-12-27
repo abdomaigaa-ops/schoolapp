@@ -77,3 +77,30 @@ export function getCalendrierActif(): CalendrierPedagogique {
 export function todayFrom(calendrier: CalendrierPedagogique): Date {
   return dateDepuisIso(calendrier.dateReference);
 }
+
+/** Fuseau de référence de l'établissement (Niger, UTC+1 toute l'année). */
+export const FUSEAU_NIGER = "Africa/Niamey";
+
+export type DateHeureNiger = { date: string; minutes: number };
+
+/**
+ * Date ISO et minutes depuis minuit d'un instant, dans le fuseau du Niger
+ * (Africa/Niamey), quel que soit le fuseau du serveur (UTC ou autre).
+ */
+export function dateHeureAuNiger(instant: Date = new Date()): DateHeureNiger {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: FUSEAU_NIGER,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const valeur = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${valeur("year")}-${pad(valeur("month"))}-${pad(valeur("day"))}`,
+    minutes: valeur("hour") * 60 + valeur("minute"),
+  };
+}
