@@ -43,6 +43,16 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c 'CREATE DATABASE schoolapp_shadow;'
       - name: Verifier migrations a jour
         run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "postgresql://postgres:postgres@localhost:5432/schoolapp_shadow?schema=public" --exit-code
+      - name: Controle anti-placeholder et fichiers vides
+        run: |
+          if grep -RInE 'placeholder|TODO|XXX' src tests prisma/schema.prisma prisma/seed*.mjs prisma/*.mjs 2>/dev/null | grep -vE 'placeholder=|::placeholder'; then
+            echo "Texte de remplacement trouve"
+            exit 1
+          fi
+          if find src tests prisma/schema.prisma -type f -empty | grep .; then
+            echo "Fichier vide trouve"
+            exit 1
+          fi
       - run: npx tsc --noEmit
       - run: npm run build
       - run: npx vitest run
@@ -70,7 +80,6 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Build and capture
         env:
