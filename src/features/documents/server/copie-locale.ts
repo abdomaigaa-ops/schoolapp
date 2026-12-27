@@ -1,6 +1,13 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { verifierAccesAnnonce } from "@/features/annonces/server/annonce-service";
+import {
+  assertFileForDoctorantAccess,
+  assertFileForStudentAccess,
+  assertFileForTeacherAccess,
+} from "@/features/support-cours/server/support-access";
+import { estDoctorant } from "@/features/doctorant/server/moi";
 
 export const COPIE_LOCALE_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -155,4 +162,63 @@ export async function obtenirCopieLocale(
     );
   }
   return copie;
+}
+
+/**
+ * Contrôle d'accès d'une copie locale pour l'acteur de session. Renvoie null si
+ * l'accès est autorisé, sinon le statut HTTP à répondre.
+ */
+export async function accesCopieLocale(
+  entite: EntiteCopieLocale,
+  idCentral: string,
+  session: { teacherId: string | null; studentId: string | null },
+): Promise<number | null> {
+  if (entite === "CONVOCATION" || entite === "SANCTION") {
+    if (!session.studentId) return 403;
+    const where = {
+      studentId: session.studentId,
+      OR: [{ id: idCentral }, { reference: idCentral }],
+    };
+    const trouve =
+      entite === "CONVOCATION"
+        ? await db.convocation.findFirst({ where, select: { id: true } })
+        : await db.sanction.findFirst({ where, select: { id: true } });
+    return trouve ? null : 404;
+  }
+  if (entite === "DOCUMENT") {
+    if (!session.studentId) return 403;
+    const doc = await db.documentOfficiel.findUnique({
+      where: { id: idCentral },
+      select: { studentId: true },
+    });
+    return doc && doc.studentId === session.studentId ? null : 404;
+  }
+  if (entite === "ANNONCE") {
+    const acteur = session.teacherId
+      ? { type: "ENSEIGNANT" as const, id: session.teacherId }
+      : session.studentId
+        ? { type: "ETUDIANT" as const, id: session.studentId }
+        : null;
+    if (!acteur) return 401;
+    const acces = await verifierAccesAnnonce(acteur, idCentral);
+    return acces.ok ? null : acces.status;
+  }
+  try {
+    if (session.teacherId) {
+      await assertFileForTeacherAccess(session.teacherId, idCentral);
+    } else if (session.studentId) {
+      const etudiant = await db.student.findUnique({
+        where: { id: session.studentId },
+        select: { level: true },
+      });
+      if (!etudiant) return 404;
+      if (estDoctorant(etudiant)) await assertFileForDoctorantAccess(session.studentId, idCentral);
+      else await assertFileForStudentAccess(session.studentId, idCentral);
+    } else {
+      return 401;
+    }
+    return null;
+  } catch {
+    return 404;
+  }
 }
