@@ -612,6 +612,7 @@ describe("central-source - complet (modification, annulation, doublon, desordre)
     expect(n).toBe(0);
     const dup = await recevoirEvenement(v2);
     expect(dup.statut).toBe("doublon");
+    await db.absence.deleteMany({ where: { studentId: "stu-ab2" } });
     await db.student.delete({ where: { id: "stu-ab2" } });
   });
 
