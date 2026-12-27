@@ -8,7 +8,7 @@ import { AbsencesView } from "./absences-view";
 import { AbsencesLmdView, type AbsenceLmdView } from "./absences-lmd-view";
 import { politiqueDepuisMarque, echeanceJustification, type CompteurEcueModalite, type ModaliteAbsence, type StatutAbsenceLmd } from "@/lib/absences-rules";
 import { textePiecesLmd, texteOriginalLmd } from "@/lib/absences-lmd-traitement";
-import { db } from "@/lib/db";
+import { getAbsencesLmdEtudiant } from "@/features/absences/server/absence-service";
 
 const MODALITES_LMD: ModaliteAbsence[] = ["CM", "TD", "TP", "CC", "EXAMEN"];
 const STATUTS_LMD: StatutAbsenceLmd[] = ["NON_JUSTIFIEE", "EN_ATTENTE", "JUSTIFIEE", "REFUSEE"];
@@ -37,10 +37,7 @@ export default async function AbsencesPage() {
   // Le profil école garde l'écran et le comptage global inchangés.
   if (brand.profilEtablissement === "UNIVERSITE_LMD") {
     const politique = politiqueDepuisMarque(brand);
-    const [compteursBruts, absencesBrutes] = await Promise.all([
-      db.compteurAbsence.findMany({ where: { studentId: student.id } }),
-      db.absence.findMany({ where: { studentId: student.id }, orderBy: { date: "desc" } }),
-    ]);
+    const { compteurs: compteursBruts, absences: absencesBrutes } = await getAbsencesLmdEtudiant(student.id);
     const compteurs: CompteurEcueModalite[] = compteursBruts
       .filter((c) => estModalite(c.modalite))
       .map((c) => ({

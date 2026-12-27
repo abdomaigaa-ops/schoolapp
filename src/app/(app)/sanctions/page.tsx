@@ -4,8 +4,7 @@ import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { getBrand } from "@/lib/brand";
 
-import { db } from "@/lib/db";
-import { createNotification } from "@/lib/notifications";
+import { assurerConvocationAutoEtudiant } from "@/features/discipline/server/discipline-service";
 import { ABSENCES_RULES, politiqueDepuisMarque } from "@/lib/absences-rules";
 import { SanctionsView } from "./sanctions-view";
 
@@ -29,40 +28,7 @@ export default async function SanctionsPage() {
   const threshold = ABSENCES_RULES.disciplineThreshold;
 
   if (politique.autoConvocation && nonJustified >= threshold) {
-    const existing = await db.convocation.findFirst({
-      where: { studentId: student.id, autoFromAbsences: true },
-    });
-    if (!existing) {
-      const date = new Date();
-      date.setUTCDate(date.getUTCDate() + 7);
-      date.setUTCHours(10, 0, 0, 0);
-      const deadline = new Date(date);
-      deadline.setUTCDate(deadline.getUTCDate() - 2);
-      await db.convocation.create({
-        data: {
-          studentId: student.id,
-          date,
-          location: "Salle du conseil, bloc A",
-          object: "Conseil de discipline",
-          reference: `CONV-${100 + Math.floor(Math.random() * 900)}`,
-          status: "Programmée",
-          origin: `seuil d'absences atteint (${nonJustified} / ${threshold})`,
-          convenedBy: "Scolarité",
-          notifiedAt: new Date(),
-          deadline,
-          autoFromAbsences: true,
-        },
-      });
-      await createNotification({
-        studentId: student.id,
-        type: "CONVOCATION",
-        title: "Convocation créée",
-        body: "Vous êtes convoqué(e) au conseil de discipline.",
-        link: "/sanctions",
-        important: true,
-        dedupeKey: `convocation-auto:${student.id}`,
-      });
-    }
+    await assurerConvocationAutoEtudiant(student.id, nonJustified, threshold);
   }
 
   const events = await adapter.getDisciplineEvents(student.id);

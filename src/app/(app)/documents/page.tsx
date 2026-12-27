@@ -4,7 +4,7 @@ import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { getBrand } from "@/lib/brand";
 
-import { db } from "@/lib/db";
+import { getDemandesDocumentEtudiant, getPeriodeDocumentsEtudiant } from "@/features/documents/server/document-service";
 import { toDocumentRow } from "@/lib/documents";
 import { DocumentsView } from "./documents-view";
 
@@ -19,11 +19,7 @@ export default async function DocumentsPage() {
   const year = years[0] ?? "2026/2027";
 
   // Années et semestres de l'étudiant en une seule requête (formulaire).
-  const gradeRows = await db.grade.findMany({
-    where: { studentId: student.id },
-    select: { year: true, semester: true },
-    distinct: ["year", "semester"],
-  });
+  const gradeRows = await getPeriodeDocumentsEtudiant(student.id);
   const byYear = new Map<string, string[]>();
   for (const row of gradeRows) {
     const list = byYear.get(row.year) ?? [];
@@ -42,10 +38,7 @@ export default async function DocumentsPage() {
   const semester = semesters[0] ?? "S3";
 
   // Une seule requête (pas de N+1), tri par demande la plus récente.
-  const requests = await db.documentRequest.findMany({
-    where: { studentId: student.id },
-    orderBy: { createdAt: "desc" },
-  });
+  const requests = await getDemandesDocumentEtudiant(student.id);
 
   return (
     <DocumentsView
