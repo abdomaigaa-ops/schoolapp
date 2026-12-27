@@ -3,8 +3,14 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
 import { getCurrentTeacher } from "@/lib/teacher-session";
+import {
+  creerDemandeChangement,
+  enregistrerPresencesSeance,
+  getEtudiantsLmdInscritsGroupe,
+  getSlotEnseignant,
+  marquerCoursEffectue,
+} from "@/features/planning/server/planning-service";
 import { isSlotFuture, isSlotToday } from "@/lib/teacher-schedule";
 
 export type AppelActionState = { ok?: boolean; message?: string; error?: string };
@@ -27,7 +33,7 @@ export async function enregistrerAppelAction(
   const raw = String(formData.get("presences") ?? "");
   if (!slotId) return { error: "Séance introuvable." };
 
-  const slot = await db.scheduleSlot.findFirst({ where: { id: slotId, teacherId: teacher.id } });
+  const slot = await getSlotEnseignant(slotId, teacher.id);
   if (!slot) return { error: "Séance introuvable." };
   if (slot.cancelled) {
     return { error: "Cette séance a été annulée : l'appel n'est pas possible." };
@@ -46,14 +52,7 @@ export async function enregistrerAppelAction(
     return { error: "Appel illisible. Rechargez la page et réessayez." };
   }
 
-  const students = await db.student.findMany({
-    where: {
-      profilDonnees: "UNIVERSITE_LMD",
-      enrollmentStatus: "INSCRIT",
-      group: slot.group,
-    },
-    select: { id: true },
-  });
+  const students = await getEtudiantsLmdInscritsGroupe(slot.group);
   const allowed = new Set(students.map((student) => student.id));
   const entries: { studentId: string; status: string }[] = [];
   for (const [studentId, status] of Object.entries(parsed as Record<string, unknown>)) {
@@ -65,22 +64,7 @@ export async function enregistrerAppelAction(
   }
   if (entries.length === 0) return { error: "Aucun étudiant à enregistrer." };
 
-  const recordedAt = new Date();
-  await db.$transaction(
-    entries.map((entry) =>
-      db.sessionAttendance.upsert({
-        where: { slotId_studentId: { slotId, studentId: entry.studentId } },
-        create: {
-          slotId,
-          studentId: entry.studentId,
-          status: entry.status,
-          recordedById: teacher.id,
-          recordedAt,
-        },
-        update: { status: entry.status, recordedById: teacher.id, recordedAt },
-      }),
-    ),
-  );
+  await enregistrerPresencesSeance(slotId, teacher.id, entries);
 
   revalidatePath(`/enseignant/emploi-du-temps/${slotId}/appel`);
   revalidatePath(`/enseignant/emploi-du-temps/${slotId}`);
@@ -96,16 +80,13 @@ export async function validerCoursAction(formData: FormData): Promise<void> {
   const slotId = String(formData.get("slotId") ?? "").trim();
   if (!slotId) return;
 
-  const slot = await db.scheduleSlot.findFirst({ where: { id: slotId, teacherId: teacher.id } });
+  const slot = await getSlotEnseignant(slotId, teacher.id);
   if (!slot) return;
   if (slot.cancelled) return;
   if (!isSlotToday(slot.week, slot.day)) return;
   if (slot.conductedAt) return;
 
-  await db.scheduleSlot.update({
-    where: { id: slot.id },
-    data: { conductedAt: new Date(), conductedById: teacher.id },
-  });
+  await marquerCoursEffectue(slot.id, teacher.id);
 
   revalidatePath(`/enseignant/emploi-du-temps/${slotId}`);
   revalidatePath("/enseignant/emploi-du-temps");
@@ -136,7 +117,7 @@ export async function signalerChangementAction(
   const type = String(formData.get("type") ?? "").trim().toUpperCase();
   const motif = String(formData.get("motif") ?? "").trim();
 
-  const slot = await db.scheduleSlot.findFirst({ where: { id: slotId, teacherId: teacher.id } });
+  const slot = await getSlotEnseignant(slotId, teacher.id);
   if (!slot) return { error: "Séance introuvable." };
   if (!isSlotFuture(slot.week, slot.day)) {
     return { error: "Le jour même, le signalement d'un changement ou d'une absence n'est plus possible (délai de 24 h)." };
@@ -203,20 +184,18 @@ export async function signalerChangementAction(
   }
 
   const reference = `CHG-${new Date().getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
-  await db.scheduleChangeRequest.create({
-    data: {
-      reference,
-      slotId: slot.id,
-      teacherId: teacher.id,
-      type,
-      motif,
-      status: "EN_ATTENTE",
-      proposedRoom: newRoom,
-      proposedDay: newDay,
-      proposedStart: newStart,
-      proposedEnd: newEnd,
-      makeupInfo: makeupInfo || null,
-    },
+  await creerDemandeChangement({
+    reference,
+    slotId: slot.id,
+    teacherId: teacher.id,
+    type,
+    motif,
+    status: "EN_ATTENTE",
+    proposedRoom: newRoom,
+    proposedDay: newDay,
+    proposedStart: newStart,
+    proposedEnd: newEnd,
+    makeupInfo: makeupInfo || null,
   });
 
   revalidatePath("/enseignant/emploi-du-temps");
