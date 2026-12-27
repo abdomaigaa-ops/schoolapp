@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  EDT_CURRENT_WEEK,
   EDT_DAYS,
-  EDT_WEEKS_COUNT,
   dateOfSlot,
   daySectionLabel,
   isSlotToday,
@@ -14,6 +12,7 @@ import {
   shortDayName,
   weekOptionLabel,
 } from "@/lib/teacher-schedule";
+import { getCalendrierActif } from "@/lib/calendrier";
 import {
   CRENEAU_HEIGHT,
   HOURS_COLUMN_WIDTH,
@@ -51,11 +50,6 @@ function isGrilleResponse(value: unknown): value is GrilleResponse {
   return Array.isArray(v.elements) && Array.isArray(v.jours);
 }
 
-
-const WEEKS = Array.from({ length: EDT_WEEKS_COUNT }, (_, i) => {
-  const week = i + 1;
-  return { value: week, label: weekOptionLabel(week) };
-});
 
 function IconCancel() {
   return (
@@ -153,9 +147,19 @@ export function EmploiDuTempsView({
   footerText: string;
   loginHref: string;
 }) {
-  const [week, setWeek] = useState(EDT_CURRENT_WEEK);
+  const calendrier = getCalendrierActif();
+  const currentWeek = calendrier.semaineCourante;
+  const weeks = useMemo(
+    () =>
+      Array.from({ length: calendrier.nombreSemaines }, (_, i) => {
+        const value = i + 1;
+        return { value, label: weekOptionLabel(value, calendrier) };
+      }),
+    [calendrier],
+  );
+  const [week, setWeek] = useState(currentWeek);
   const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const today = EDT_DAYS.find((day) => isSlotToday(EDT_CURRENT_WEEK, day.day));
+    const today = EDT_DAYS.find((day) => isSlotToday(currentWeek, day.day));
     return today?.day ?? 1;
   });
 
@@ -191,7 +195,6 @@ export function EmploiDuTempsView({
           fetch(`${apiBase}?semaine=${semaine}`, { cache: "no-store" }),
         ]);
       } catch {
-        // Seul un échec réel de requête (réseau coupé, serveur injoignable) arrive ici.
         throw new EdtLoadError("network");
       }
       if (requestId !== requestIdRef.current) return;
@@ -201,7 +204,6 @@ export function EmploiDuTempsView({
       if (gridClass === "session" || weekClass === "session") {
         setLoading(false);
         setError("session");
-        // Session expirée : retour direct vers la page de connexion.
         if (typeof window !== "undefined") window.location.assign(loginHref);
         return;
       }
@@ -249,19 +251,15 @@ export function EmploiDuTempsView({
     }
   }, [apiBase, loginHref]);
 
-  // Chargement initial + changement de semaine (grille du lundi + séances).
   useEffect(() => {
     void loadData(week);
   }, [week, loadData]);
 
-  // Au changement de semaine : jour mobile = aujourd'hui s'il est dans la
-  // semaine, sinon lundi.
   useEffect(() => {
     const today = EDT_DAYS.find((d) => isSlotToday(week, d.day));
     setSelectedDay(today?.day ?? 1);
   }, [week]);
 
-  // Repli : revérification au retour du focus et toutes les 5 minutes.
   useEffect(() => {
     const revalidate = () => void loadData(week, { silent: true });
     window.addEventListener("focus", revalidate);
@@ -272,7 +270,6 @@ export function EmploiDuTempsView({
     };
   }, [week, loadData]);
 
-  // Flux d'événements : nouvelle version de grille → recharge grille + séances.
   useEffect(() => {
     if (typeof window === "undefined" || typeof EventSource === "undefined") return;
     const source = new EventSource("/api/v1/horaires/evenements");
@@ -297,7 +294,6 @@ export function EmploiDuTempsView({
 
   const monday = useMemo(() => mondayOfWeek(week), [week]);
 
-  // ---- Mobile : uniquement les séances du jour sélectionné, dans l'ordre ----
   const mobileSeances = useMemo(() => {
     if (!layout) return [];
     return seances
@@ -312,7 +308,6 @@ export function EmploiDuTempsView({
     scroller?.scrollTo({ top: 0 });
   };
 
-  // ---- Grille ordinateur : jours reçus de la grille ----
   const jours = grille?.jours ?? [];
   const columnsTemplate = `${HOURS_COLUMN_WIDTH}px repeat(${Math.max(jours.length, 1)}, minmax(0, 1fr))`;
   const renderGrid = () => {
@@ -346,7 +341,6 @@ export function EmploiDuTempsView({
         </div>
 
         <div className={styles.gridBody} style={{ height: layout.totalHeight }}>
-          {/* Bandes de pause : pleine largeur, hauteur fixe, fond menthe */}
           {layout.pauses.map((pause) => (
             <span
               key={pause.id}
@@ -356,7 +350,6 @@ export function EmploiDuTempsView({
             />
           ))}
 
-          {/* Colonne des heures : début en haut, fin en bas de chaque créneau */}
           <div className={styles.gridHoursCol} style={{ width: HOURS_COLUMN_WIDTH }} aria-hidden="true">
             {creneaux.map((creneau) => (
               <div key={creneau.id} className={styles.gridHourCell} style={{ top: creneau.top, height: creneau.height }}>
@@ -366,7 +359,6 @@ export function EmploiDuTempsView({
             ))}
           </div>
 
-          {/* Colonnes des jours et blocs de séance (placés par creneau_id) */}
           {dayColumns.map(({ day }, colIndex) => {
             const daySeances = seances.filter((seance) => isoDayOfDate(seance.date) === day);
             return (
@@ -449,7 +441,6 @@ export function EmploiDuTempsView({
             );
           })}
 
-          {/* Libellés des pauses (au-dessus des lignes verticales) */}
           {layout.pauses.map((pause) => (
             <span
               key={`label-${pause.id}`}
@@ -461,13 +452,11 @@ export function EmploiDuTempsView({
             </span>
           ))}
 
-          {/* Lignes horizontales aux limites de chaque élément, pleine largeur */}
           {layout.items.map((item) => (
             <span key={`h-${item.id}`} className={styles.gridHLine} style={{ top: item.top }} aria-hidden="true" />
           ))}
           <span className={styles.gridHLine} style={{ top: layout.totalHeight - 1 }} aria-hidden="true" />
 
-          {/* Lignes verticales continues à gauche de chaque colonne de jour */}
           {dayColumns.map(({ day }, colIndex) => (
             <span
               key={`v-${day}`}
@@ -477,7 +466,6 @@ export function EmploiDuTempsView({
             />
           ))}
 
-          {/* Séances dont le creneau_id n'existe pas dans la grille */}
           {horsGrille.length > 0 ? (
             <div className={styles.horsGrille} style={{ top: layout.totalHeight }}>
               <span className={styles.horsGrilleTitle}>Hors grille</span>
@@ -506,7 +494,7 @@ export function EmploiDuTempsView({
               value={String(week)}
               onChange={(v) => setWeek(Number(v))}
               ariaLabel="Choisir la semaine"
-              options={WEEKS.map((item) => ({ value: String(item.value), label: item.label }))}
+              options={weeks.map((item) => ({ value: String(item.value), label: item.label }))}
             />
           </div>
         </div>
@@ -535,7 +523,6 @@ export function EmploiDuTempsView({
         </div>
       </header>
 
-      {/* ---- Mobile / tablette : séances du jour sélectionné uniquement ---- */}
       <div className={styles.listScroll}>
         {loading && !grille ? (
           <div className={styles.listSkeleton} aria-label="Chargement">
@@ -624,7 +611,6 @@ export function EmploiDuTempsView({
         )}
       </div>
 
-      {/* ---- Ordinateur : grille de créneaux et de pauses (données reçues) ---- */}
       <div className={styles.gridWrap} aria-label="Grille de la semaine">
         {error && grille ? (
           <div className={styles.gridErrorBar} role="alert">
