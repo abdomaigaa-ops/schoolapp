@@ -88,6 +88,11 @@ async function appliquerSurTables(
 
   if (e.entite === "note") {
     const evaluationId = e.idCentral;
+    if (annulation) {
+      await db.noteEvaluation.deleteMany({ where: { evaluationId } });
+      await db.evaluationCentrale.deleteMany({ where: { id: evaluationId } });
+      return;
+    }
     await db.evaluationCentrale.upsert({
       where: { id: evaluationId },
       create: {
@@ -594,16 +599,16 @@ async function appliquerSurTables(
       await db.incidentSurveillance.deleteMany({ where: { id } });
       return;
     }
-    const existant = await db.incidentSurveillance.findUnique({ where: { id } });
-    if (existant) return;
-    await db.incidentSurveillance.create({
-      data: {
-        id,
-        surveillanceId: String(d.surveillanceId ?? ""),
-        texte: String(d.texte ?? ""),
-        pieceJointeId: d.pieceJointeId ? String(d.pieceJointeId) : null,
-        creePar: String(d.creePar ?? ""),
-      },
+    const data = {
+      surveillanceId: String(d.surveillanceId ?? ""),
+      texte: String(d.texte ?? ""),
+      pieceJointeId: d.pieceJointeId ? String(d.pieceJointeId) : null,
+      creePar: String(d.creePar ?? ""),
+    };
+    await db.incidentSurveillance.upsert({
+      where: { id },
+      create: { id, ...data },
+      update: data,
     });
     return;
   }
