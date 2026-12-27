@@ -185,3 +185,13 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 - Liste des appels au central restants : `docs/APPELS-CENTRAL-RESTANTS.md`.
 - Tests : `tests/routes-consultation-copies.test.ts` (8 routes, central injoignable), `tests/consultation-sans-central.test.ts` (échec si une page ou route de consultation appelle le central), `tests/copies-locales.test.ts`, `tests/documents-officiels.test.ts` adapté au modèle unique.
 - Reste à faire : interface des trois espaces, captures doctorant, recette, mesures de charge réelles.
+
+## H. Reprise 27/12/2026 — étape 8 et suite
+
+- Étape 8 : **Fait**. Écrans doctorant et enseignant en base locale (`getLocalCentralClient()`). Saisies dans la file sortante `SyncFileSortante` dans la même transaction : notes, soumission, présences, incidents. Synchro entrante : `affectationCentrale`, `surveillance`, `presence`, `incident`, `note` TP (`type`, `etudiants`), avec annulations.
+- Tests PostgreSQL `tests/sync-espaces-travail-db.test.ts` (6) : création, doublon, modification, désordre, conflit, annulation et lecture par le service de l'écran pour chaque entité, plus chaque saisie dans la file sortante.
+- `vitest.config.ts` : les fichiers de test tournent en série (`fileParallelism: false`). Cause des échecs des runs 211 à 214 : `tests/sync-db.test.ts` vidait la table de synchro pendant les nouveaux tests.
+- Pièces jointes de messagerie : aucune suppression ni retrait prévu ; documenté dans `docs/PIECES-JOINTES-MESSAGERIE.md`. Aucune règle métier ajoutée.
+- `docs/APPELS-CENTRAL-RESTANTS.md` mis à jour (section 3).
+- CI verte sur `5b8f0c56` : `checks` success, `captures` success. Workflows temporaires supprimés.
+- Reste à faire : étape 9 (vérification de chaque point d'interface, corrections, captures doctorant mobile et ordinateur), étape 10 (recette des trois espaces, mesures de charge réelles, hypothèses et limites).

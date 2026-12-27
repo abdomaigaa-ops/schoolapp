@@ -28,14 +28,23 @@ Comportement : copie absente → 503 `COPIE_ABSENTE` ; copie ou document annulé
 - `POST /api/v1/central/documents` et `DELETE /api/v1/central/documents/[id]` : documents officiels (stockés dans `CopieLocale`, entité `DOCUMENT`).
 - `POST /api/v1/central/copies` et `DELETE /api/v1/central/copies/[entite]/[idCentral]` : copies locales versionnées.
 
-## 3. Services de travail qui utilisent encore `getCentralClient`
+## 3. Écrans de travail : base locale + file sortante (étape 8)
 
-- `src/features/doctorant/server/moi.ts` : options d'accueil, affectations, surveillances, évaluations TP, enregistrement des notes, soumission d'évaluation, présences, incidents.
+Les écrans doctorant et enseignant lisent et écrivent en base locale via `getLocalCentralClient()`, sans réseau :
+
+- `src/features/doctorant/server/moi.ts` : options d'accueil, affectations, surveillances, évaluations TP, notes, présences, incidents.
 - `src/features/surveillances/server/surveillances.ts` : surveillances enseignant, présences, incidents.
 - `POST /api/v1/evaluations/[id]/soumission` : soumission d'évaluation.
-- `GET /api/v1/central/sortant` et `POST /api/v1/central/sortant` : file sortante.
 
-Ces appels concernent des écrans de travail et des écritures, pas le service des fichiers officiels. En mode `http`, les écrans doctorant/enseignant qui lisent affectations, surveillances ou évaluations passent encore par le central : à traiter avec l'interface et la recette (étape 7).
+Chaque saisie écrit dans la file sortante `SyncFileSortante` dans la même transaction :
+
+- `note` (op `mettre_a_jour`) : enregistrement des notes et soumission.
+- `presence` (op `mettre_a_jour`) : présences d'une surveillance.
+- `incident` (op `creer`) : signalement d'incident.
+
+La synchro entrante (`POST /api/v1/central/sync`) accepte et applique `affectationCentrale`, `surveillance`, `presence`, `incident`, et `note` avec `type: "TP"` et `etudiants`. Annulations : affectation passée en `revoquee`, suppression pour surveillance, présence, incident et note TP.
+
+Seules restent hors de ce périmètre les routes de transport de la file sortante (`GET` et `POST /api/v1/central/sortant`). Le test `tests/consultation-sans-central.test.ts` interdit `getCentralClient(` hors de `central-client.ts` dans `src/app`, `src/features` et `src/lib`, et interdit le relais hors de `relais.ts`.
 
 ## 4. Fichiers officiels : un seul système
 
