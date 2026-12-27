@@ -8,6 +8,7 @@ import {
   contentDispositionAttachment,
   getFileForStudentDownload,
 } from "@/features/support-cours/server/support-service";
+import { assertFileForStudentAccess } from "@/features/support-cours/server/support-access";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   }
   const { fileId } = await params;
   if (modeCentral() === "http") {
+    // Le web vérifie lui-même l'accès avant de relayer le contenu central.
+    try {
+      await assertFileForStudentAccess(student.id, fileId);
+    } catch (error) {
+      return apiErrorResponse(error);
+    }
     const reponse = await relayerOuErreur(
       `/fichiers/${encodeURIComponent(fileId)}/contenu`,
       undefined,

@@ -6,6 +6,7 @@ import { modeCentral } from "@/lib/central/config";
 import { relayerOuErreur } from "@/lib/central/relais";
 import { apiErrorResponse, problem } from "@/features/support-cours/server/http";
 import { contentDispositionAttachment, getFileForDoctorantDownload } from "@/features/support-cours/server/support-service";
+import { assertFileForDoctorantAccess } from "@/features/support-cours/server/support-access";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   }
   const { fileId } = await params;
   if (modeCentral() === "http") {
+    // Le web vérifie lui-même l'accès avant de relayer le contenu central.
+    try {
+      await assertFileForDoctorantAccess(student.id, fileId);
+    } catch (error) {
+      return apiErrorResponse(error);
+    }
     const reponse = await relayerOuErreur(
       `/fichiers/${encodeURIComponent(fileId)}/contenu`,
       undefined,
