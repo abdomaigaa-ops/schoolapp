@@ -440,7 +440,7 @@ model CompteurAbsence {
   comptees  Int @default(0)
   enAttente Int @default(0)
   justifiees Int @default(0)
-  refusees Int @default(0)
+  refusees  Int @default(0)
   /** EXCLUSION_EPREUVE | NOTE_ZERO_SEANCE | ZERO_DEVOIR | DEF ; null : aucune. */
   consequence String?
   defaillant Boolean @default(false)
@@ -1034,6 +1034,22 @@ model IncidentSurveillance {
   creeLe         DateTime @default(now())
 
   @@index([surveillanceId])
+}
+
+/// Séance hebdomadaire d'une affectation doctorant (TP/TD), en base.
+model SeanceDoctorant {
+  id            String   @id
+  affectationId String
+  ordre         Int      @default(1)
+  /// Jour de la semaine : lundi … samedi
+  jour          String
+  debut         String
+  fin           String
+  salle         String
+  groupe        String?
+  createdAt     DateTime @default(now())
+
+  @@index([affectationId])
 }
 
 /// Appel d'une séance doctorant (TP/TD/surveillance) : un enregistrement par étudiant.
