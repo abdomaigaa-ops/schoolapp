@@ -1,20 +1,18 @@
+import {
+  dateDepuisIso,
+  getCalendrierActif,
+  todayFrom,
+  type CalendrierPedagogique,
+} from "./calendrier";
+
 /**
  * Emploi du temps enseignant — calculs calendaires et libellés (sans accès
  * base, utilisable côté client et côté serveur).
  *
- * Les données centrales fourniront la date réelle et les semaines ; en
- * attendant, la démonstration est ancrée sur le semestre commencé le
- * lundi 28 septembre 2026 (semaine 12 = semaine 51, 14–20 décembre 2026)
- * et sur la journée de référence du jeudi 17 décembre 2026 (maquettes).
+ * Aucune date n'est écrite en dur ici : le semestre, le nombre de semaines,
+ * la semaine courante et la journée de référence viennent du calendrier
+ * actif (`calendrier.ts`), alimenté par la configuration en base.
  */
-
-/** Lundi de la semaine 1 (28 septembre 2026), à midi pour éviter les décalages. */
-export const EDT_SEMESTER_START = new Date(2026, 8, 28, 12, 0, 0);
-export const EDT_WEEKS_COUNT = 14;
-/** Semaine de démonstration ouverte par défaut (semaine 51 : 14–20 déc. 2026). */
-export const EDT_CURRENT_WEEK = 12;
-/** Journée de référence des maquettes (jeudi 17 décembre 2026). */
-export const EDT_TODAY = new Date(2026, 11, 17, 12, 0, 0);
 
 export const EDT_DAYS: ReadonlyArray<{ day: number; court: string; long: string }> = [
   { day: 1, court: "Lun", long: "lundi" },
@@ -89,14 +87,19 @@ function addDays(base: Date, days: number): Date {
   return result;
 }
 
-/** Lundi de la semaine pédagogique (1 à 14). */
-export function mondayOfWeek(week: number): Date {
-  return addDays(EDT_SEMESTER_START, (week - 1) * 7);
+/** Lundi de la semaine 1 du calendrier actif. */
+export function semesterStart(calendrier: CalendrierPedagogique = getCalendrierActif()): Date {
+  return dateDepuisIso(calendrier.semestreDebut);
+}
+
+/** Lundi de la semaine pédagogique (1 à N). */
+export function mondayOfWeek(week: number, calendrier: CalendrierPedagogique = getCalendrierActif()): Date {
+  return addDays(semesterStart(calendrier), (week - 1) * 7);
 }
 
 /** Date (lundi = 1 … samedi = 6) d'une séance dans une semaine. */
-export function dateOfSlot(week: number, day: number): Date {
-  return addDays(mondayOfWeek(week), day - 1);
+export function dateOfSlot(week: number, day: number, calendrier: CalendrierPedagogique = getCalendrierActif()): Date {
+  return addDays(mondayOfWeek(week, calendrier), day - 1);
 }
 
 /** Numéro de semaine ISO 8601 d'une date (ex. 14 déc. 2026 → 51). */
@@ -117,8 +120,8 @@ function monthShort(date: Date): string {
 }
 
 /** Plage de la semaine : « 14 – 20 déc. » ou « 28 sept. – 4 oct. ». */
-export function weekRangeLabel(week: number): string {
-  const start = mondayOfWeek(week);
+export function weekRangeLabel(week: number, calendrier: CalendrierPedagogique = getCalendrierActif()): string {
+  const start = mondayOfWeek(week, calendrier);
   const end = addDays(start, 6);
   if (start.getMonth() === end.getMonth()) {
     return `${start.getDate()} – ${end.getDate()} ${monthShort(start)}`;
@@ -127,8 +130,8 @@ export function weekRangeLabel(week: number): string {
 }
 
 /** Libellé complet du sélecteur : « Semaine 51 · 14 – 20 déc. ». */
-export function weekOptionLabel(week: number): string {
-  return `Semaine ${isoWeekNumber(mondayOfWeek(week))} · ${weekRangeLabel(week)}`;
+export function weekOptionLabel(week: number, calendrier: CalendrierPedagogique = getCalendrierActif()): string {
+  return `Semaine ${isoWeekNumber(mondayOfWeek(week, calendrier))} · ${weekRangeLabel(week, calendrier)}`;
 }
 
 /** Jour et date complets : « jeudi 17 décembre ». */
@@ -148,21 +151,36 @@ export function shortDayDate(date: Date): string {
 }
 
 /** Titre de section de la liste mobile : Aujourd'hui / Demain / date. */
-export function daySectionLabel(week: number, day: number, today: Date = EDT_TODAY): string {
-  const date = dateOfSlot(week, day);
+export function daySectionLabel(
+  week: number,
+  day: number,
+  today: Date = todayFrom(getCalendrierActif()),
+  calendrier: CalendrierPedagogique = getCalendrierActif(),
+): string {
+  const date = dateOfSlot(week, day, calendrier);
   if (sameDay(date, today)) return `Aujourd'hui · ${longDayDate(date)}`;
   const tomorrow = addDays(today, 1);
   if (sameDay(date, tomorrow)) return `Demain · ${longDayDate(date)}`;
   return longDayDateCapitalized(date);
 }
 
-export function isSlotToday(week: number, day: number, today: Date = EDT_TODAY): boolean {
-  return sameDay(dateOfSlot(week, day), today);
+export function isSlotToday(
+  week: number,
+  day: number,
+  today: Date = todayFrom(getCalendrierActif()),
+  calendrier: CalendrierPedagogique = getCalendrierActif(),
+): boolean {
+  return sameDay(dateOfSlot(week, day, calendrier), today);
 }
 
 /** Une séance est-elle strictement après aujourd'hui (délai de 24 h) ? */
-export function isSlotFuture(week: number, day: number, today: Date = EDT_TODAY): boolean {
-  const date = dateOfSlot(week, day);
+export function isSlotFuture(
+  week: number,
+  day: number,
+  today: Date = todayFrom(getCalendrierActif()),
+  calendrier: CalendrierPedagogique = getCalendrierActif(),
+): boolean {
+  const date = dateOfSlot(week, day, calendrier);
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return d.getTime() > t.getTime();
@@ -182,9 +200,13 @@ export function modaliteCourte(kind: string): string {
 
 export type SessionStatus = "À effectuer" | "Programmée" | "Effectuée" | "Non effectuée";
 
-export function sessionStatus(slot: { week: number; day: number; conducted: boolean }, today: Date = EDT_TODAY): SessionStatus {
+export function sessionStatus(
+  slot: { week: number; day: number; conducted: boolean },
+  today: Date = todayFrom(getCalendrierActif()),
+  calendrier: CalendrierPedagogique = getCalendrierActif(),
+): SessionStatus {
   if (slot.conducted) return "Effectuée";
-  const date = dateOfSlot(slot.week, slot.day);
+  const date = dateOfSlot(slot.week, slot.day, calendrier);
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   if (d.getTime() > t.getTime()) return "Programmée";
@@ -209,7 +231,10 @@ export function slotMetaLine(slot: EdtSlotView): string {
 }
 
 /** Contexte du sous-titre de détail : aujourd'hui, ou le groupe public. */
-export function slotDetailContext(slot: EdtSlotView, today: Date = EDT_TODAY): string {
+export function slotDetailContext(
+  slot: EdtSlotView,
+  today: Date = todayFrom(getCalendrierActif()),
+): string {
   if (isSlotToday(slot.week, slot.day, today)) return "aujourd'hui";
   return slot.publicLabel || slot.group;
 }
