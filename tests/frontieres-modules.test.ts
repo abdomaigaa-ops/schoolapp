@@ -14,19 +14,7 @@ import path from "node:path";
 const SRC = path.resolve(__dirname, "..", "src");
 
 /** Fichiers hors couche autorisée qui importent encore la base (dette gelée). */
-const BASELINE = new Set<string>([
-  "src/app/(app)/absences/page.tsx",
-  "src/app/(app)/documents/page.tsx",
-  "src/app/(app)/sanctions/page.tsx",
-  "src/app/actions.ts",
-  "src/app/actions-lmd.ts",
-  "src/app/enseignant/emploi-du-temps/actions.ts",
-  "src/app/enseignant/notes/notes-persistance.ts",
-  "src/app/api/v1/evaluations/[id]/soumission/route.ts",
-  "src/app/api/v1/fichiers/[id]/contenu/route.ts",
-  "src/app/api/documents/[id]/pdf/route.ts",
-  "src/app/api/annonces/[id]/pdf/route.ts",
-]);
+const BASELINE = new Set<string>([]);
 
 function fichiers(dir: string): string[] {
   const out: string[] = [];

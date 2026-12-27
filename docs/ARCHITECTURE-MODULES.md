@@ -38,27 +38,13 @@ Le test fige la liste des fichiers qui violent encore la règle 2 (accès direct
 à la base depuis `src/app/**`). Aucun nouveau fichier ne peut s'ajouter ; chaque
 fichier retiré de la liste est un progrès de l'étape 3.2.
 
-Fichiers hors couche autorisée important encore `@/lib/db` :
-
-| Fichier | Domaine | Point de sortie prévu (3.2) |
-|---|---|---|
-| `src/app/(app)/absences/page.tsx` | Étudiant · absences | service `absences` |
-| `src/app/(app)/documents/page.tsx` | Étudiant · documents | service `documents` |
-| `src/app/(app)/sanctions/page.tsx` | Étudiant · discipline | service `discipline` |
-| `src/app/actions.ts` | Connexion / session | service `comptes` |
-| `src/app/actions-lmd.ts` | Étudiant · LMD | service `etudiants` |
-| `src/app/enseignant/emploi-du-temps/actions.ts` | Enseignant · planning | service `planning` |
-| `src/app/enseignant/notes/notes-persistance.ts` | Enseignant · notes | service `notes` |
-| `src/app/doctorant/emploi-du-temps/actions.ts` | Doctorant · planning | service `planning` |
-| `src/app/api/v1/doctorant/emploi-du-temps/route.ts` | Planning | service `planning` |
-| `src/app/api/v1/enseignant/emploi-du-temps/route.ts` | Planning | service `planning` |
-| `src/app/api/v1/etudiant/emploi-du-temps/route.ts` | Planning | service `planning` |
-| `src/app/api/v1/evaluations/[id]/soumission/route.ts` | Notes | service `notes` |
-| `src/app/api/v1/fichiers/[id]/contenu/route.ts` | Fichiers | service `fichiers` |
-| `src/app/api/documents/[id]/pdf/route.ts` | Documents | service `documents` |
-| `src/app/api/convocations/[id]/pdf/route.ts` | Discipline | service `discipline` |
-| `src/app/api/sanctions/[id]/pdf/route.ts` | Discipline | service `discipline` |
-| `src/app/api/annonces/[id]/pdf/route.ts` | Annonces | service `annonces` |
+**Dette dans `src/app` : vide.** Les 17 fichiers initiaux sont sortis vers les
+services de domaine : `planning`, `discipline`, `annonces`, `fichiers`,
+`absences`, `documents`, `notes`, `comptes` et `etudiants` (dossier
+`src/features/<domaine>/server/`). `actions.ts` et `actions-lmd.ts` ne lisent
+plus la base ; ils appellent `comptes-service`, `etudiant-service` et
+`absence-service`. `notes-persistance.ts` ne fait que réexporter
+`notes-service`.
 
 Dette hors `src/app` : les services partagés `src/lib/*.ts` qui lisent la base
 (`absences-lmd-traitement`, `announcements`, `horaires-grille-server`,
@@ -70,8 +56,8 @@ l'étape 3.2 ne les a pas rattachés à un domaine. Leur liste est suivie dans
 
 ## Ordre de réduction (étape 3.2)
 
-1. Planning (emploi du temps étudiant, enseignant, doctorant) → service unique.
-2. PDF et fichiers (documents, convocations, sanctions, annonces, contenus).
-3. Pages étudiant (absences, documents, sanctions) et actions LMD.
-4. Notes enseignant (persistance, soumission) et connexion (`actions.ts`).
-5. Services partagés `src/lib/*` rattachés au domaine correspondant.
+1. Planning (emploi du temps étudiant, enseignant, doctorant) → service unique. **Fait.**
+2. PDF et fichiers (documents, convocations, sanctions, annonces, contenus). **Fait.**
+3. Pages étudiant (absences, documents, sanctions) et actions LMD. **Fait.**
+4. Notes enseignant (persistance, soumission) et connexion (`actions.ts`). **Fait.**
+5. Services partagés `src/lib/*` rattachés au domaine correspondant. **Reste à faire** (suivi P1.1).
