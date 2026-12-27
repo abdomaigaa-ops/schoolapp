@@ -1,1 +1,463 @@
-placeholder
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "@/lib/db";
+import {
+  recevoirEvenement,
+  lireEntite,
+  enqueuerSortant,
+  marquerEnvoyeSortant,
+  acquitterSortant,
+  echecSortant,
+  listerAReenvoyer,
+  reinitialiserEnvoyeNonAcquittes,
+} from "@/features/synchronisation/server/sync-service";
+
+vi.mock("server-only", () => ({}));
+
+const CLE = "cle-test-sync";
+
+beforeEach(async () => {
+  process.env.CENTRAL_API_KEY = CLE;
+  await db.syncEvenementEntrant.deleteMany();
+  await db.syncFileSortante.deleteMany();
+});
+
+describe("5.1 - API entrante authentifiée (base réelle)", () => {
+  it("clé invalide refusée (401)", async () => {
+    const { POST } = await import("@/app/api/v1/central/sync/route");
+    const req = new Request("http://localhost/api/v1/central/sync", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer mauvaise" },
+      body: JSON.stringify({
+        idEvenement: "ev-1",
+        entite: "note",
+        idCentral: "n1",
+        version: 1,
+        date: "2026-12-01",
+        operation: "creer",
+        donnees: { valeur: 10 },
+      }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("réception puis doublon : un seul enregistrement", async () => {
+    const ev = {
+      idEvenement: "ev-1",
+      entite: "note",
+      idCentral: "n1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { valeur: 10 },
+    };
+    const r1 = await recevoirEvenement(ev);
+    const r2 = await recevoirEvenement(ev);
+    expect(r1.statut).toBe("applique");
+    expect(r2.statut).toBe("doublon");
+    const n = await db.syncEvenementEntrant.count({ where: { idCentral: "n1" } });
+    expect(n).toBe(1);
+  });
+
+  it("envois simultanés : pas de doublon en base", async () => {
+    const ev = {
+      idEvenement: "ev-conc",
+      entite: "note",
+      idCentral: "nconc",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { valeur: 1 },
+    };
+    const [a, b] = await Promise.all([recevoirEvenement(ev), recevoirEvenement(ev)]);
+    const statuts = [a.statut, b.statut].sort();
+    expect(statuts).toEqual(["applique", "doublon"]);
+    const n = await db.syncEvenementEntrant.count({ where: { idCentral: "nconc" } });
+    expect(n).toBe(1);
+  });
+
+  it("désordre : version obsolète ignorée, valeur récente conservée", async () => {
+    await recevoirEvenement({
+      idEvenement: "ev-v1",
+      entite: "note",
+      idCentral: "n2",
+      version: 1,
+      date: "2026-12-01",
+      operation: "mettre_a_jour",
+      donnees: { valeur: 10 },
+    });
+    await recevoirEvenement({
+      idEvenement: "ev-v2",
+      entite: "note",
+      idCentral: "n2",
+      version: 2,
+      date: "2026-12-02",
+      operation: "mettre_a_jour",
+      donnees: { valeur: 14 },
+    });
+    const r = await recevoirEvenement({
+      idEvenement: "ev-v1b",
+      entite: "note",
+      idCentral: "n2",
+      version: 1,
+      date: "2026-12-03",
+      operation: "mettre_a_jour",
+      donnees: { valeur: 99 },
+    });
+    expect(r.statut).toBe("obsolete");
+    const entite = await lireEntite("note", "n2");
+    expect(entite?.valeurs).toEqual({ valeur: 14 });
+    expect(entite?.version).toBe(2);
+  });
+
+  it("annulation : marque annulé, mise à jour tardive obsolète", async () => {
+    await recevoirEvenement({
+      idEvenement: "ev-c1",
+      entite: "note",
+      idCentral: "n3",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer",
+      donnees: { valeur: 12 },
+    });
+    const ann = await recevoirEvenement({
+      idEvenement: "ev-c2",
+      entite: "note",
+      idCentral: "n3",
+      version: 2,
+      date: "2026-12-02",
+      operation: "annuler",
+      donnees: { valeur: 12 },
+      annule: true,
+    });
+    expect(ann.statut).toBe("annulation");
+    const tardif = await recevoirEvenement({
+      idEvenement: "ev-c3",
+      entite: "note",
+      idCentral: "n3",
+      version: 1,
+      date: "2026-12-03",
+      operation: "mettre_a_jour",
+      donnees: { valeur: 99 },
+    });
+    expect(tardif.statut).toBe("obsolete");
+    const entite = await lireEntite("note", "n3");
+    expect(entite?.annule).toBe(true);
+  });
+
+  it("clé valide : POST accepté", async () => {
+    const { POST } = await import("@/app/api/v1/central/sync/route");
+    const req = new Request("http://localhost/api/v1/central/sync", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${CLE}` },
+      body: JSON.stringify({
+        idEvenement: "ev-api",
+        entite: "note",
+        idCentral: "napi",
+        version: 1,
+        date: "2026-12-01",
+        operation: "creer",
+        donnees: { valeur: 7 },
+      }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.statut).toBe("applique");
+  });
+});
+
+describe("6.1 - file sortante persistante (base réelle)", () => {
+  it("déduplication à l'enfilement", async () => {
+    await enqueuerSortant({ cle: "k1", entite: "note", operation: "creer", donnees: { valeur: 5 }, creeLe: "2026-12-27T09:00:00Z" });
+    await enqueuerSortant({ cle: "k1", entite: "note", operation: "creer", donnees: { valeur: 5 }, creeLe: "2026-12-27T09:00:00Z" });
+    const n = await db.syncFileSortante.count({ where: { cle: "k1" } });
+    expect(n).toBe(1);
+  });
+
+  it("coupure : statut envoyé puis reprise", async () => {
+    await enqueuerSortant({ cle: "k2", entite: "note", operation: "creer", donnees: { valeur: 5 }, creeLe: "2026-12-27T09:00:00Z" });
+    await marquerEnvoyeSortant("k2");
+    await reinitialiserEnvoyeNonAcquittes();
+    const aRenvoyer = await listerAReenvoyer();
+    expect(aRenvoyer.some((e) => e.cle === "k2")).toBe(true);
+    expect(aRenvoyer.find((e) => e.cle === "k2")?.statut).toBe("en_attente");
+  });
+
+  it("reprise : accusé de réception retire de la file à renvoyer", async () => {
+    await enqueuerSortant({ cle: "k3", entite: "note", operation: "creer", donnees: { valeur: 5 }, creeLe: "2026-12-27T09:00:00Z" });
+    await marquerEnvoyeSortant("k3");
+    await acquitterSortant("k3", "2026-12-27T09:05:00Z");
+    const aRenvoyer = await listerAReenvoyer();
+    expect(aRenvoyer.some((e) => e.cle === "k3")).toBe(false);
+  });
+
+  it("envois simultanés : même clé, une seule ligne, tentatives incrémentées", async () => {
+    await enqueuerSortant({ cle: "k4", entite: "note", operation: "creer", donnees: { valeur: 5 }, creeLe: "2026-12-27T09:00:00Z" });
+    await Promise.all([marquerEnvoyeSortant("k4"), marquerEnvoyeSortant("k4")]);
+    const row = await db.syncFileSortante.findUnique({ where: { cle: "k4" } });
+    expect(row?.tentatives).toBeGreaterThanOrEqual(2);
+  });
+
+  it("échec puis reprise conserve l'élément", async () => {
+    await enqueuerSortant({ cle: "k5", entite: "note", operation: "creer", donnees: { valeur: 5 }, creeLe: "2026-12-27T09:00:00Z" });
+    await echecSortant("k5", "réseau");
+    const aRenvoyer = await listerAReenvoyer();
+    expect(aRenvoyer.some((e) => e.cle === "k5")).toBe(true);
+  });
+
+  it("redémarrage : éléments envoyés non acquittés repassent en attente", async () => {
+    await enqueuerSortant({ cle: "k6", entite: "note", operation: "creer", donnees: { valeur: 5 }, creeLe: "2026-12-27T09:00:00Z" });
+    await marquerEnvoyeSortant("k6");
+    await reinitialiserEnvoyeNonAcquittes();
+    const row = await db.syncFileSortante.findUnique({ where: { cle: "k6" } });
+    expect(row?.statut).toBe("en_attente");
+  });
+});
+
+describe("4.x - données reçues mettent à jour les tables lues", () => {
+  it("note reçue crée EvaluationCentrale et NoteEvaluation", async () => {
+    const ev = {
+      idEvenement: "ev-note-table",
+      entite: "note",
+      idCentral: "eval-table-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: {
+        teacherId: "ens-1",
+        code: "UE1",
+        course: "Cours",
+        group: "G1",
+        evaluation: "CC1",
+        etudiants: "[]",
+        statut: "soumis",
+        notes: [{ etudiantId: "etu-1", valeur: 12.5 }],
+      },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const evalRow = await db.evaluationCentrale.findUnique({ where: { id: "eval-table-1" } });
+    expect(evalRow?.statut).toBe("soumis");
+    const note = await db.noteEvaluation.findUnique({ where: { evaluationId_etudiantId: { evaluationId: "eval-table-1", etudiantId: "etu-1" } } });
+    expect(note?.valeur).toBe(12.5);
+    await db.noteEvaluation.deleteMany({ where: { evaluationId: "eval-table-1" } });
+    await db.evaluationCentrale.delete({ where: { id: "eval-table-1" } });
+  });
+
+  it("appel reçu crée SessionAttendance", async () => {
+    const course = await db.course.create({ data: { id: "c-appel", code: "CAPP", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
+    const slot = await db.scheduleSlot.create({ data: { id: "slot-appel", courseId: course.id, day: 1, start: "08:00", end: "10:00", kind: "CM", room: "R", teacher: "T", group: "G", semester: "S1", year: "2026" } });
+    const student = await db.student.create({ data: { id: "stu-appel", studentNumber: "SA1", firstName: "A", lastName: "B", email: "sa1@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
+    const ev = {
+      idEvenement: "ev-appel-table",
+      entite: "appel",
+      idCentral: "slot-appel",
+      version: 1,
+      date: "2026-12-01",
+      operation: "mettre_a_jour" as const,
+      donnees: { slotId: "slot-appel", teacherId: "ens-1", recordedAt: "2026-12-01T08:00:00Z", entries: [{ studentId: "stu-appel", status: "ABSENT" }] },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const att = await db.sessionAttendance.findUnique({ where: { slotId_studentId: { slotId: "slot-appel", studentId: "stu-appel" } } });
+    expect(att?.status).toBe("ABSENT");
+    await db.sessionAttendance.deleteMany({ where: { slotId: "slot-appel" } });
+    await db.student.delete({ where: { id: "stu-appel" } });
+    await db.scheduleSlot.delete({ where: { id: "slot-appel" } });
+    await db.course.delete({ where: { id: "c-appel" } });
+  });
+
+  it("message reçu crée Message dans conversation existante", async () => {
+    const teacher = await db.teacher.create({ data: { id: "t-msg", teacherNumber: "TM1", firstName: "A", lastName: "B", email: "tm1@test.com", passwordHash: "x" } });
+    const conv = await db.conversation.create({ data: { id: "conv-msg", type: "administration", teacherId: teacher.id, lastMessageAt: new Date() } });
+    const ev = {
+      idEvenement: "ev-msg-table",
+      entite: "message",
+      idCentral: "msg-table-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { conversationId: "conv-msg", auteurRole: "enseignant", auteurId: "t-msg", texte: "bonjour", pieces: [], creeLe: "2026-12-01T09:00:00Z" },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const m = await db.message.findUnique({ where: { id: "msg-table-1" } });
+    expect(m?.texte).toBe("bonjour");
+    await db.message.deleteMany({ where: { conversationId: "conv-msg" } });
+    await db.conversation.delete({ where: { id: "conv-msg" } });
+    await db.teacher.delete({ where: { id: "t-msg" } });
+  });
+
+  it("signalement reçu crée ScheduleChangeRequest", async () => {
+    const course = await db.course.create({ data: { id: "c-sig", code: "CSIG", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
+    const slot = await db.scheduleSlot.create({ data: { id: "slot-sig", courseId: course.id, day: 1, start: "08:00", end: "10:00", kind: "CM", room: "R", teacher: "T", group: "G", semester: "S1", year: "2026" } });
+    const teacher = await db.teacher.create({ data: { id: "t-sig", teacherNumber: "TS1", firstName: "A", lastName: "B", email: "ts1@test.com", passwordHash: "x" } });
+    const ev = {
+      idEvenement: "ev-sig-table",
+      entite: "signalement",
+      idCentral: "CHG-2026-ABC",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { reference: "CHG-2026-ABC", slotId: "slot-sig", teacherId: "t-sig", type: "SALLE", motif: "motif", status: "EN_ATTENTE", proposedRoom: "B2" },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const scr = await db.scheduleChangeRequest.findUnique({ where: { reference: "CHG-2026-ABC" } });
+    expect(scr?.type).toBe("SALLE");
+    await db.scheduleChangeRequest.deleteMany({ where: { reference: "CHG-2026-ABC" } });
+    await db.scheduleSlot.delete({ where: { id: "slot-sig" } });
+    await db.course.delete({ where: { id: "c-sig" } });
+    await db.teacher.delete({ where: { id: "t-sig" } });
+  });
+
+  it("envoi non confirmé représenté une seule fois", async () => {
+    await enqueuerSortant({ cle: "k-uniq", entite: "note", operation: "creer", donnees: { valeur: 1 }, creeLe: "2026-12-27T09:00:00Z" });
+    await enqueuerSortant({ cle: "k-uniq", entite: "note", operation: "creer", donnees: { valeur: 2 }, creeLe: "2026-12-27T09:00:00Z" });
+    const n = await db.syncFileSortante.count({ where: { cle: "k-uniq" } });
+    expect(n).toBe(1);
+    const row = await db.syncFileSortante.findUnique({ where: { cle: "k-uniq" } });
+    expect(row?.statut).not.toBe("acquitte");
+  });
+});
+
+describe("sortant - API centrale", () => {
+  it("GET avec clé invalide : 401", async () => {
+    const { GET } = await import("@/app/api/v1/central/sortant/route");
+    const req = new Request("http://localhost/api/v1/central/sortant", { headers: { authorization: "Bearer mauvaise" } });
+    const res = await GET(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("GET puis accusé de réception retire de la liste", async () => {
+    await enqueuerSortant({ cle: "s-api", entite: "note", operation: "creer", donnees: { valeur: 1 }, creeLe: "2026-12-27T09:00:00Z" });
+    const { GET, POST } = await import("@/app/api/v1/central/sortant/route");
+    const get1 = await GET(new Request("http://localhost/api/v1/central/sortant", { headers: { authorization: `Bearer ${CLE}` } }));
+    const j1 = await get1.json();
+    expect(j1.elements.some((e: any) => e.cle === "s-api")).toBe(true);
+    const post = await POST(new Request("http://localhost/api/v1/central/sortant", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${CLE}` },
+      body: JSON.stringify({ cle: "s-api", acquitter: true }),
+    }));
+    expect(post.status).toBe(200);
+    const get2 = await GET(new Request("http://localhost/api/v1/central/sortant", { headers: { authorization: `Bearer ${CLE}` } }));
+    const j2 = await get2.json();
+    expect(j2.elements.some((e: any) => e.cle === "s-api")).toBe(false);
+  });
+});
+
+describe("central-source - données mises à jour", () => {
+  it("configuration reçue met à jour ConfigurationEtablissement", async () => {
+    const ev = {
+      idEvenement: "ev-cfg",
+      entite: "configuration",
+      idCentral: "cfg-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "mettre_a_jour" as const,
+      donnees: { id: "cfg-test", document: { marque: "X" } },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const row = await db.configurationEtablissement.findUnique({ where: { id: "cfg-test" } });
+    expect((row?.document as any)?.marque).toBe("X");
+    await db.configurationEtablissement.delete({ where: { id: "cfg-test" } });
+  });
+
+  it("étudiant reçu met à jour Student", async () => {
+    const ev = {
+      idEvenement: "ev-stu",
+      entite: "etudiant",
+      idCentral: "stu-sync",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { studentNumber: "SYNC1", firstName: "A", lastName: "B", email: "sync1@test.com", program: "P", level: "L1", group: "G", startYear: "2026" },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const row = await db.student.findUnique({ where: { id: "stu-sync" } });
+    expect(row?.firstName).toBe("A");
+    await db.student.delete({ where: { id: "stu-sync" } });
+  });
+});
+
+describe("central-source - toutes données", () => {
+  it("inscription en attente puis rejeu après arrivée de l'étudiant", async () => {
+    const insc = {
+      idEvenement: "ev-insc",
+      entite: "inscription",
+      idCentral: "stu-insc",
+      version: 1,
+      date: "2026-12-01",
+      operation: "mettre_a_jour" as const,
+      donnees: { enrollmentStatus: "INSCRIT", group: "G2" },
+    };
+    const r1 = await recevoirEvenement(insc);
+    expect(r1.statut).toBe("en_attente");
+    const stu = {
+      idEvenement: "ev-stu-insc",
+      entite: "etudiant",
+      idCentral: "stu-insc",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { studentNumber: "INS1", firstName: "A", lastName: "B", email: "ins1@test.com", program: "P", level: "L1", group: "G1", startYear: "2026", enrollmentStatus: "INSCRIT" },
+    };
+    const r2 = await recevoirEvenement(stu);
+    expect(r2.statut).not.toBe("en_attente");
+    const row = await db.student.findUnique({ where: { id: "stu-insc" } });
+    expect(row?.group).toBe("G2");
+    await db.student.delete({ where: { id: "stu-insc" } });
+  });
+
+  it("cours reçu crée Course", async () => {
+    const ev = { idEvenement: "ev-cours", entite: "cours", idCentral: "c-sync", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { code: "CSYNC", title: "Cours sync", teacher: "T", credits: 3, semester: "S1", year: "2026", description: "d" } };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const row = await db.course.findUnique({ where: { id: "c-sync" } });
+    expect(row?.code).toBe("CSYNC");
+    await db.course.delete({ where: { id: "c-sync" } });
+  });
+
+  it("absence reçue crée Absence", async () => {
+    const student = await db.student.create({ data: { id: "stu-abs", studentNumber: "SABS", firstName: "A", lastName: "B", email: "sabs@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
+    const ev = { idEvenement: "ev-abs", entite: "absence", idCentral: "abs-1", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: "stu-abs", date: "2026-12-01", start: "08:00", end: "10:00", kind: "CM", justified: false } };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const n = await db.absence.count({ where: { studentId: "stu-abs" } });
+    expect(n).toBe(1);
+    await db.absence.deleteMany({ where: { studentId: "stu-abs" } });
+    await db.student.delete({ where: { id: "stu-abs" } });
+  });
+
+  it("annonce reçue crée Announcement", async () => {
+    const ev = { idEvenement: "ev-ann", entite: "annonce", idCentral: "ann-sync", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { title: "Titre", body: "Corps", category: "INFORMATION", audience: "STUDENT" } };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const row = await db.announcement.findUnique({ where: { id: "ann-sync" } });
+    expect(row?.title).toBe("Titre");
+    await db.announcement.delete({ where: { id: "ann-sync" } });
+  });
+
+  it("convocation et sanction reçues", async () => {
+    const student = await db.student.create({ data: { id: "stu-cs", studentNumber: "SCS", firstName: "A", lastName: "B", email: "scs@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
+    const c = { idEvenement: "ev-conv", entite: "convocation", idCentral: "conv-sync", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: "stu-cs", location: "Salle A", status: "Programmée" } };
+    const s = { idEvenement: "ev-san", entite: "sanction", idCentral: "san-sync", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: "stu-cs", motif: "m", decision: "d", status: "Active" } };
+    expect((await recevoirEvenement(c)).statut).toBe("applique");
+    expect((await recevoirEvenement(s)).statut).toBe("applique");
+    await db.convocation.deleteMany({ where: { studentId: "stu-cs" } });
+    await db.sanction.deleteMany({ where: { studentId: "stu-cs" } });
+    await db.student.delete({ where: { id: "stu-cs" } });
+  });
+
+  it("conflit : note reçue avec même version mais données différentes", async () => {
+    await recevoirEvenement({ idEvenement: "ev-n1", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-01", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", statut: "enregistre", notes: [{ etudiantId: "e1", valeur: 10 }] } });
+    const r = await recevoirEvenement({ idEvenement: "ev-n2", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-02", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", statut: "soumis", notes: [{ etudiantId: "e1", valeur: 12 }] } });
+    expect(r.statut).toBe("conflit");
+    await db.noteEvaluation.deleteMany({ where: { evaluationId: "n-conf" } });
+    await db.evaluationCentrale.deleteMany({ where: { id: "n-conf" } });
+  });
+});
