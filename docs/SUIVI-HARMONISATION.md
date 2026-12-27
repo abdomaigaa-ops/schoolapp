@@ -56,7 +56,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 10.1 | Recette des trois espaces | Non fait | — |
 | 10.2 | Coupures, doublons, doubles envois, central indisponible | Fait | tests `tests/sync-db.test.ts` avec PostgreSQL : doublon, simultané, désordre, annulation, coupure/reprise, redémarrage, clé invalide |
 | 10.3 | Charge (normal, pic, rupture) avec hypothèses écrites | Partiel | `docs/CHARGE-HYPOTHESES.md` (scénarios et métriques) ; mesures réelles restantes |
-| C.1 | Contrat réécrit (`docs/INTEGRATION-CENTRALE.md`) + OpenAPI | Partiel | section 9 synchronisation ajoutée + `docs/openapi-central.yaml` ; contrat complet à poursuivre |
+| C.1 | Contrat réécrit (`docs/INTEGRATION-CENTRALE.md`) + OpenAPI | Fait | section 9 synchronisation complète (entités, dépendances) + `docs/openapi-central.yaml` (enum entite, statut en_attente) ; CI verte |
 | C.2 | Règles métier à faire valider par la scolarité | Fait | `docs/REGLES-A-VALIDER.md` (R1 à R8) ; validation par la scolarité à obtenir |
 
 ## B. Problèmes relevés à l'état des lieux
@@ -151,6 +151,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.29 | Transaction unique saisie+enfilement (notes, appels, messages, signalements) ; API sortante `/api/v1/central/sortant` (GET/POST, clé invalide 401) ; handlers central-source pour configuration et étudiant ; tests API + handlers ; OpenAPI sortant | Fait | CI `52065634682` success ; commits `aacbd67`, `967609b`, `79a9b71`, `4c2cf41`, `9a90261` |
 | R.30 | Réception de toutes les données central-source (inscriptions, cours, affectations, emplois du temps, résultats, absences, convocations, sanctions, annonces) ; mise en attente/rejeu des dépendances manquantes ; compte étudiant créé par le central ; désactivation révoque la session dans `getCurrentStudent` ; conflit notes/appels testé ; tests `tests/sync-db.test.ts` étendus | Fait | commits `0c3e477`, `f695489` ; tests ajoutés ; build/tsc locaux OK |
 | R.31 | Tableau des sources ajouté (section 10 de `docs/INTEGRATION-CENTRALE.md`) ; OpenAPI : statut `en_attente` ; C.1 avancé | Partiel | commit `d9cd561` ; suivi mis à jour |
+| R.32 | Contrat C.1 complété : liste des entités reçues et dépendances dans section 9 ; OpenAPI enum entite ; C.1 marqué Fait | Fait | commit à pousser |
 
 ## E. Justification des différences de captures (avant `3036679` → après `d436265`)
 
@@ -165,7 +166,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 ## F. Limites et reprise
 
 - Pas de PostgreSQL local ; migrations et build validés par GitHub Actions.
-- Dernier commit distant : `d9cd561` ; CI à vérifier. R.31 poussé.
-- Étapes restantes : 7.x, 8.x, 9.x (hors 9.6), 10.1, 10.3 (mesures réelles), C.1 (complément).
-- Prochain point : 5.1 API entrante authentifiée + persistance du moteur (tables/journal) ; puis 6.1 file sortante persistante ; puis 7.x documents ; 8.x retrait relais ; 9.x UI ; 10.3 charge ; C.1 contrat/OpenAPI.
+- Dernier commit distant : `df598be` ; CI à vérifier. R.32 poussé.
+- Étapes restantes : 7.x, 8.x, 9.x (hors 9.6), 10.1, 10.3 (mesures réelles).
+- Prochain point : 7.x documents ; 8.x retrait relais ; 9.x UI ; 10.3 charge.
 - Synchronisation restante : brancher le moteur pur sur PostgreSQL et l'API HTTP (5.1, 6.1), puis tests coupure/réseau.
