@@ -63,6 +63,104 @@ export type ResultatReception = {
   conflit?: { versionLocale: number; versionEntrante: number; valeursLocale: Record<string, unknown>; valeursEntrante: Record<string, unknown> };
 };
 
+async function appliquerSurTables(e: EvenementEntrantInput): Promise<void> {
+  const d = (e.donnees ?? {}) as Record<string, any>;
+  if (e.entite === "note") {
+    const evaluationId = e.idCentral;
+    await db.evaluationCentrale.upsert({
+      where: { id: evaluationId },
+      create: {
+        id: evaluationId,
+        responsableId: String(d.teacherId ?? ""),
+        ue: String(d.code ?? ""),
+        ueTitre: String(d.course ?? ""),
+        type: "EVAL",
+        groupe: String(d.group ?? ""),
+        intitule: String(d.evaluation ?? ""),
+        etudiants: typeof d.etudiants === "string" ? d.etudiants : "[]",
+        statut: String(d.statut ?? "enregistre"),
+      },
+      update: {
+        responsableId: String(d.teacherId ?? ""),
+        ue: String(d.code ?? ""),
+        ueTitre: String(d.course ?? ""),
+        groupe: String(d.group ?? ""),
+        intitule: String(d.evaluation ?? ""),
+        etudiants: typeof d.etudiants === "string" ? d.etudiants : "[]",
+        statut: String(d.statut ?? "enregistre"),
+      },
+    });
+    const notes = Array.isArray(d.notes) ? d.notes : [];
+    for (const n of notes) {
+      await db.noteEvaluation.upsert({
+        where: { evaluationId_etudiantId: { evaluationId, etudiantId: String(n.etudiantId) } },
+        create: { evaluationId, etudiantId: String(n.etudiantId), valeur: n.valeur ?? null, updatedBy: String(d.teacherId ?? "") },
+        update: { valeur: n.valeur ?? null, updatedBy: String(d.teacherId ?? "") },
+      });
+    }
+    return;
+  }
+  if (e.entite === "appel") {
+    const entries = Array.isArray(d.entries) ? d.entries : [];
+    const recordedAt = d.recordedAt ? new Date(d.recordedAt) : new Date();
+    for (const entry of entries) {
+      await db.sessionAttendance.upsert({
+        where: { slotId_studentId: { slotId: String(d.slotId), studentId: String(entry.studentId) } },
+        create: {
+          slotId: String(d.slotId),
+          studentId: String(entry.studentId),
+          status: String(entry.status),
+          recordedById: String(d.teacherId ?? ""),
+          recordedAt,
+        },
+        update: { status: String(entry.status), recordedById: String(d.teacherId ?? ""), recordedAt },
+      });
+    }
+    return;
+  }
+  if (e.entite === "message") {
+    const conversationId = String(d.conversationId ?? "");
+    const conv = await db.conversation.findUnique({ where: { id: conversationId } });
+    if (!conv) return;
+    const existant = await db.message.findUnique({ where: { id: e.idCentral } });
+    if (existant) return;
+    await db.message.create({
+      data: {
+        id: e.idCentral,
+        conversationId,
+        auteurRole: String(d.auteurRole ?? "enseignant"),
+        auteurId: d.auteurId ? String(d.auteurId) : null,
+        texte: String(d.texte ?? ""),
+        piecesJointes: JSON.stringify(d.pieces ?? []),
+        statut: "envoye",
+        creeLe: d.creeLe ? new Date(d.creeLe) : new Date(),
+      },
+    });
+    return;
+  }
+  if (e.entite === "signalement") {
+    const reference = String(d.reference ?? e.idCentral);
+    const existant = await db.scheduleChangeRequest.findUnique({ where: { reference } });
+    if (existant) return;
+    await db.scheduleChangeRequest.create({
+      data: {
+        reference,
+        slotId: String(d.slotId),
+        teacherId: String(d.teacherId),
+        type: String(d.type),
+        motif: String(d.motif),
+        status: String(d.status ?? "EN_ATTENTE"),
+        proposedRoom: d.proposedRoom ?? null,
+        proposedDay: d.proposedDay ?? null,
+        proposedStart: d.proposedStart ?? null,
+        proposedEnd: d.proposedEnd ?? null,
+        makeupInfo: d.makeupInfo ?? null,
+      },
+    });
+    return;
+  }
+}
+
 /** Reçoit un événement central, le persiste sans doublon, retourne le statut. */
 export async function recevoirEvenement(e: EvenementEntrantInput): Promise<ResultatReception> {
   // Doublon direct par idEvenement.
@@ -94,6 +192,10 @@ export async function recevoirEvenement(e: EvenementEntrantInput): Promise<Resul
       return { statut: "doublon", idEvenement: e.idEvenement };
     }
     throw err;
+  }
+
+  if (resultat.statut !== "obsolete") {
+    await appliquerSurTables(e);
   }
 
   return {
