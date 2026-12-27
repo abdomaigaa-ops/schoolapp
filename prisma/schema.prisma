@@ -440,7 +440,7 @@ model CompteurAbsence {
   comptees  Int @default(0)
   enAttente Int @default(0)
   justifiees Int @default(0)
-  refusees  Int @default(0)
+  refusees Int @default(0)
   /** EXCLUSION_EPREUVE | NOTE_ZERO_SEANCE | ZERO_DEVOIR | DEF ; null : aucune. */
   consequence String?
   defaillant Boolean @default(false)
@@ -1049,4 +1049,11 @@ model PresenceSeanceDoctorant {
   @@unique([seanceId, etudiantId])
   @@index([seanceId])
   @@index([etudiantId])
+}
+
+/// Configuration de l'établissement : marque, calendrier et règles (document JSON).
+model ConfigurationEtablissement {
+  id        String   @id
+  document  Json
+  updatedAt DateTime @updatedAt
 }
