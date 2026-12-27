@@ -75,52 +75,41 @@ export function getSurveillancesMoi(
   return getCentralClient().getSurveillances(student.id, filtres);
 }
 
-/** Séances dérivées des affectations actives + surveillances. */
+/** Séances : lignes en base (SeanceDoctorant) + surveillances affectées. */
 export async function getSeancesMoi(student: EtudiantSession): Promise<SeanceAffecteeView[]> {
   const [affectations, surveillances] = await Promise.all([
     getAffectationsMoi(student),
     getSurveillancesMoi(student),
   ]);
+  const actives = affectations.filter((a) => a.statut === "active" || a.statut === "a_venir");
+  const lignes = actives.length
+    ? await db.seanceDoctorant.findMany({
+        where: { affectationId: { in: actives.map((a) => a.id) } },
+        orderBy: [{ affectationId: "asc" }, { ordre: "asc" }, { id: "asc" }],
+      })
+    : [];
+  const parAffectation = new Map<string, typeof lignes>();
+  for (const ligne of lignes) {
+    const liste = parAffectation.get(ligne.affectationId) ?? [];
+    liste.push(ligne);
+    parAffectation.set(ligne.affectationId, liste);
+  }
   const seances: SeanceAffecteeView[] = [];
-  for (const a of affectations) {
-    if (a.statut !== "active" && a.statut !== "a_venir") continue;
-    if (a.type === "TP") {
+  for (const a of actives) {
+    const role = a.type === "TP" ? ("charge_tp" as const) : ("charge_td" as const);
+    const roleLabel = a.type === "TP" ? "Chargé de TP" : "Chargé de TD";
+    for (const ligne of parAffectation.get(a.id) ?? []) {
       seances.push({
-        id: `sea_${a.id}_1`,
+        id: ligne.id,
         ue: a.ue,
         ueTitre: a.ueTitre,
-        role: "charge_tp",
-        roleLabel: "Chargé de TP",
-        jour: "Lundi",
-        debut: "08:00",
-        fin: "10:00",
-        salle: "Labo info 2",
-        groupe: a.groupes[0] ?? null,
-      });
-      seances.push({
-        id: `sea_${a.id}_2`,
-        ue: a.ue,
-        ueTitre: a.ueTitre,
-        role: "charge_tp",
-        roleLabel: "Chargé de TP",
-        jour: "Mercredi",
-        debut: "14:00",
-        fin: "16:00",
-        salle: "Labo info 2",
-        groupe: a.groupes[0] ?? null,
-      });
-    } else {
-      seances.push({
-        id: `sea_${a.id}_1`,
-        ue: a.ue,
-        ueTitre: a.ueTitre,
-        role: "charge_td",
-        roleLabel: "Chargé de TD",
-        jour: "Jeudi",
-        debut: "10:00",
-        fin: "12:00",
-        salle: "Salle B105",
-        groupe: a.groupes[0] ?? null,
+        role,
+        roleLabel,
+        jour: ligne.jour.charAt(0).toUpperCase() + ligne.jour.slice(1),
+        debut: ligne.debut,
+        fin: ligne.fin,
+        salle: ligne.salle,
+        groupe: ligne.groupe ?? a.groupes[0] ?? null,
       });
     }
   }
