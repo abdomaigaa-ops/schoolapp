@@ -138,6 +138,46 @@ async function appliquerSurTables(e: EvenementEntrantInput): Promise<void> {
     });
     return;
   }
+  if (e.entite === "configuration") {
+    const id = String(d.id ?? "default");
+    await db.configurationEtablissement.upsert({
+      where: { id },
+      create: { id, document: (d.document ?? {}) as any },
+      update: { document: (d.document ?? {}) as any },
+    });
+    return;
+  }
+  if (e.entite === "etudiant") {
+    const id = e.idCentral;
+    await db.student.upsert({
+      where: { id },
+      create: {
+        id,
+        studentNumber: String(d.studentNumber ?? id),
+        firstName: String(d.firstName ?? ""),
+        lastName: String(d.lastName ?? ""),
+        email: String(d.email ?? `${id}@example.com`),
+        passwordHash: String(d.passwordHash ?? ""),
+        program: String(d.program ?? ""),
+        level: String(d.level ?? ""),
+        group: String(d.group ?? ""),
+        enrollmentStatus: String(d.enrollmentStatus ?? "INSCRIT"),
+        startYear: String(d.startYear ?? ""),
+      },
+      update: {
+        studentNumber: String(d.studentNumber ?? id),
+        firstName: String(d.firstName ?? ""),
+        lastName: String(d.lastName ?? ""),
+        email: String(d.email ?? `${id}@example.com`),
+        program: String(d.program ?? ""),
+        level: String(d.level ?? ""),
+        group: String(d.group ?? ""),
+        enrollmentStatus: String(d.enrollmentStatus ?? "INSCRIT"),
+        startYear: String(d.startYear ?? ""),
+      },
+    });
+    return;
+  }
   if (e.entite === "signalement") {
     const reference = String(d.reference ?? e.idCentral);
     const existant = await db.scheduleChangeRequest.findUnique({ where: { reference } });
@@ -216,9 +256,9 @@ export type ElementSortantInput = {
   creeLe?: string;
 };
 
-export async function enqueuerSortant(input: ElementSortantInput) {
+export async function enqueuerSortant(input: ElementSortantInput, client: any = db) {
   try {
-    return await db.syncFileSortante.create({
+    return await client.syncFileSortante.create({
       data: {
         cle: input.cle,
         entite: input.entite,
@@ -230,7 +270,7 @@ export async function enqueuerSortant(input: ElementSortantInput) {
     });
   } catch (err: any) {
     if (err?.code === "P2002") {
-      return db.syncFileSortante.findUnique({ where: { cle: input.cle } });
+      return client.syncFileSortante.findUnique({ where: { cle: input.cle } });
     }
     throw err;
   }
