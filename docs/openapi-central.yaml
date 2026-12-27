@@ -1,58 +1,154 @@
 openapi: 3.0.3
 info:
-  title: Plateforme centrale - API d'integration
+  title: U-Connect — Synchronisation centrale
   version: 1.0.0
+  description: Contrat minimal de l'API de synchronisation entrante authentifiée et de la file sortante persistante.
+servers:
+  - url: http://localhost:3000
+    description: Développement local
 paths:
   /api/v1/central/sync:
     post:
-      summary: Reception d'un evenement de synchronisation
+      summary: Recevoir un événement central
+      description: API entrante authentifiée par clé (Bearer ou X-Central-Key). Persiste l'événement sans doublon et retourne le statut.
       security:
-        - CentralApiKey: []
+        - bearerAuth: []
+        - centralKey: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [idEvenement, entite, idCentral, version, date, operation, donnees]
-              properties:
-                idEvenement: { type: string }
-                entite:
-                  type: string
-                  enum: [etudiant, compte, inscription, cours, affectation, emploiDuTemps, note, appel, message, absence, convocation, sanction, resultat, annonce, configuration, signalement, documentOfficiel]
-                idCentral: { type: string }
-                version: { type: integer }
-                date: { type: string, format: date-time }
-                operation: { type: string, enum: [creer, mettre_a_jour, annuler] }
-                donnees: { type: object }
-                auteur: { type: string }
-                annule: { type: boolean }
+              $ref: '#/components/schemas/EvenementEntrant'
       responses:
         '200':
-          description: Evenement traite
+          description: Événement traité
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultatReception'
         '400':
-          description: Evenement invalide
+          description: Corps invalide ou champ manquant
         '401':
-          description: Cle invalide
-  /api/v1/central/sync/outgoing:
+          description: Clé invalide
+        '500':
+          description: Erreur serveur
+  /api/v1/central/sortant:
     get:
-      summary: Liste des evenements sortants a acquitter
+      summary: Lister la file sortante non acquittée
+      description: Retourne les éléments sortants à renvoyer (statut != acquitte).
       security:
-        - CentralApiKey: []
+        - bearerAuth: []
+        - centralKey: []
       responses:
         '200':
-          description: Liste des evenements
-  /api/v1/central/sync/ack:
+          description: Liste des éléments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  elements:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ElementSortant'
+        '401':
+          description: Clé invalide
     post:
-      summary: Acquittement d'un evenement sortant
+      summary: Accuser réception ou marquer envoyé
+      description: Marque un élément comme envoyé (statut envoye) et/ou acquitté (acquitte).
       security:
-        - CentralApiKey: []
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccuseReception'
       responses:
         '200':
-          description: Acquitte
+          description: OK
+        '400':
+          description: Clé manquante
+        '401':
+          description: Clé invalide
 components:
   securitySchemes:
-    CentralApiKey:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    centralKey:
       type: apiKey
       in: header
-      name: x-central-key
+      name: X-Central-Key
+  schemas:
+    EvenementEntrant:
+      type: object
+      required: [idEvenement, entite, idCentral, version, date, operation, donnees]
+      properties:
+        idEvenement:
+          type: string
+        entite:
+          type: string
+          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, documentOfficiel]
+        idCentral:
+          type: string
+        version:
+          type: integer
+        date:
+          type: string
+        operation:
+          type: string
+          enum: [creer, mettre_a_jour, annuler]
+        donnees:
+          type: object
+        auteur:
+          type: string
+        annule:
+          type: boolean
+    ResultatReception:
+      type: object
+      properties:
+        statut:
+          type: string
+          enum: [applique, doublon, obsolete, annulation, conflit, en_attente]
+        idEvenement:
+          type: string
+        conflit:
+          type: object
+    ElementSortant:
+      type: object
+      properties:
+        cle:
+          type: string
+        entite:
+          type: string
+        idCentral:
+          type: string
+          nullable: true
+        operation:
+          type: string
+          enum: [creer, mettre_a_jour, annuler]
+        donnees:
+          type: object
+        creeLe:
+          type: string
+          format: date-time
+        statut:
+          type: string
+          enum: [en_attente, envoye, echec, acquitte]
+    AccuseReception:
+      type: object
+      required: [cle]
+      properties:
+        cle:
+          type: string
+        statut:
+          type: string
+          enum: [envoye, acquitte]
+        acquitter:
+          type: boolean
+        acquitteLe:
+          type: string
+          format: date-time
