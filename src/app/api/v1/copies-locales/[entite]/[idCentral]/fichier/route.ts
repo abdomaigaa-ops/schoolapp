@@ -1,72 +1,14 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { getCurrentStudent, getStudentId } from "@/lib/session";
+import { getStudentId } from "@/lib/session";
 import { getCurrentTeacher } from "@/lib/teacher-session";
 import {
   CopieLocaleErreur,
+  accesCopieLocale,
   estEntiteCopieLocale,
   obtenirCopieLocale,
-  type EntiteCopieLocale,
 } from "@/features/documents/server/copie-locale";
-import { verifierAccesAnnonce } from "@/features/annonces/server/annonce-service";
-import {
-  assertFileForDoctorantAccess,
-  assertFileForStudentAccess,
-  assertFileForTeacherAccess,
-} from "@/features/support-cours/server/support-access";
-import { estDoctorant } from "@/features/doctorant/server/moi";
 
 export const dynamic = "force-dynamic";
-
-async function accesAutorise(
-  entite: EntiteCopieLocale,
-  idCentral: string,
-  session: { teacherId: string | null; studentId: string | null; doctorant: boolean },
-): Promise<number | null> {
-  if (entite === "CONVOCATION" || entite === "SANCTION") {
-    if (!session.studentId) return 403;
-    const where = {
-      studentId: session.studentId,
-      OR: [{ id: idCentral }, { reference: idCentral }],
-    };
-    const trouve =
-      entite === "CONVOCATION"
-        ? await db.convocation.findFirst({ where, select: { id: true } })
-        : await db.sanction.findFirst({ where, select: { id: true } });
-    return trouve ? null : 404;
-  }
-  if (entite === "DOCUMENT") {
-    if (!session.studentId) return 403;
-    const doc = await db.documentOfficiel.findUnique({
-      where: { id: idCentral },
-      select: { studentId: true },
-    });
-    return doc && doc.studentId === session.studentId ? null : 404;
-  }
-  if (entite === "ANNONCE") {
-    const acteur = session.teacherId
-      ? { type: "ENSEIGNANT" as const, id: session.teacherId }
-      : session.studentId
-        ? { type: "ETUDIANT" as const, id: session.studentId }
-        : null;
-    if (!acteur) return 401;
-    const acces = await verifierAccesAnnonce(acteur, idCentral);
-    return acces.ok ? null : acces.status;
-  }
-  try {
-    if (session.teacherId) {
-      await assertFileForTeacherAccess(session.teacherId, idCentral);
-    } else if (session.studentId) {
-      if (session.doctorant) await assertFileForDoctorantAccess(session.studentId, idCentral);
-      else await assertFileForStudentAccess(session.studentId, idCentral);
-    } else {
-      return 401;
-    }
-    return null;
-  } catch {
-    return 404;
-  }
-}
 
 export async function GET(
   request: Request,
@@ -82,11 +24,9 @@ export async function GET(
   if (!teacher && !studentId) {
     return NextResponse.json({ erreur: "NON_AUTORISE" }, { status: 401 });
   }
-  const student = !teacher && studentId ? await getCurrentStudent() : null;
-  const refus = await accesAutorise(entite, idCentral, {
+  const refus = await accesCopieLocale(entite, idCentral, {
     teacherId: teacher?.id ?? null,
     studentId: studentId ?? null,
-    doctorant: student ? estDoctorant(student) : false,
   });
   if (refus !== null) {
     return NextResponse.json(
