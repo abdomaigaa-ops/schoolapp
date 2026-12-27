@@ -28,6 +28,7 @@ import {
   lireConfigurationLocale,
 } from "@/lib/configuration-locale";
 import { reglesDepuisMarque } from "@/lib/modules";
+import { dateOfSlot, isSlotToday } from "@/lib/teacher-schedule";
 
 const DOCUMENT = {
   profilEtablissement: "UNIVERSITE_LMD",
@@ -66,6 +67,23 @@ describe("configuration de l'établissement en base", () => {
     const calendrier = brand.extra.calendrier as { semaineCourante: number };
     expect(calendrier.semaineCourante).toBe(12);
     expect(reglesDepuisMarque(brand).seuilValidation).toBe(10);
+    // Le calendrier lu en base pilote les calculs de date des écrans.
+    expect(dateOfSlot(12, 4).getDate()).toBe(17);
+    expect(isSlotToday(12, 4)).toBe(true);
+  });
+
+  it("un autre calendrier en base décale les dates des séances", async () => {
+    await enregistrerConfigurationLocale({
+      ...DOCUMENT,
+      extra: {
+        ...DOCUMENT.extra,
+        calendrier: { ...DOCUMENT.extra.calendrier, semestreDebut: "2026-10-05", nombreSemaines: 12, semaineCourante: 1 },
+      },
+    });
+    await getBrand();
+    expect(dateOfSlot(1, 1).getDate()).toBe(5);
+    expect(dateOfSlot(1, 1).getMonth()).toBe(9);
+    expect(isSlotToday(12, 4)).toBe(false);
   });
 
   it("sans ligne en base, getBrand garde le repli local", async () => {

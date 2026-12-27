@@ -3,6 +3,7 @@ import { modeCentral } from "./central/config";
 import { getConfigurationCentrale } from "./central/configuration";
 import { lireConfigurationLocale } from "./configuration-locale";
 import { DEFAULT_BRAND, validateBrand, type Brand } from "./brand-base";
+import { calendrierDepuisMarque, setCalendrierActif } from "./calendrier";
 
 /**
  * Configuration de la marque côté serveur. La partie client-safe (types,
@@ -45,8 +46,11 @@ async function loadBrand(): Promise<Brand> {
  * variable PROFIL_ETABLISSEMENT > défaut ECOLE_INGENIEUR. Sans variable,
  * la production reste donc sur le profil école.
  *
- * Mise en cache serveur (3 minutes).
+ * Mise en cache serveur (3 minutes). Le calendrier pédagogique de la marque
+ * devient le calendrier actif du rendu.
  */
-export function getBrand(): Promise<Brand> {
-  return cached("brand", 3 * 60_000, loadBrand);
+export async function getBrand(): Promise<Brand> {
+  const brand = await cached("brand", 3 * 60_000, loadBrand);
+  setCalendrierActif(calendrierDepuisMarque(brand));
+  return brand;
 }
