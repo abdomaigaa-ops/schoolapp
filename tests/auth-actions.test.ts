@@ -151,6 +151,36 @@ describe("loginAction (étudiant)", () => {
     expect(revokeCurrentStudentSession).toHaveBeenCalled();
   });
 
+  it("compte créé par le central : connexion réussie", async () => {
+    studentFindFirst.mockResolvedValueOnce({
+      id: "stu-central",
+      passwordHash: "hash-central",
+      enrollmentStatus: "INSCRIT",
+      level: "Licence 2",
+    });
+    verifyPassword.mockReturnValueOnce(true);
+    await expect(
+      loginAction({}, form({ identifiant: "stu-central", motDePasse: "secret" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/tableau-de-bord");
+    expect(createStudentSession).toHaveBeenCalledWith("stu-central", false);
+  });
+
+  it("compte désactivé : connexion refusée", async () => {
+    studentFindFirst.mockResolvedValueOnce({
+      id: "stu-desactive",
+      passwordHash: "hash",
+      enrollmentStatus: "DESACTIVE",
+      level: "Licence 2",
+    });
+    verifyPassword.mockReturnValueOnce(true);
+    const state = await loginAction(
+      {},
+      form({ identifiant: "stu-desactive", motDePasse: "secret" }),
+    );
+    expect(state.error).toContain("en attente de validation");
+    expect(createStudentSession).not.toHaveBeenCalled();
+  });
+
   it("échec : identifiants incorrects", async () => {
     studentFindFirst.mockResolvedValueOnce({
       id: "s2",
