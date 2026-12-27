@@ -76,6 +76,64 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
     expect(n).toBe(1);
   });
 
+  it("annule la réception entière après une erreur métier et permet le rejeu", async () => {
+    const invalide = {
+      idEvenement: "ev-atomic-retry",
+      entite: "note",
+      idCentral: "n-atomic-retry",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: {
+        teacherId: "t",
+        code: "UE",
+        course: "C",
+        group: "G",
+        evaluation: "E",
+        statut: "enregistre",
+        notes: [{ etudiantId: "e-atomic-retry", valeur: "pas-une-note" }],
+      },
+    };
+
+    await expect(recevoirEvenement(invalide)).rejects.toThrow();
+    expect(
+      await db.syncEvenementEntrant.findUnique({
+        where: { idEvenement: invalide.idEvenement },
+      }),
+    ).toBeNull();
+    expect(
+      await db.evaluationCentrale.findUnique({
+        where: { id: invalide.idCentral },
+      }),
+    ).toBeNull();
+
+    const rejoue = await recevoirEvenement({
+      ...invalide,
+      donnees: {
+        ...invalide.donnees,
+        notes: [{ etudiantId: "e-atomic-retry", valeur: 10 }],
+      },
+    });
+    expect(rejoue.statut).toBe("applique");
+    expect(
+      await db.noteEvaluation.findUnique({
+        where: {
+          evaluationId_etudiantId: {
+            evaluationId: invalide.idCentral,
+            etudiantId: "e-atomic-retry",
+          },
+        },
+      }),
+    ).toMatchObject({ valeur: 10 });
+
+    await db.noteEvaluation.deleteMany({
+      where: { evaluationId: invalide.idCentral },
+    });
+    await db.evaluationCentrale.delete({
+      where: { id: invalide.idCentral },
+    });
+  });
+
   it("désordre : version obsolète ignorée, valeur récente conservée", async () => {
     await recevoirEvenement({
       idEvenement: "ev-v1",

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 import {
   appliquerEvenement,
   appliquerModificationLocale,
@@ -43,8 +44,14 @@ function versEvenementEntrant(row: {
   };
 }
 
-export async function lireEntite(entite: string, idCentral: string): Promise<EntiteLocale | null> {
-  const rows = await db.syncEvenementEntrant.findMany({
+type DatabaseClient = Prisma.TransactionClient | typeof db;
+
+export async function lireEntite(
+  entite: string,
+  idCentral: string,
+  client: DatabaseClient = db,
+): Promise<EntiteLocale | null> {
+  const rows = await client.syncEvenementEntrant.findMany({
     where: { entite, idCentral },
     orderBy: { dateReception: "asc" },
   });
@@ -71,7 +78,11 @@ class DependanceManquante extends Error {
 
 let rejeuEnCours = false;
 
-async function appliquerSurTables(e: EvenementEntrantInput): Promise<void> {
+async function appliquerSurTables(
+  e: EvenementEntrantInput,
+  client: DatabaseClient = db,
+): Promise<void> {
+  const db = client;
   const d = (e.donnees ?? {}) as Record<string, any>;
   const annulation = e.operation === "annuler" || e.annule === true;
 
@@ -552,9 +563,19 @@ async function rejouerEnAttente() {
           annule: row.annule,
         };
         try {
-          await appliquerSurTables(e);
-          await db.syncEvenementEntrant.update({ where: { idEvenement: row.idEvenement }, data: { statut: "applique" } });
-          changed = true;
+          const applique = await db.$transaction(async (tx) => {
+            const actuel = await tx.syncEvenementEntrant.findUnique({
+              where: { idEvenement: row.idEvenement },
+            });
+            if (!actuel || actuel.statut !== "en_attente") return false;
+            await appliquerSurTables(e, tx);
+            await tx.syncEvenementEntrant.update({
+              where: { idEvenement: row.idEvenement },
+              data: { statut: "applique" },
+            });
+            return true;
+          });
+          changed = changed || applique;
         } catch (err: any) {
           if (err?.name === "DependanceManquante") {
             // reste en attente
@@ -572,56 +593,84 @@ async function rejouerEnAttente() {
 export async function recevoirEvenement(e: EvenementEntrantInput): Promise<ResultatReception> {
   await rejouerEnAttente();
 
-  const existant = await db.syncEvenementEntrant.findUnique({ where: { idEvenement: e.idEvenement } });
-  if (existant) {
-    return { statut: "doublon", idEvenement: e.idEvenement };
-  }
-
-  const current = await lireEntite(e.entite, e.idCentral);
-  const resultat = appliquerEvenement(current, e, new Date().toISOString());
-
-  try {
-    await db.syncEvenementEntrant.create({
-      data: {
-        idEvenement: e.idEvenement,
-        entite: e.entite,
-        idCentral: e.idCentral,
-        version: e.version,
-        date: e.date,
-        operation: e.operation,
-        donnees: e.donnees as any,
-        auteur: e.auteur ?? null,
-        annule: e.annule ?? e.operation === "annuler",
-        statut: resultat.statut,
-      },
-    });
-  } catch (err: any) {
-    if (err?.code === "P2002") {
-      return { statut: "doublon", idEvenement: e.idEvenement };
-    }
-    throw err;
-  }
-
-  if (resultat.statut === "applique" || resultat.statut === "annulation") {
+  for (let tentative = 0; ; tentative += 1) {
     try {
-      await appliquerSurTables(e);
-    } catch (err: any) {
-      if (err?.name === "DependanceManquante") {
-        await db.syncEvenementEntrant.update({ where: { idEvenement: e.idEvenement }, data: { statut: "en_attente" } });
-        await rejouerEnAttente();
-        return { statut: "en_attente", idEvenement: e.idEvenement };
+      const resultat = await db.$transaction(
+        async (tx): Promise<ResultatReception> => {
+          const existant = await tx.syncEvenementEntrant.findUnique({
+            where: { idEvenement: e.idEvenement },
+          });
+          if (existant) return { statut: "doublon", idEvenement: e.idEvenement };
+
+          const current = await lireEntite(e.entite, e.idCentral, tx);
+          const application = appliquerEvenement(current, e, new Date().toISOString());
+
+          await tx.syncEvenementEntrant.create({
+            data: {
+              idEvenement: e.idEvenement,
+              entite: e.entite,
+              idCentral: e.idCentral,
+              version: e.version,
+              date: e.date,
+              operation: e.operation,
+              donnees: e.donnees as any,
+              auteur: e.auteur ?? null,
+              annule: e.annule ?? e.operation === "annuler",
+              statut: application.statut,
+            },
+          });
+
+          let statut: ResultatReception["statut"] = application.statut;
+          if (statut === "applique" || statut === "annulation") {
+            try {
+              await appliquerSurTables(e, tx);
+            } catch (error) {
+              if (!(error instanceof DependanceManquante)) throw error;
+              statut = "en_attente";
+              await tx.syncEvenementEntrant.update({
+                where: { idEvenement: e.idEvenement },
+                data: { statut },
+              });
+            }
+          }
+
+          return {
+            statut,
+            idEvenement: e.idEvenement,
+            conflit: application.conflit,
+          };
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+
+      await rejouerEnAttente();
+      return resultat;
+    } catch (error) {
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        const evenementExistant = await db.syncEvenementEntrant.findUnique({
+          where: { idEvenement: e.idEvenement },
+        });
+        if (evenementExistant) {
+          return { statut: "doublon", idEvenement: e.idEvenement };
+        }
       }
-      throw err;
+      if (
+        tentative < 2 &&
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "P2034"
+      ) {
+        continue;
+      }
+      throw error;
     }
   }
-
-  await rejouerEnAttente();
-
-  return {
-    statut: resultat.statut,
-    idEvenement: e.idEvenement,
-    conflit: resultat.conflit,
-  };
 }
 
 export type ElementSortantInput = {
