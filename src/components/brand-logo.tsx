@@ -2,14 +2,14 @@
 
 import { useBrand } from "./brand-provider";
 import { Emblem } from "./emblem";
-import { SCHOOL_SIGLA } from "@/lib/brand";
+import { SCHOOL_SIGLA } from "@/lib/brand-base";
 
 /**
  * Logo de la marque : celui fourni par le logiciel de gestion s'il existe,
  * sinon l'emblème de repli. Même usage dans la barre du haut, le tiroir
  * et l'écran de connexion.
  */
-export function BrandLogo({ size = 28, className = "" }: { size?: number; className?: string }) {
+export function BrandLogo({ size = 28, className = "": { size?: number; className?: string }) {
   const brand = useBrand();
   const logo = brand.logo;
 

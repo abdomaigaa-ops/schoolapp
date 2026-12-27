@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { DEFAULT_BRAND, type Brand } from "@/lib/brand";
+import { DEFAULT_BRAND, type Brand } from "@/lib/brand-base";
 
 const BrandContext = createContext<Brand>(DEFAULT_BRAND);
 
