@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { enqueuerSortant } from "@/features/synchronisation/server/sync-service";
 import { createNotification } from "@/lib/notifications";
 import { createTeacherNotification, getTeacherUnreadCount } from "./notifications";
 import { publish } from "./events";
@@ -90,12 +91,6 @@ function messageVersView(m: {
   };
 }
 
-/**
- * Non lus d'une conversation pour un rôle : messages reçus (auteur = autre
- * partie) encore au statut « envoye ». Le statut passe à « lu » quand le
- * destinataire ouvre la conversation (markConversationRead), ce qui rend le
- * comptage indépendant des horloges et cohérent avec l'état affiché des bulles.
- */
 async function compterNonLus(
   role: "enseignant" | "etudiant",
   conv: { id: string; teacherLastReadAt: Date | null; studentLastReadAt: Date | null },
@@ -326,10 +321,6 @@ export async function getConversation(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Envoi de message (optimiste côté client, idempotent côté serveur)
-// ---------------------------------------------------------------------------
-
 const globalForRate = globalThis as unknown as { __uconnectMsgRate?: Map<string, number[]> };
 
 function verifierDebit(acteur: Pick<Acteur, "role" | "id">): void {
@@ -415,6 +406,13 @@ export async function sendMessage(
       creeLe: maintenant,
     },
   });
+  await enqueuerSortant({
+    cle: `message:${message.id}`,
+    entite: "message",
+    idCentral: message.id,
+    operation: "creer",
+    donnees: { conversationId, auteurRole, auteurId: acteur.id, texte, pieces, creeLe: maintenant.toISOString() } as Record<string, unknown>,
+  });
   await db.conversation.update({
     where: { id: conversationId },
     data: {
@@ -454,7 +452,6 @@ export async function sendMessage(
     });
   }
 
-  // Compteur du destinataire.
   if (acteur.role === "enseignant") {
     const total = conv.studentId
       ? await getUnreadCounter({ role: "etudiant", id: conv.studentId })
@@ -509,10 +506,6 @@ export async function markConversationRead(
   return { total_non_lus: total };
 }
 
-/**
- * Total des non lus « boîte de réception » : messages reçus non lus des fils
- * en Réception (les archives et la corbeille ne comptent pas).
- */
 export async function getUnreadCounter(acteur: Pick<Acteur, "role" | "id">): Promise<number> {
   if (acteur.role === "enseignant") {
     return db.message.count({
@@ -652,7 +645,6 @@ export async function listInterlocuteurs(teacherId: string, q?: string | null): 
   };
 }
 
-/** Canaux SSE d'un acteur (les événements de ses conversations y sont publiés). */
 export function canauxActeur(acteur: Pick<Acteur, "role" | "id">): string[] {
   return [acteur.role === "enseignant" ? `teacher:${acteur.id}` : `student:${acteur.id}`];
 }
