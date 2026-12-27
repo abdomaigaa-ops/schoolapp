@@ -1,6 +1,6 @@
 # Appels au central restants (consultation locale d'abord)
 
-Mise à jour : 27/12/2026 — branche `fix/sync-conflict-preserves-db`.
+Mise à jour : 27/12/2026 — branche `fix/sync-conflict-preserves-db`. Voir aussi `docs/SUIVI-HARMONISATION.md`, section G.
 
 Règle : la consultation d'un document ou d'un fichier ne doit plus appeler le central. Le central n'intervient que pour recevoir des données (écriture) ou pour les services de travail encore non migrés.
 
