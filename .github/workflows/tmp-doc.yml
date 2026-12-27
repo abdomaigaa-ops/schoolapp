@@ -1,0 +1,26 @@
+name: tmp doc 8
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ contains(github.event.head_commit.message, '[run-doc]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+      - name: Appliquer
+        run: |
+          python3 .github/tmp-doc8.py
+          rm -f .github/tmp-doc8.py .github/workflows/tmp-doc.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "docs: étape 8, pièces jointes et reprise [skip-tmp-copies]"
+          git push
