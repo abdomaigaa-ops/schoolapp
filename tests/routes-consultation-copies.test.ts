@@ -18,6 +18,7 @@ const m = vi.hoisted(() => {
     assignments: any[];
     courses: any[];
     fichiers: any[];
+    affectations: any[];
   } = {
     copies: [],
     students: {},
@@ -29,6 +30,7 @@ const m = vi.hoisted(() => {
     assignments: [],
     courses: [],
     fichiers: [],
+    affectations: [],
   };
   return {
     state,
@@ -101,8 +103,10 @@ const m = vi.hoisted(() => {
       async (args: any) => state.fichiers.find((f) => f.id === args?.where?.id) ?? null,
     ),
     conversationFindMany: vi.fn(async () => []),
-    getAffectationsMoi: vi.fn(async (student: { id: string }) =>
-      student.id === "etu-D" ? [{ ue: "CODE1", statut: "active" }] : [],
+    affectationFindMany: vi.fn(async (args: any) =>
+      state.affectations
+        .filter((a) => a.studentId === args?.where?.studentId)
+        .map((a) => ({ ue: a.ue, statut: a.statut })),
     ),
   };
 });
@@ -121,6 +125,7 @@ vi.mock("@/lib/db", () => ({
     course: { findUnique: m.courseFindUnique },
     fichierMessage: { findUnique: m.fichierMessageFindUnique },
     conversation: { findMany: m.conversationFindMany },
+    affectationCentrale: { findMany: m.affectationFindMany },
   },
 }));
 vi.mock("@/lib/session", () => ({
@@ -144,7 +149,6 @@ vi.mock("@/lib/central/relais", () => ({
 }));
 vi.mock("@/features/doctorant/server/moi", () => ({
   estDoctorant: (s: { level?: string } | null) => /^doctorat/i.test(s?.level ?? ""),
-  getAffectationsMoi: m.getAffectationsMoi,
 }));
 
 import { GET as getDocumentPdf } from "@/app/api/documents/[id]/pdf/route";
@@ -214,6 +218,7 @@ function resetState() {
     { id: "doc-1", studentId: "etu-A" },
   ];
   s.courses = [{ id: "c1", code: "CODE1" }];
+  s.affectations = [{ studentId: "etu-D", ue: "CODE1", statut: "active" }];
   s.supportItems = ["fic-1", "fic-abs", "fic-can"].map((id) => ({
     id,
     courseId: "c1",
@@ -426,7 +431,7 @@ describe("consultation avec le central indisponible", () => {
     expect((await appeler("support-enseignant", "fic-1")).status).toBe(404);
 
     setSession({ etudiant: "etu-D" });
-    m.getAffectationsMoi.mockResolvedValueOnce([]);
+    m.affectationFindMany.mockResolvedValueOnce([]);
     expect((await appeler("support-doctorant", "fic-1")).status).toBe(404);
 
     expect(m.fetchSpy).not.toHaveBeenCalled();

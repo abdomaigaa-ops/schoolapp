@@ -3,7 +3,6 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { verifierAccesAnnonce } from "@/features/annonces/server/annonce-service";
 import {
-  assertFileForDoctorantAccess,
   assertFileForStudentAccess,
   assertFileForTeacherAccess,
 } from "@/features/support-cours/server/support-access";
@@ -225,8 +224,29 @@ export async function accesCopieLocale(
         select: { level: true },
       });
       if (!etudiant) return 404;
-      if (estDoctorant(etudiant)) await assertFileForDoctorantAccess(session.studentId, idCentral);
-      else await assertFileForStudentAccess(session.studentId, idCentral);
+      if (estDoctorant(etudiant)) {
+        const fichier = await db.supportItem.findUnique({
+          where: { id: idCentral },
+          select: { courseId: true, kind: true },
+        });
+        if (!fichier || fichier.kind !== "FILE") return 404;
+        const course = await db.course.findUnique({
+          where: { id: fichier.courseId },
+          select: { code: true },
+        });
+        const affectations = await db.affectationCentrale.findMany({
+          where: { studentId: session.studentId },
+          select: { ue: true, statut: true },
+        });
+        const ues = new Set(
+          affectations
+            .filter((a) => a.statut === "active" || a.statut === "a_venir")
+            .map((a) => a.ue.trim().toUpperCase()),
+        );
+        if (!course || !ues.has(course.code.trim().toUpperCase())) return 404;
+      } else {
+        await assertFileForStudentAccess(session.studentId, idCentral);
+      }
     } else {
       return 401;
     }
