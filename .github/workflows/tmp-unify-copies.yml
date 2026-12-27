@@ -1,0 +1,109 @@
+name: tmp unify copies
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-tmp-copies]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+          fetch-depth: 0
+      - name: Unifier le schema et creer la migration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("prisma/schema.prisma")
+          s = p.read_text()
+          s = s.replace("  documentsOfficiels         DocumentOfficiel[]\n", "")
+          debut = s.find("/// Métadonnées web des documents officiels reçus de la scolarité centrale.")
+          fin = s.find("model Notification {")
+          if debut != -1 and fin != -1 and debut < fin:
+              s = s[:debut] + s[fin:]
+          ancien = '''model CopieLocale {
+            id         String    @id @default(cuid())
+            entite     String
+            idCentral  String
+            version    Int       @default(1)
+            nomFichier String
+            typeMime   String
+            taille     Int
+            sha256     String    @db.VarChar(64)
+            contenu    Bytes?
+            statut     String    @default("ACTIF")
+            createdAt  DateTime  @default(now())
+            annuleLe   DateTime?
+
+            @@unique([entite, idCentral, version])
+            @@index([entite, idCentral, statut])
+          }'''
+          nouveau = '''model CopieLocale {
+            id           String    @id @default(cuid())
+            entite       String
+            idCentral    String
+            version      Int       @default(1)
+            nomFichier   String
+            typeMime     String
+            taille       Int
+            sha256       String    @db.VarChar(64)
+            contenu      Bytes?
+            statut       String    @default("ACTIF")
+            studentId    String?
+            typeDocument String?
+            titre        String?
+            createdAt    DateTime  @default(now())
+            annuleLe     DateTime?
+
+            @@unique([entite, idCentral, version])
+            @@index([entite, idCentral, statut])
+            @@index([studentId, entite, statut])
+          }'''
+          if ancien in s:
+              s = s.replace(ancien, nouveau)
+          p.write_text(s)
+          print("schema unifie")
+          PY
+          mkdir -p prisma/migrations/20261227210000_unifier_copies_locales
+          cat > prisma/migrations/20261227210000_unifier_copies_locales/migration.sql <<'SQL'
+          -- Un seul systeme de fichiers officiels : CopieLocale.
+          ALTER TABLE "CopieLocale" ADD COLUMN "studentId" TEXT,
+          ADD COLUMN "typeDocument" TEXT,
+          ADD COLUMN "titre" TEXT;
+
+          INSERT INTO "CopieLocale" (
+              "id", "entite", "idCentral", "version", "nomFichier", "typeMime", "taille",
+              "sha256", "contenu", "statut", "studentId", "typeDocument", "titre",
+              "createdAt", "annuleLe"
+          )
+          SELECT
+              v."id", 'DOCUMENT', d."id", v."numero", v."nomFichier", v."typeMime", v."taille",
+              v."sha256", v."contenu", d."statut", d."studentId", d."type", d."titre",
+              COALESCE(v."createdAt", d."createdAt"), d."annuleLe"
+          FROM "DocumentOfficielVersion" v
+          JOIN "DocumentOfficiel" d ON d."id" = v."documentId";
+
+          ALTER TABLE "DocumentOfficielVersion" DROP CONSTRAINT "DocumentOfficielVersion_documentId_fkey";
+          ALTER TABLE "DocumentOfficiel" DROP CONSTRAINT "DocumentOfficiel_studentId_fkey";
+          DROP TABLE "DocumentOfficielVersion";
+          DROP TABLE "DocumentOfficiel";
+
+          CREATE INDEX "CopieLocale_studentId_entite_statut_idx" ON "CopieLocale"("studentId", "entite", "statut");
+          SQL
+      - name: Verifier et pousser
+        run: |
+          grep -q "model CopieLocale" prisma/schema.prisma
+          if grep -q "model DocumentOfficiel" prisma/schema.prisma; then echo "ancien modele encore present"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prisma/schema.prisma prisma/migrations/20261227210000_unifier_copies_locales/migration.sql
+          if git diff --cached --quiet; then echo "rien a faire"; exit 0; fi
+          git commit -m "chore(db): unifier CopieLocale et DocumentOfficiel [skip-tmp-copies]"
+          git push
