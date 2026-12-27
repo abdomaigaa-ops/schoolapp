@@ -1,1 +1,153 @@
-placeholder
+openapi: 3.0.3
+info:
+  title: U-Connect — Synchronisation centrale
+  version: 1.0.0
+  description: Contrat minimal de l'API de synchronisation entrante authentifiée et de la file sortante persistante.
+servers:
+  - url: http://localhost:3000
+    description: Développement local
+paths:
+  /api/v1/central/sync:
+    post:
+      summary: Recevoir un événement central
+      description: API entrante authentifiée par clé (Bearer ou X-Central-Key). Persiste l'événement sans doublon et retourne le statut.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvenementEntrant'
+      responses:
+        '200':
+          description: Événement traité
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultatReception'
+        '400':
+          description: Corps invalide ou champ manquant
+        '401':
+          description: Clé invalide
+        '500':
+          description: Erreur serveur
+  /api/v1/central/sortant:
+    get:
+      summary: Lister la file sortante non acquittée
+      description: Retourne les éléments sortants à renvoyer (statut != acquitte).
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      responses:
+        '200':
+          description: Liste des éléments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  elements:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ElementSortant'
+        '401':
+          description: Clé invalide
+    post:
+      summary: Accuser réception ou marquer envoyé
+      description: Marque un élément comme envoyé (statut envoye) et/ou acquitté (acquitte).
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccuseReception'
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Clé manquante
+        '401':
+          description: Clé invalide
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    centralKey:
+      type: apiKey
+      in: header
+      name: X-Central-Key
+  schemas:
+    EvenementEntrant:
+      type: object
+      required: [idEvenement, entite, idCentral, version, date, operation, donnees]
+      properties:
+        idEvenement:
+          type: string
+        entite:
+          type: string
+        idCentral:
+          type: string
+        version:
+          type: integer
+        date:
+          type: string
+        operation:
+          type: string
+          enum: [creer, mettre_a_jour, annuler]
+        donnees:
+          type: object
+        auteur:
+          type: string
+        annule:
+          type: boolean
+    ResultatReception:
+      type: object
+      properties:
+        statut:
+          type: string
+          enum: [applique, doublon, obsolete, annulation, conflit]
+        idEvenement:
+          type: string
+        conflit:
+          type: object
+    ElementSortant:
+      type: object
+      properties:
+        cle:
+          type: string
+        entite:
+          type: string
+        idCentral:
+          type: string
+          nullable: true
+        operation:
+          type: string
+          enum: [creer, mettre_a_jour, annuler]
+        donnees:
+          type: object
+        creeLe:
+          type: string
+          format: date-time
+        statut:
+          type: string
+          enum: [en_attente, envoye, echec, acquitte]
+    AccuseReception:
+      type: object
+      required: [cle]
+      properties:
+        cle:
+          type: string
+        statut:
+          type: string
+          enum: [envoye, acquitte]
+        acquitter:
+          type: boolean
+        acquitteLe:
+          type: string
+          format: date-time
