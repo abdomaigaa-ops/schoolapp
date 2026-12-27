@@ -17,7 +17,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 0.5 | Tests des calculs de notes | Fait | tests/modules.test.ts (41 tests) |
 | 0.6 | Captures de référence (mobile + ordinateur) avant et après | Fait | workflow `captures-reference.yml` : captures avant (commit 3036679) et après (branche), mobile 375 + ordinateur 1456, upload-artifact, échec si aucune capture ; runs 51908009485 (succès, 2 artifacts) et 51908009469 (succès) |
 | 1.1 | Session étudiante opaque, expirable, révocable | Fait | src/lib/session.ts + StudentSession + actions.ts |
-| 1.2 | Contrôle de propriété côté web sur chaque fichier et PDF, même en mode http | Fait | mode local : contrôle inchangé ; mode http : chemin porté par l'étudiant de session (documents, convocations, sanctions), identité vérifiée `X-Acteur-Type`/`X-Acteur-Id` transmise pour annonces et fichiers, supports relayés avec l'acteur ; CI run 52013852016, captures run 52013852019 |
+| 1.2 | Contrôle de propriété côté web sur chaque fichier et PDF, même en mode http | Fait | le web vérifie lui-même l'accès avant tout relais, y compris en mode http : annonces (`annonce-service.verifierAccesAnnonce`), pièces jointes de messagerie (`fichier-service.getFichierMessage` + `fichierAccessible`) et fichiers de support (`support-access`) ; chemin porté par l'identité de session pour documents, convocations et sanctions, en-têtes `X-Acteur-*` en complément ; test `tests/droits-web-http.test.ts` : central simulé qui accepte tout → le web refuse 403 sans appel au central ; CI run 52032280276 (succès), captures run 52032280323 |
 | 1.3 | Test : un utilisateur n'accède pas aux données d'un autre | Fait | tests/parcours-droits.test.ts |
 | 1.4 | Retirer les mots de passe des seeds (variables d'environnement) | Fait | prisma/*.mjs lisent DEMO_PASSWORD / DEMO_TEACHER_PASSWORD |
 | 1.5 | Signaler les mots de passe présents dans l'historique Git | Fait | noté : mots de passe de démo dans commits antérieurs, à révoquer/rotater |
@@ -25,7 +25,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | 2.2 | Migrations versionnées | Fait | `prisma/migrations` (tables, index, clés étrangères) générées depuis le schéma ; CI et captures sur `prisma migrate deploy` + contrôle de dérive (`migrate diff --from-migrations`) ; CI run 52006954059 (succès), captures run 52006954052 (succès) |
 | 2.3 | Index et contraintes d'unicité | Fait | migration `20261226000300_indexes_unicite` : email étudiant unique, index sur `Resource(courseId)`, `DocumentDownload(studentId)`, `Filiere(campagneId)` ; contrôle de dérive sans écart ; CI run 52010201897 (succès), captures run 52010201903 (succès) |
 | 3.1 | Frontières de modules définies | Fait | `docs/ARCHITECTURE-MODULES.md` (couches, règles d'import, ordre de réduction) + `tests/frontieres-modules.test.ts` (4 tests : présentation/actions sans base, client sans base ni service serveur, domaine pur, dette gelée) ; CI run 52018597503 (succès), captures run 52018597523 (succès) |
-| 3.2 | Pages sans lecture directe de la base (domaine par domaine) | Partiel | fait : planning (routes emploi du temps étudiant/enseignant/doctorant via `src/features/planning/server/planning-service.ts`, action doctorant nettoyée) et discipline (convocations/sanctions via `src/features/discipline/server/discipline-service.ts`) ; reste 11 fichiers de la dette gelée : pages absences/documents/sanctions, `actions.ts`, `actions-lmd.ts`, actions emploi du temps enseignant, `notes-persistance.ts`, soumission évaluation, fichiers/contenu, PDF documents et annonces ; CI run 52018597503, captures run 52018597523 |
+| 3.2 | Pages sans lecture directe de la base (domaine par domaine) | Fait | dette gelée `src/app` ramenée de 17 à 0 fichier : services `planning`, `discipline`, `annonces`, `fichiers`, `absences`, `documents`, `notes`, `comptes`, `etudiants` ; `tests/frontieres-modules.test.ts` avec BASELINE vide ; reste hors périmètre les services partagés `src/lib/*` (P1.1) ; contrôle local tsc OK et 272 tests passés ; CI run 52032280276 (succès), captures run 52032280323 |
 | 4.1 | Configuration, marque, calendrier, règles en base | Non fait | — |
 | 4.2 | Options, séances, surveillances en base | Non fait | — |
 | 4.3 | Comptes en base (aucun compte en dur) | Non fait | — |
@@ -63,7 +63,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 
 | ID | Problème | Statut | Preuve / commit |
 |---|---|---|---|
-| P1.1 | Lecture directe de la base depuis 34 fichiers hors services de domaine | Partiel | frontières définies (3.1) ; 6 fichiers sortis de `src/app` (planning, discipline) ; 11 fichiers `src/app` restants listés dans le test gelé, + services partagés `src/lib/*` |
+| P1.1 | Lecture directe de la base depuis 34 fichiers hors services de domaine | Partiel | frontières définies (3.1) ; 17 fichiers `src/app` sortis vers des services de domaine (dette `src/app` vide, BASELINE vide) ; restent les services partagés `src/lib/*` qui lisent encore la base (étape 5 de l'ordre de réduction) |
 | P1.2 | Frontière floue entre pages serveur, `src/lib` et API interne `/api/v1` | Non fait | — |
 | P2.1 | SQLite sans migrations versionnées | Fait | PostgreSQL + migrations versionnées (étape 2.1 et 2.2), run 52006954059 |
 | P2.2 | Index et contraintes d'unicité métier manquants | Fait | étape 2.3 : migration `20261226000300_indexes_unicite`, run 52010201897 |
@@ -75,7 +75,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P3.4 | `relais.ts` (PDF et fichiers) appelé pendant une consultation | Non fait | — |
 | P4.1 | PDF officiels générés localement (documents, convocations, sanctions, annonces) | Non fait | — |
 | P4.2 | Aucune copie locale versionnée ni annulation | Non fait | — |
-| P4.3 | Contrôle de propriété sauté en mode http (relais) | Fait | étape 1.2/P6.4 : chemins portés par l'étudiant + en-têtes acteur vérifié ; tests parcours-droits-http et integration-centrale |
+| P4.3 | Contrôle de propriété sauté en mode http (relais) | Fait | le web contrôle l'accès lui-même avant le relais (annonces, pièces jointes, supports) ; chemin porté par l'étudiant pour documents, convocations, sanctions ; en-têtes acteur en complément ; tests parcours-droits-http et droits-web-http |
 | P4.4 | Pas d'empreinte SHA-256 ; en-têtes `no-store`/`nosniff` incomplets | Fait | en-têtes `private, no-store` + `nosniff` + `Content-Length` + `X-Content-SHA256` (SHA-256 du contenu exact relayé) ; test integration-centrale |
 | P5.1 | Aucune file sortante | Non fait | — |
 | P5.2 | Aucune reprise ni nouvelle tentative | Non fait | — |
@@ -87,7 +87,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P6.1 | Cookie étudiant = identifiant en clair, non signé, non révocable | Fait | session opaque StudentSession |
 | P6.2 | Session enseignant : jeton opaque, empreinte, révocation (référence) | Non fait | — |
 | P6.3 | Limite des tentatives de connexion en mémoire (perdue au redémarrage) | Fait | table LoginAttempt + repli mémoire |
-| P6.4 | Droits par fichier non vérifiés en mode http | Fait | étape 1.2 : identité de session dans le chemin et en-têtes acteur pour chaque PDF/fichier relayé ; tests parcours-droits-http |
+| P6.4 | Droits par fichier non vérifiés en mode http | Fait | étape 1.2 : contrôle local de propriété avant relais (annonces, pièces jointes, supports), identité de session dans le chemin, en-têtes acteur en complément ; test `tests/droits-web-http.test.ts` (central qui accepte tout → refus 403 du web) |
 | P6.5 | Aucun test d'accès croisé entre utilisateurs | Fait | tests/parcours-droits.test.ts |
 | P6.6 | Mots de passe de démonstration dans les seeds et l'historique Git | Fait | seeds neutralisés (variables d'environnement) ; rotation et historique documentés dans `docs/SECRETS-ROTATION.md` ; réécriture de l'historique non faite par choix (comptes de démo uniquement) |
 | P7.1 | 8 tests central sur serveur simulé, sans routes réelles ni base | Non fait | — |
@@ -138,3 +138,4 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.17 | Étape 3.1 frontières de modules : `docs/ARCHITECTURE-MODULES.md` + `tests/frontieres-modules.test.ts` (dette d'accès direct à la base gelée, 17 fichiers `src/app`) | Fait | commit `d1d0e40` |
 | R.18 | Étape 3.2 lots 1-2 : services `planning` et `discipline`, routes et action appelantes sans accès base (dette gelée réduite à 11 fichiers) ; alias `server-only` pour vitest (corrige CI) ; contrôle local tsc OK, 269 tests passés ; CI run 52018597503 (succès) et captures run 52018597523 (succès) ; aucun écran modifié | Fait | commits `4486161`, `71afe8d`, `932bdf0` |
 | R.16 | Terminaison des points partiels : 1.2/P6.4/P4.3 contrôle de propriété en mode http (chemin porté par l'étudiant, en-têtes acteur vérifié, supports relayés), P4.4/X1 empreinte SHA-256 et taille relayées, P6.6 rotation documentée, C.2 règles à valider (dont email étudiant unique) ; CI run 52013852016 (succès) et captures run 52013852019 (succès) | Fait | commits `e4950dd`, `81e48d8`, `8317f23`, `112320f`, `92866dc` |
+| R.19 | Étape 3.2 terminée : dette `src/app` ramenée de 11 à 0 fichier (services annonces, fichiers, absences, documents, notes, comptes, étudiants ; actions, pages et routes appelantes migrées ; BASELINE vide) ; 1.2/P6.4 renforcés : le web vérifie lui-même les droits sur les annonces, les pièces jointes et les supports avant tout relais http, avec test où le central simulé accepte tout et le web refuse 403 ; contrôle local tsc OK, 272 tests passés ; CI run 52032280276 (succès), captures run 52032280323 (succès) ; aucun écran modifié visuellement | Fait | commits `62b6df7`, `952f28b`, `c61926f`, `385b706`, `f56c54e`, `d381d54`, `103a758`, `5c9fb65`, `879920e`, `21ade37`, `55f1a9f`, `a5f306d` |
