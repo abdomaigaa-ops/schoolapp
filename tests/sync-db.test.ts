@@ -321,3 +321,65 @@ describe("4.x - données reçues mettent à jour les tables lues", () => {
     expect(row?.statut).not.toBe("acquitte");
   });
 });
+
+describe("sortant - API centrale", () => {
+  it("GET avec clé invalide : 401", async () => {
+    const { GET } = await import("@/app/api/v1/central/sortant/route");
+    const req = new Request("http://localhost/api/v1/central/sortant", { headers: { authorization: "Bearer mauvaise" } });
+    const res = await GET(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("GET puis accusé de réception retire de la liste", async () => {
+    await enqueuerSortant({ cle: "s-api", entite: "note", operation: "creer", donnees: { valeur: 1 }, creeLe: "2026-12-27T09:00:00Z" });
+    const { GET, POST } = await import("@/app/api/v1/central/sortant/route");
+    const get1 = await GET(new Request("http://localhost/api/v1/central/sortant", { headers: { authorization: `Bearer ${CLE}` } }));
+    const j1 = await get1.json();
+    expect(j1.elements.some((e: any) => e.cle === "s-api")).toBe(true);
+    const post = await POST(new Request("http://localhost/api/v1/central/sortant", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${CLE}` },
+      body: JSON.stringify({ cle: "s-api", acquitter: true }),
+    }));
+    expect(post.status).toBe(200);
+    const get2 = await GET(new Request("http://localhost/api/v1/central/sortant", { headers: { authorization: `Bearer ${CLE}` } }));
+    const j2 = await get2.json();
+    expect(j2.elements.some((e: any) => e.cle === "s-api")).toBe(false);
+  });
+});
+
+describe("central-source - données mises à jour", () => {
+  it("configuration reçue met à jour ConfigurationEtablissement", async () => {
+    const ev = {
+      idEvenement: "ev-cfg",
+      entite: "configuration",
+      idCentral: "cfg-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "mettre_a_jour" as const,
+      donnees: { id: "cfg-test", document: { marque: "X" } },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const row = await db.configurationEtablissement.findUnique({ where: { id: "cfg-test" } });
+    expect((row?.document as any)?.marque).toBe("X");
+    await db.configurationEtablissement.delete({ where: { id: "cfg-test" } });
+  });
+
+  it("étudiant reçu met à jour Student", async () => {
+    const ev = {
+      idEvenement: "ev-stu",
+      entite: "etudiant",
+      idCentral: "stu-sync",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: { studentNumber: "SYNC1", firstName: "A", lastName: "B", email: "sync1@test.com", program: "P", level: "L1", group: "G", startYear: "2026" },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const row = await db.student.findUnique({ where: { id: "stu-sync" } });
+    expect(row?.firstName).toBe("A");
+    await db.student.delete({ where: { id: "stu-sync" } });
+  });
+});
