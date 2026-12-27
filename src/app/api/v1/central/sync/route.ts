@@ -46,9 +46,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(resultat, { status: 200 });
   } catch (e) {
-    if (e instanceof Error && e.message.startsWith("DOCUMENT_INVALIDE")) {
-      return NextResponse.json({ erreur: "DOCUMENT_INVALIDE", detail: e.message }, { status: 400 });
-    }
     return NextResponse.json({ erreur: "ERREUR_SERVEUR" }, { status: 500 });
   }
 }

@@ -462,85 +462,6 @@ async function appliquerSurTables(e: EvenementEntrantInput): Promise<void> {
     return;
   }
 
-  const entiteDoc = e.entite.toLowerCase();
-  if (entiteDoc === "documentofficiel" || entiteDoc === "document_officiel" || entiteDoc === "document") {
-    const d = (e.donnees ?? {}) as Record<string, any>;
-    const idCentral = e.idCentral;
-    const type = String(d.type ?? d.documentType ?? d.kind ?? "DOCUMENT");
-    const studentId = d.studentId ?? d.etudiantId ?? d.idEtudiant ?? null;
-    const audience = d.audience ? String(d.audience) : null;
-    const annulation = e.operation === "annuler" || e.annule === true;
-
-    if (studentId) {
-      const student = await db.student.findUnique({ where: { id: String(studentId) } });
-      if (!student) throw new DependanceManquante("etudiant manquant");
-    }
-
-    if (annulation) {
-      await db.documentOfficiel.updateMany({ where: { idCentral }, data: { etat: "annule" } });
-      return;
-    }
-
-    const contenuB64 = d.contenu ?? d.content ?? d.contenuBase64 ?? d.file ?? d.fichier ?? d.data;
-    if (typeof contenuB64 !== "string" || !contenuB64.trim()) {
-      throw new Error("DOCUMENT_INVALIDE: contenu manquant");
-    }
-    let buffer: Buffer;
-    try {
-      buffer = Buffer.from(contenuB64, "base64");
-    } catch {
-      throw new Error("DOCUMENT_INVALIDE: contenu illisible");
-    }
-    if (buffer.length === 0) throw new Error("DOCUMENT_INVALIDE: contenu vide");
-
-    const tailleMax = 5 * 1024 * 1024;
-    const tailleAnnoncee = d.taille ?? d.size ?? d.sizeBytes;
-    if (tailleAnnoncee !== undefined && Number(tailleAnnoncee) > tailleMax) {
-      throw new Error("DOCUMENT_INVALIDE: taille depassee");
-    }
-    if (buffer.length > tailleMax) {
-      throw new Error("DOCUMENT_INVALIDE: taille depassee");
-    }
-
-    const mimeType = String(d.typeMime ?? d.mimeType ?? d.contentType ?? d.mime ?? "application/pdf");
-    const typesAcceptes = new Set([
-      "application/pdf",
-      "image/png",
-      "image/jpeg",
-      "image/webp",
-      "text/plain",
-    ]);
-    if (!typesAcceptes.has(mimeType)) {
-      throw new Error("DOCUMENT_INVALIDE: type non accepte");
-    }
-
-    const empreinteAnnoncee = String(d.sha256 ?? d.empreinte ?? d.hash ?? d.sha ?? "").toLowerCase();
-    const { createHash } = await import("node:crypto");
-    const empreinteCalculee = createHash("sha256").update(buffer).digest("hex");
-    if (!empreinteAnnoncee || empreinteAnnoncee !== empreinteCalculee) {
-      throw new Error("DOCUMENT_INVALIDE: empreinte incorrecte");
-    }
-
-    const version = Number(e.version ?? d.version ?? 1);
-    const existant = await db.documentOfficiel.findUnique({ where: { idCentral_version: { idCentral, version } } });
-    if (existant) return;
-
-    await db.documentOfficiel.create({
-      data: {
-        idCentral,
-        type,
-        studentId: studentId ? String(studentId) : null,
-        audience,
-        content: new Uint8Array(buffer),
-        mimeType,
-        version,
-        sha256: empreinteCalculee,
-        etat: "disponible",
-      },
-    });
-    return;
-  }
-
   if (e.entite === "annonce") {
     const id = e.idCentral;
     if (annulation) {
@@ -689,10 +610,6 @@ export async function recevoirEvenement(e: EvenementEntrantInput): Promise<Resul
         await db.syncEvenementEntrant.update({ where: { idEvenement: e.idEvenement }, data: { statut: "en_attente" } });
         await rejouerEnAttente();
         return { statut: "en_attente", idEvenement: e.idEvenement };
-      }
-      if (err instanceof Error && err.message.startsWith("DOCUMENT_INVALIDE")) {
-        await db.syncEvenementEntrant.delete({ where: { idEvenement: e.idEvenement } }).catch(() => {});
-        throw err;
       }
       throw err;
     }

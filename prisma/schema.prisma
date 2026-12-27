@@ -912,7 +912,7 @@ model TeachingAssignment {
 
   @@unique([teacherId, courseId, groupCode, modality, academicYear, semester])
   @@index([teacherId, status, academicYear, semester])
-  @@index([teacherId, courseId, groupCode, modality, academicYear, semester])
+  @@index([courseId, groupCode, academicYear, semester])
 }
 
 // ---------------------------------------------------------------------------
@@ -1107,25 +1107,4 @@ model SyncFileSortante {
   erreur     String?
 
   @@index([statut, creeLe])
-}
-
-/// Copie locale d'un document officiel reçu de la plateforme centrale.
-/// Chaque version est conservée ; l'annulation marque l'état sans effacer l'historique.
-model DocumentOfficiel {
-  id         String   @id @default(cuid())
-  idCentral  String
-  type       String
-  studentId  String?
-  audience   String?
-  content    Bytes
-  mimeType   String
-  version    Int      @default(1)
-  sha256     String
-  etat       String   @default("disponible")
-  createdAt  DateTime @default(now())
-  receivedAt DateTime @default(now())
-
-  @@unique([idCentral, version])
-  @@index([idCentral])
-  @@index([studentId])
 }

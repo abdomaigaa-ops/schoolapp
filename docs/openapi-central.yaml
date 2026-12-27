@@ -91,7 +91,7 @@ components:
           type: string
         entite:
           type: string
-          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, documentOfficiel]
+          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement]
         idCentral:
           type: string
         version:
