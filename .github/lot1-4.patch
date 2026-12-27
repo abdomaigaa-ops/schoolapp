@@ -1,0 +1,117 @@
+diff --git a/src/lib/publication-notes.ts b/src/lib/publication-notes.ts
+--- a/src/lib/publication-notes.ts
++++ b/src/lib/publication-notes.ts
+@@ -11,10 +11,10 @@
+  */
+ export async function publierNotesAuxEtudiants(evaluationId: string): Promise<number> {
+   const ev = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
+-  if (!ev) return 0;
++  if (!ev || ev.annule) return 0;
+   const course = await db.course.findFirst({ where: { code: ev.ue } });
+   if (!course) return 0;
+-  const notes = await db.noteEvaluation.findMany({ where: { evaluationId } });
++  const notes = await db.noteEvaluation.findMany({ where: { evaluationId, annule: false } });
+   if (notes.length === 0) return 0;
+ 
+   const creneau = creneauEvaluation(ev.type, ev.intitule);
+@@ -43,7 +43,7 @@
+         creneau === "cc" ? { cc: n.valeur } : creneau === "tp" ? { tp: n.valeur } : { value: n.valeur };
+       const existant = await tx.grade.findFirst({ where: { studentId, courseId: course.id } });
+       if (existant) {
+-        await tx.grade.update({ where: { id: existant.id }, data: { ...donnees, publishedAt: maintenant } });
++        await tx.grade.update({ where: { id: existant.id }, data: { ...donnees, publishedAt: maintenant, annule: false } });
+       } else {
+         await tx.grade.create({
+           data: {
+@@ -55,6 +55,7 @@
+             semester: course.semester,
+             year: course.year,
+             publishedAt: maintenant,
++            annule: false,
+           },
+         });
+       }
+diff --git a/tests/sync-db.test.ts b/tests/sync-db.test.ts
+--- a/tests/sync-db.test.ts
++++ b/tests/sync-db.test.ts
+@@ -606,7 +606,9 @@
+     expect(n).toBe(1);
+     const ann = { idEvenement: "ev-abs2-a", entite: "absence", idCentral: "abs-2", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: { studentId: "stu-ab2", date: "2026-12-01", start: "08:00", end: "10:00" }, annule: true };
+     await recevoirEvenement(ann);
+-    n = await db.absence.count({ where: { studentId: "stu-ab2" } });
++    const restante = await db.absence.findFirst({ where: { studentId: "stu-ab2" } });
++    expect(restante?.annule).toBe(true);
++    n = await db.absence.count({ where: { studentId: "stu-ab2", annule: false } });
+     expect(n).toBe(0);
+     const dup = await recevoirEvenement(v2);
+     expect(dup.statut).toBe("doublon");
+@@ -623,7 +625,7 @@
+     const ann = { idEvenement: "ev-ann2-a", entite: "annonce", idCentral: "ann-2", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
+     await recevoirEvenement(ann);
+     row = await db.announcement.findUnique({ where: { id: "ann-2" } });
+-    expect(row).toBeNull();
++    expect(row?.annule).toBe(true);
+     const dup = await recevoirEvenement(v2);
+     expect(dup.statut).toBe("doublon");
+     await db.announcement.deleteMany({ where: { id: "ann-2" } });
+@@ -643,7 +645,7 @@
+     const ann = { idEvenement: "ev-res-a", entite: "resultat", idCentral: "g-res", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: { studentId: "stu-res", courseId: "c-res", year: "2026", semester: "S1" }, annule: true };
+     await recevoirEvenement(ann);
+     grade = await db.grade.findFirst({ where: { studentId: "stu-res", courseId: "c-res" } });
+-    expect(grade).toBeNull();
++    expect(grade?.annule).toBe(true);
+     const dup = await recevoirEvenement(v2);
+     expect(dup.statut).toBe("doublon");
+     const old = await recevoirEvenement({ ...v1, idEvenement: "ev-res-old" });
+     expect(old.statut).toBe("obsolete");
+diff --git a/tests/sync-espaces-travail-db.test.ts b/tests/sync-espaces-travail-db.test.ts
+--- a/tests/sync-espaces-travail-db.test.ts
++++ b/tests/sync-espaces-travail-db.test.ts
+@@ -228,6 +228,7 @@
+     const ann = ev("surveillance", SURV, 3, "annuler", SURV_DATA);
+     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
+     expect((await client.getSurveillancesEnseignant(ENS)).some((x) => x.id === SURV)).toBe(false);
++    expect((await db.surveillanceCentrale.findUnique({ where: { id: SURV } }))?.annule).toBe(true);
+ 
+     const tardif = ev("surveillance", SURV, 2, "mettre_a_jour", { ...SURV_DATA, salle: "T4" }, "-tard");
+     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");
+@@ -259,6 +260,13 @@
+     const ann = ev("presence", idCentral, 3, "annuler", base);
+     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
+     expect((await client.getPresences(SURV))[ETU]).toBeUndefined();
++    expect(
++      (
++        await db.presenceSurveillance.findUnique({
++          where: { surveillanceId_etudiantId: { surveillanceId: SURV, etudiantId: ETU } },
++        })
++      )?.annule,
++    ).toBe(true);
+ 
+     const tardif = ev("presence", idCentral, 2, "mettre_a_jour", { ...base, statut: "ABSENT" }, "-tard");
+     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");
+@@ -300,7 +308,16 @@
+     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
+     expect(await client.getEvaluation(EVAL)).toBeNull();
+     expect(await client.getEvaluationsTp(ETU)).toEqual([]);
+-    expect(await db.noteEvaluation.count({ where: { evaluationId: EVAL } })).toBe(0);
++    const evaluationAnnulee = await db.evaluationCentrale.findUnique({ where: { id: EVAL } });
++    expect(evaluationAnnulee?.annule).toBe(true);
++    expect(evaluationAnnulee?.statut).toBe("soumis");
++    const notesConservees = await db.noteEvaluation.findMany({ where: { evaluationId: EVAL } });
++    expect(notesConservees).toHaveLength(1);
++    expect(notesConservees[0].valeur).toBe(15);
++    expect(notesConservees[0].annule).toBe(true);
++    expect(
++      await db.syncEvenementEntrant.count({ where: { entite: "note", idCentral: EVAL } }),
++    ).toBeGreaterThanOrEqual(4);
+ 
+     const tardif = ev("note", EVAL, 2, "mettre_a_jour", { ...NOTE_DATA, type: "TP", notes: [{ etudiantId: ETU, valeur: 9 }] }, "-tard");
+     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");
+@@ -332,6 +349,7 @@
+     const ann = ev("incident", INC, 3, "annuler", INC_DATA);
+     expect((await recevoirEvenement(ann)).statut).toBe("annulation");
+     expect(await client.getIncidents(SURV)).toEqual([]);
++    expect((await db.incidentSurveillance.findUnique({ where: { id: INC } }))?.annule).toBe(true);
+ 
+     const tardif = ev("incident", INC, 2, "mettre_a_jour", { ...INC_DATA, texte: "Tardif" }, "-tard");
+     expect((await recevoirEvenement(tardif)).statut).toBe("obsolete");
