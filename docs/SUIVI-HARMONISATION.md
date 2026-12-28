@@ -76,7 +76,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P4.1 | PDF officiels générés localement | Fait | routes PDF locales génèrent le PDF avec empreinte SHA-256 |
 | P4.2 | Aucune copie locale versionnée ni annulation | Fait | annulation conserve la ligne (statut Annulée) ; tests sync-db |
 | P4.3 | Contrôle de propriété sauté en mode http | Fait | contrôle local avant relais ; tests parcours-droits-http et droits-web-http |
-| P4.4 | Pas d'empreinte SHA-256 ; en-têtes incomplets | Fait | `X-Content-SHA256 , `private, no-store`, `nosniff` ; test integration-centrale |
+| P4.4 | Pas d'empreinte SHA-256 ; en-têtes incomplets | Fait | `X-Content-SHA256`, `private, no-store`, `nosniff` ; test integration-centrale |
 | P5.1 | Aucune file sortante | Fait | table `SyncFileSortante` + service |
 | P5.2 | Aucune reprise ni nouvelle tentative | Fait | `reinitialiserEnvoyeNonAcquittes` + `listerAReenvoyer` |
 | P5.3 | Aucune déduplication | Fait | déduplication par `idEvenement`/`cle` (contrainte unique) |
@@ -94,9 +94,9 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | P7.2 | 4 tests en échec sur `main` | Fait | corrigés |
 | P7.3 | Pas de tests de parcours et de droits | Fait | tests/parcours-droits.test.ts |
 | P7.4 | Pas de tests de coupure, doublon, double envoi, charge | Partiel | `tests/synchronisation.test.ts` (12) + `tests/sync-db.test.ts` (12, PostgreSQL réel) ; charge restante (10.3) |
-| P8.1 | Mots de passe en clair dans les seeds | Fait | table LoginAttempt + repli mémoire |
+| P8.1 | Mots de passe en clair dans les seeds | Fait | variables d'environnement |
 | P8.2 | Mots de passe dans l'historique Git | Non fait | rotation à faire |
-| P9.1 | Deux dép�ts à synchroniser | Non fait | — |
+| P9.1 | Deux dépôts à synchroniser | Non fait | — |
 | P9.2 | Écart du miroir : `teacher-notes.tsx` | Non fait | — |
 | P10.1 | Écrans de détail sans bouton retour | Non fait | — |
 | P10.2 | Pieds de page incohérents | Non fait | — |
@@ -114,7 +114,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | X1 | Empreinte SHA-256 ; `private, no-store` et `nosniff` | Fait | `relais.ts` + en-têtes ; test integration-centrale |
 | X2 | Annulations synchronisées sans effacer l'historique | Non fait | — |
 | X3 | `schoolapp` seul dépôt de référence | Non fait | — |
-| X4 | Limite des tentatives conservée apròredémarrage | Fait | table LoginAttempt + repli mémoire |
+| X4 | Limite des tentatives conservée après redémarrage | Fait | table LoginAttempt + repli mémoire |
 
 ## D. Journal des lots (branche `harmonisation`)
 
@@ -122,7 +122,8 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 |---|---|---|---|
 | R.1 | Restauration `prisma/harmoniser.mjs` + mot de passe via variable | Fait | `046837c` |
 | R.2 | Schéma : `StudentSession`, `LoginAttempt` | Fait | `46b31c5`, `265b4d1` |
-| R.3 | `actions.ts` : helpers de tentatives, logout | Fait | `19b6e5d \n| R.4 | Seeds : mots de passe via variables | Fait | `87e8d8e` |
+| R.3 | `actions.ts` : helpers de tentatives, logout | Fait | `19b6e5d` |
+| R.4 | Seeds : mots de passe via variables | Fait | `87e8d8e` |
 | R.5 | En-têtes `private, no-store` et `nosniff` | Fait | `ef60c57`, `5d864b2`, `bef6f86`, `acacd63`, `f70f297` |
 | R.6 | Vérification locale : tsc OK, 262 tests | Fait | VM |
 | R.7 | CI verte sur `harmonisation` | Fait | run 51899373001 |
@@ -144,17 +145,17 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 | R.23 | 4.2/9.6 : options et séances doctorant en base ; « Prochain cours » en heure du Niger pour les trois espaces ; tests `prochain-cours` (8) et `options-seances-doctorant` (4) ; CI 52058142871, captures 52058142909 (aucun défaut visuel) | Fait | `36d4dd1`, `5dff2a9`, `7005717`, `af83745`, `a25c789`, `b1cd4ed` |
 | R.24 | 4.3/4.4 : comptes et valeurs de démo alignés ; tests `auth-actions` (+1) et `demo-valeurs-identiques` (2) ; CI 52059442082, captures 52059442134 | Fait | `f099ab1` |
 | R.25 | Moteur pur de synchronisation + tests (coupure, reprise, doublon, désordre, annulation, concurrence) ; 12 tests verts ; tsc OK | Fait | `src/features/synchronisation/domain/synchronisation.ts`, `tests/synchronisation.test.ts` |
-| R.26 | 5.1/6.1 : API entrante authentifiée + persistance sync en base + file sortante ; micration `20261227000300_sync_persistence` ; tests PostgreSQL `tests/sync-db.test.ts` (12) | Fait | `a011f96` (schéma), `581c712` (tests), `84a07a4` (route), `2422fb3` (service) ; CI en cours `52062280978` |
+| R.26 | 5.1/6.1 : API entrante authentifiée + persistance sync en base + file sortante ; migration `20261227000300_sync_persistence` ; tests PostgreSQL `tests/sync-db.test.ts` (12) | Fait | `a011f96` (schéma), `581c712` (tests), `84a07a4` (route), `2422fb3` (service) ; CI en cours `52062280978` |
 | R.27 | 10.3/C.1 : hypothèses de charge écrites + section sync et OpenAPI | Partiel | `docs/CHARGE-HYPOTHESES.md`, `docs/openapi-central.yaml`, section 9 de `docs/INTEGRATION-CENTRALE.md` |
-| R.28 | Branchement file sortante : notes, appels, messages, signalements appellent `enqueuerSortant` ; réception applique les données aux tables lues (EvaluationCentrale, NoteEvaluation, SessionAttendance, Message, ScheduleChangeRequest) ; tests `tests/sync-db.test.ts` détendus (+35) | Fait | build OK ; CI `52064253868` success ; commit bdeda8b |
+| R.28 | Branchement file sortante : notes, appels, messages, signalements appellent `enqueuerSortant` ; réception applique les données aux tables lues (EvaluationCentrale, NoteEvaluation, SessionAttendance, Message, ScheduleChangeRequest) ; tests `tests/sync-db.test.ts` étendus (+5) | Fait | build OK ; CI `52064253868` success ; commit `bdeda8b` |
 | R.29 | Transaction unique saisie+enfilement (notes, appels, messages, signalements) ; API sortante `/api/v1/central/sortant` (GET/POST, clé invalide 401) ; handlers central-source pour configuration et étudiant ; tests API + handlers ; OpenAPI sortant | Fait | CI `52065634682` success ; commits `aacbd67`, `967609b`, `79a9b71`, `4c2cf41`, `9a90261` |
-| R.30 | Réception de toutes les données central-source (inscriptions, cours, affectations, emplois du temps, résultats, absences, convocations, sanctions, annonces) ; mise en attente/rejeu des dépendances manquantes ; compte étudiant créé par le central ; désactivation révoque la session dans `getCurrentStudent` ; conflit notes/appels testé ; tests `tests/sync-db.test.ts` détendus | Fait | commits `0c3e477`, `f695489` ; tests ajoutés ; build/tsc locaux OK |
-| R.33 | Tests complets pour chaque donnée reçue (modification, annulation, doublon, désordre) ; tests compte central et compte désactivé ; contrôle CI anti-placeholder/vide/tronqué ; import db retiré de la route sortant | Fait | commits `e0d3b3a` `ef64340` ; CI verte run #150 |
-| R.34 | Contrôle CI anti-placeholder précisé (ligne seule) ; restauration `npm ci` dans le job captures ; CI verte | Fait | run #150 success` ; commit `897822c` |
-| R.35 | Étape 7 : empreinte SHA-256 et CONTENT-Length sur les routes PDF locales ; message COPII_ABSENTE (503) ; contrôle d'accès conservé ; annulation 410 ; annulation conserve l'historique | Partiel | routes documents, convocations, sanctions, annonces ; tests `tests/etape7-pdf.test.ts` (4) ; tsc/build OK |
-| R.36 | Restauration des 5 fichiers corrompus par PLACEHOLDER (suivi + 4 routes PDF) ; vérification curl raw + cmp | Fait | commit 5c1c00Bu, 425cfec, 57a5d39 |
-| R.37 | étape 7 : COPII_ABSENTE en 503 ; annulation convocation/sanction en 410 ; test `tests/etape7-pdf.test.ts` (4) ; tsc OK | Partiel | routes documents, convocations, sanctions ; tests verts |
-| R.31 | Tableau des sources ajouté (section 10 de `docs/INTEGRATION-CENTRAL.md`) ; OpenAPI : statut `en_attente` ; C.1 avancé | Partiel | commit d9cd561` ; suivi mis à jour |
+| R.30 | Réception de toutes les données central-source (inscriptions, cours, affectations, emplois du temps, résultats, absences, convocations, sanctions, annonces) ; mise en attente/rejeu des dépendances manquantes ; compte étudiant créé par le central ; désactivation révoque la session dans `getCurrentStudent` ; conflit notes/appels testé ; tests `tests/sync-db.test.ts` étendus | Fait | commits `0c3e477`, `f695489` ; tests ajoutés ; build/tsc locaux OK |
+| R.33 | Tests complets pour chaque donnée reçue (modification, annulation, doublon, désordre) ; tests compte central et compte désactivé ; contrôle CI anti-placeholder/vide/tronqué ; import db retiré de la route sortant | Fait | commits `e0d3b3a`, `ef64340` ; CI verte run #150 |
+| R.34 | Contrôle CI anti-placeholder précisé (ligne seule) ; restauration `npm ci` dans le job captures ; CI verte | Fait | run #150 success ; commit `897822c` |
+| R.35 | Étape 7 : empreinte SHA-256 et Content-Length sur les routes PDF locales ; message COPIE_ABSENTE (503) ; contrôle d'accès conservé ; annulation 410 ; annulation conserve l'historique | Partiel | routes documents, convocations, sanctions, annonces ; tests `tests/etape7-pdf.test.ts` (4) ; tsc/build OK |
+| R.36 | Restauration des 5 fichiers corrompus par PLACEHOLDER (suivi + 4 routes PDF) ; vérification curl raw + cmp | Fait | commit 5c1c04c, 425cfec, 57a5d39 |
+| R.37 | Étape 7 : COPIE_ABSENTE en 503 ; annulation convocation/sanction en 410 ; test `tests/etape7-pdf.test.ts` (4) ; tsc OK | Partiel | routes documents, convocations, sanctions ; tests verts |
+| R.31 | Tableau des sources ajouté (section 10 de `docs/INTEGRATION-CENTRALE.md`) ; OpenAPI : statut `en_attente` ; C.1 avancé | Partiel | commit `d9cd561` ; suivi mis à jour |
 | R.32 | Contrat C.1 complété : liste des entités reçues et dépendances dans section 9 ; OpenAPI enum entite ; C.1 marqué Fait | Fait | commit à pousser |
 
 ## E. Justification des différences de captures (avant `3036679` → après `d436265`)
@@ -187,7 +188,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 
 ## H. Reprise 27/12/2026 — étape 8 et suite
 
-- Étape 8 : **Fait**. Écrans doctorant et enseignant en base locale (`getLocalCentralClient()`). Saisies dans la file sortante `SyncFileSortante` dans la même transaction : notes, soumision, pr�sences, incidents. Synchro entrante : affectationCentrale`, `surveillance`. `presence`. `incident`. `note` TP (`type`, etudiants`), avec annulations.
+- Étape 8 : **Fait**. Écrans doctorant et enseignant en base locale (`getLocalCentralClient()`). Saisies dans la file sortante `SyncFileSortante` dans la même transaction : notes, soumission, présences, incidents. Synchro entrante : `affectationCentrale`, `surveillance`, `presence`, `incident`, `note` TP (`type`, `etudiants`), avec annulations.
 - Tests PostgreSQL `tests/sync-espaces-travail-db.test.ts` (6) : création, doublon, modification, désordre, conflit, annulation et lecture par le service de l'écran pour chaque entité, plus chaque saisie dans la file sortante.
 - `vitest.config.ts` : les fichiers de test tournent en série (`fileParallelism: false`). Cause des échecs des runs 211 à 214 : `tests/sync-db.test.ts` vidait la table de synchro pendant les nouveaux tests.
 - Pièces jointes de messagerie : aucune suppression ni retrait prévu ; documenté dans `docs/PIECES-JOINTES-MESSAGERIE.md`. Aucune règle métier ajoutée.
@@ -197,7 +198,7 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 
 ## I. Reprise 27/12/2026 — annulations corrigées (étape 8 close)
 
-- Annulations reçues du central : plus aucune suppression. La ligne est conservée avec `annule = true` sur `Grade`, `Absence`, `Announcement`, `SurveillanceCentrale`, `EvaluationCentrale`, `NoteEvaluation`, `PresenceSurveillance`. `IncidentSurveillance` (migration `20261227223000_annulations_sans_suppression`). Détails : `docs/ANNULATIONS-SYNC.md`.
+- Annulations reçues du central : plus aucune suppression. La ligne est conservée avec `annule = true` sur `Grade`, `Absence`, `Announcement`, `SurveillanceCentrale`, `EvaluationCentrale`, `NoteEvaluation`, `PresenceSurveillance`, `IncidentSurveillance` (migration `20261227223000_annulations_sans_suppression`). Détails : `docs/ANNULATIONS-SYNC.md`.
 - Note TP annulée : évaluation et notes conservées (`annule = true`), statut et valeurs gardés, historique dans `SyncEvenementEntrant`. Masquées à l'écran (`getEvaluation` renvoie `null`, `getEvaluationsTp` exclut, `evaluationView` ignore les notes annulées, publication des notes bloquée).
 - Réactivation : une mise à jour reçue ensuite remet `annule = false`. Test PostgreSQL ajouté : un élément annulé puis renvoyé actif par le central réapparaît (`tests/sync-espaces-travail-db.test.ts` et `tests/sync-db.test.ts`).
 - CI verte : run #228 (`e6bb024e`), `checks` et `captures` success. Cause des échecs #224 à #226 : un test oubliait de supprimer l'absence conservée avant l'étudiant, corrigé par `b7f86dd3`.
