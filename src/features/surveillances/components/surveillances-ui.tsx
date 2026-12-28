@@ -191,8 +191,8 @@ export function SurveillancesListeView({
             <button
               type="button"
               onClick={toggleSearch}
-              aria-label={searchOen ? "Fermer la recherche" : "Rechercher une surveillance"}
-              aria-expanded={searchOen}
+              aria-label={searchOpen ? "Fermer la recherche" : "Rechercher une surveillance"}
+              aria-expanded={searchOpen}
               className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
             >
               <SearchIcon size={18} />
