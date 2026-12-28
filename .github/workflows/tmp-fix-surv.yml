@@ -1,0 +1,58 @@
+name: tmp-fix-surv
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+  push:
+    branches: [sauvegarde-entetes]
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sauvegarde-entetes
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: fetch and fix
+        run: |
+          set -e
+          curl -s "https://raw.githubusercontent.com/abdomaigaa-ops/schoolapp/main/src/features/surveillances/components/surveillances-ui.tsx" -o /tmp/surv-main.tsx
+          python3 - <<'PY'
+import re
+p='/tmp/surv-main.tsx'
+s=open(p).read()
+s=s.replace(
+'import { TableScroller } from "@/components/table-scroller";',
+'import { TableScroller } from "@/components/table-scroller";\nimport { EnTetePilote } from "@/components/en-tete-pilote";'
+)
+old='''  return (
+    <header className={styles.head}>
+      <div className={styles.headRow}>
+        <div className={styles.headText}>
+          <Link href={backHref} className={styles.backLink}>
+            ← {backLabel}
+          </Link>
+          <h1 className={styles.title}>{title}</h1>
+          <p className={styles.sub}>{subtitle}</p>
+        </div>
+      </div>
+    </header>
+  );'''
+new='''  return (
+    <EnTetePilote
+      title={title}
+      subtitle={subtitle}
+      backHref={backHref}
+      backParent={backLabel}
+    />
+  );'''
+assert old in s, 'header block not found'
+s=s.replace(old,new)
+open('src/features/surveillances/components/surveillances-ui.tsx','w').write(s)
+print('done')
+PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/features/surveillances/components/surveillances-ui.tsx
+          git commit -m 'fix: surveillances-ui complete + EnTetePilote'
+          git push origin sauvegarde-entetes
