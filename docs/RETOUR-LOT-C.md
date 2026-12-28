@@ -3,19 +3,30 @@
 ## Composant partagé
 `src/components/bouton-retour.tsx` : lien `<Link>` avec icône chevron gauche, libellé « Retour », `aria-label="Retour"`, `data-testid="bouton-retour"`, zone tactile `min-h-[44px] min-w-[44px]`, focus clavier visible. Il pointe toujours vers l'écran parent passé en `href` (donc un lien direct mène au bon endroit). La confirmation s'affiche si `garde` est vrai ou si un élément `[data-modifie="true"]` est présent.
 
-## Sous-lot 1 — Doctorant, Ma thèse (fait)
+## Sous-lot 1 — Doctorant, Ma thèse (fait, CI verte sur 5bafc2bc)
 | Écran | Parent | Retour |
 |---|---|---|
 | `/doctorant/ma-these` | `/doctorant` | `BoutonRetour` |
 | `/doctorant/ma-these/jalons` | `/doctorant/ma-these` | `BoutonRetour` |
 | `/doctorant/ma-these/reunions` | `/doctorant/ma-these` | `BoutonRetour` |
-| `/doctorant/ma-these/documents` | `/doctorant/ma-these` | `BoutonRetour` (état sans thèse ; la vue documents garde sa propre navigation à remplacer au sous-lot suivant) |
+| `/doctorant/ma-these/documents` | `/doctorant/ma-these` | `BoutonRetour` (état sans thèse ; la vue documents garde sa navigation interne) |
 
-Test : `tests/retour-doctorant.test.ts` (composant + destination de chaque écran + absence de l'ancien lien).
+Test : `tests/retour-doctorant.test.ts`.
 
-## À faire
-- Remplacer les autres retours : messagerie, encadrement, annonces, sanctions, forfait retour du docteur, de l'enseignant et de l'étudiant.
-- Ajouter le bouton aux écrans qui n'en ont pas (80 routes moins accueils et connexion).
-- Confirmation de saisie non enregistrée : brancher `data-modifie` sur les formulaires (notes, incidents, messages, profil).
+## Sous-lot 2 — Doctorant, annonce, affectations, profil (fait, CI à vérifier sur le commit de doc)
+| Écran | Parent | Retour |
+|---|---|---|
+| `/doctorant/annonces/[id]` | `/doctorant/annonces` | `BoutonRetour` ; ancien lien « Retour aux annonces » supprimé |
+| `/doctorant/affectations` | `/doctorant` | `BoutonRetour` en tête de page |
+| `/doctorant/profil` | `/doctorant` | `BoutonRetour` en tête de page |
+
+Test : `tests/retour-doctorant-2.test.ts`.
+
+## Reste à faire
+- Doctorant : annonces (liste), notifications, notes + feuille, surveillances + détail + appel + incident, emploi du temps + séance + appel + signalement, supports + détail, messagerie (6 écrans), ma-thèse documents (vue interne).
+- Enseignant : tous les écrans (accueil exclu), dont encadrement et messagerie.
+- Étudiant : tous les écrans (accueil exclu).
+- `data-modifie="true"` sur les formulaires (notes, appel, incident, message, profil) et test de la confirmation.
 - Fermeture uniforme des fenêtres (Échap + croix 44 x 44).
-- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md`.
+- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md` : à reporter pour les 7 écrans faits, puis les autres.
+- Vérification visuelle de la position du bouton sur captures.
