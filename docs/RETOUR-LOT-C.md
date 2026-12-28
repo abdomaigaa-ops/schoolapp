@@ -22,7 +22,7 @@ Test : `tests/retour-doctorant.test.ts`.
 
 Test : `tests/retour-doctorant-2.test.ts`.
 
-## Sous-lot 3 — Notifications (fait, CI à vérifier sur le commit de doc)
+## Sous-lot 3 — Notifications (fait, CI verte sur 505ca22f)
 | Écran | Parent | Retour |
 |---|---|---|
 | `/doctorant/notifications` | `/doctorant` | `BoutonRetour` rendu par `NotificationsView` (prop `retourHref`) |
@@ -30,11 +30,23 @@ Test : `tests/retour-doctorant-2.test.ts`.
 
 `NotificationsView` accepte `retourHref?: string` ; sans cette prop, pas de bouton (l'appel enseignant n'est pas touché). Test : `tests/retour-notifications.test.ts`.
 
+## Sous-lot 4 — Annonces (fait, CI à vérifier sur le commit de doc)
+| Écran | Parent | Retour |
+|---|---|---|
+| `/doctorant/annonces` | `/doctorant` | `BoutonRetour` rendu par `AnnoncesView` (prop `retourHref`) |
+| `/annonces` (étudiant) | `/tableau-de-bord` | idem |
+| `/enseignant/annonces` | `/enseignant` | idem |
+| `/doctorant/annonces/[id]` | `/doctorant/annonces` | `BoutonRetour` (déjà sous-lot 2) |
+| `/annonces/[id]` (étudiant) | `/annonces` | `BoutonRetour` ; ancien lien « Retour aux annonces » supprimé |
+| `/enseignant/annonces/[id]` | `/enseignant/annonces` | idem |
+
+`AnnoncesView` accepte `retourHref?: string` ; sans cette prop, pas de bouton. Test : `tests/retour-annonces.test.ts`.
+
 ## Reste à faire
-- Doctorant : annonces (liste), notes + feuille, surveillances + détail + appel + incident, emploi du temps + séance + appel + signalement, supports + détail, messagerie (6 écrans), ma-thèse documents (vue interne).
-- Enseignant : tous les écrans (accueil exclu), dont encadrement et messagerie ; `TeacherNotificationsView` n'a pas encore de bouton.
-- Étudiant : tous les écrans sauf notifications (accueil exclu).
+- Doctorant : notes + feuille, surveillances + détail + appel + incident, emploi du temps + séance + appel + signalement, supports + détail, messagerie (6 écrans), ma-thèse documents (vue interne).
+- Enseignant : tous les écrans restants (accueil exclu), dont encadrement et messagerie ; `TeacherNotificationsView` n'a pas encore de bouton.
+- Étudiant : tous les écrans restants (accueil exclu).
 - `data-modifie="true"` sur les formulaires (notes, appel, incident, message, profil) et test de la confirmation.
 - Fermeture uniforme des fenêtres (Échap + croix 44 x 44).
-- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md` : à reporter pour les 9 écrans faits, puis les autres.
+- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md` : à reporter pour les 15 écrans faits, puis les autres.
 - Vérification visuelle de la position du bouton sur captures.
