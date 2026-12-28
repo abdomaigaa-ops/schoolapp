@@ -1,12 +1,10 @@
 from pathlib import Path
-import re
 
 def rep(path, old, new):
     p = Path(path); s = p.read_text()
     assert old in s, (path, old[:50])
     p.write_text(s.replace(old, new))
 
-# 1. Pluriel « Supports de cours » partout (src + tests).
 for base in ("src", "tests"):
     for p in Path(base).rglob("*"):
         if p.suffix not in (".ts", ".tsx"):
@@ -15,7 +13,6 @@ for base in ("src", "tests"):
         if "Support de cours" in s:
             p.write_text(s.replace("Support de cours", "Supports de cours"))
 
-# 2. Etudiant : pied de page coherent, sous-titre annonces.
 rep("src/app/(app)/tableau-de-bord/page.tsx",
     "          {brand.appName} {brand.schoolName} © {new Date().getFullYear()}",
     "          {brand.espaces.etudiant}")
@@ -27,7 +24,6 @@ new = '''          {/^espace\\b/i.test(schoolName)
 assert old in s
 p.write_text(s.replace(old, new))
 
-# 3. Enseignant : profil, compteur notes, etat vide des notes.
 rep("src/app/enseignant/profil/page.tsx",
     '<span className="shrink-0 text-[13px] text-[#4B5563]">{row.label} :</span>',
     '<span className="min-w-0 text-[13px] text-[#4B5563]">{row.label} :</span>')
@@ -60,13 +56,12 @@ new = '''      </TableScroller>
       )}'''
 assert old in s; p.write_text(s.replace(old, new))
 
-# 4. Donnees demo : feuille EVAL de l'enseignant, doctorant capture avec affectation.
 p = Path("prisma/seed-uam.mjs"); s = p.read_text()
 old = '    {id:"eval_tp_2",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupe:"1",intitule:"TP 2 — Algorithmes de tri",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},\n  ]});'
 new = '    {id:"eval_tp_2",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupe:"1",intitule:"TP 2 — Algorithmes de tri",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},\n    {id:"eval_ev_1",responsableId:teacher1.id,ue:"MAT-301-1",ueTitre:"Algèbre linéaire",type:"EVAL",groupe:"Groupe MPI-2",intitule:"Examen final",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},\n  ]});'
 assert old in s; p.write_text(s.replace(old, new))
-for f in ("tests/e2e/captures-espaces.spec.ts", ".github/workflows/captures-espaces.yml"):
-    p = Path(f); s = p.read_text()
-    assert "ETU2200031" in s
-    p.write_text(s.replace("ETU2200031", "ETU2200035"))
-print("etape9 ok")
+
+p = Path("tests/e2e/captures-espaces.spec.ts"); s = p.read_text()
+assert "ETU2200031" in s
+p.write_text(s.replace("ETU2200031", "ETU2200035"))
+print("etape9b ok")

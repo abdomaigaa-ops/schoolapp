@@ -65,7 +65,7 @@ jobs:
           E2E_STUDENT_PASSWORD: ${{ env.DEMO_PASSWORD }}
           E2E_TEACHER_ID: ENS240001
           E2E_TEACHER_PASSWORD: ${{ env.DEMO_TEACHER_PASSWORD }}
-          E2E_DOCTORANT_ID: ETU2200031
+          E2E_DOCTORANT_ID: ETU2200035
           E2E_DOCTORANT_PASSWORD: ${{ env.DEMO_PASSWORD }}
           CAPTURE_DIR: captures/espaces
       - name: Verifier les captures
