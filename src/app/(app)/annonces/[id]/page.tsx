@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BoutonRetour } from "@/components/bouton-retour";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
@@ -34,9 +35,7 @@ export default async function AnnonceDetailPage({ params }: { params: Promise<{ 
   return (
     <div className="page bg-white">
       <header className="page-head pl-3 pr-4 pb-2 pt-3 md:px-8">
-        <Link href="/annonces" className="text-[13px] font-semibold text-[#1B4F8F]">
-          ‹ Retour aux annonces
-        </Link>
+        <BoutonRetour href="/annonces" />
         <h1 className="page-title mt-2 text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">
           {a.title}
         </h1>

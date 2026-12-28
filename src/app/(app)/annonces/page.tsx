@@ -15,6 +15,6 @@ export default async function AnnoncesPage() {
   const initial = await getStudentAnnouncements(student);
 
   return (
-    <AnnoncesView schoolName={brand.schoolName} academicYear={academicYear} initial={initial} />
+    <AnnoncesView schoolName={brand.schoolName} academicYear={academicYear} initial={initial} retourHref="/tableau-de-bord" />
   );
 }

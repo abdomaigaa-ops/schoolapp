@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { BoutonRetour } from "@/components/bouton-retour";
 import {
   markAllAnnouncementsReadAction,
   markAnnouncementReadAction,
@@ -66,6 +67,7 @@ export function AnnoncesView({
   markReadAction,
   markAllReadAction,
   detailBasePath = "/annonces",
+  retourHref,
 }: {
   schoolName: string;
   academicYear?: string;
@@ -73,6 +75,8 @@ export function AnnoncesView({
   markReadAction?: (id: string) => Promise<{ success: boolean }>;
   markAllReadAction?: () => Promise<{ success: boolean; unread?: number }>;
   detailBasePath?: string;
+  /** Écran parent du bouton Retour ; absent = pas de bouton. */
+  retourHref?: string;
 }) {
   const [items, setItems] = useState<AnnouncementView[]>(initial);
   const [filter, setFilter] = useState<Filter>("ALL");
@@ -146,6 +150,7 @@ export function AnnoncesView({
 
   return (
     <div className="page bg-white">
+      {retourHref ? <BoutonRetour href={retourHref} /> : null}
       {/* En-tête fixe : titre + pastille de filtre à droite */}
       <div className="page-head pl-2 pr-4 pb-2 pt-3 ann-head">
         <div className="flex items-center justify-between gap-3">
