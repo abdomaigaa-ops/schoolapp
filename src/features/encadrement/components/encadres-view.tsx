@@ -174,26 +174,22 @@ export function EncadresView({
             subtitle={`${total} encadré${total > 1 ? "s" : ""}`}
             backHref="/enseignant"
             backParent="Tableau de bord"
-          />
-          <div className={styles.s1Header} style={{ borderBottom: "none", paddingTop: 6 }}>
-            <div className={styles.s1Controls}>
-              <div className={`${styles.searchWrap} ${styles.searchWrapDesktop}`}>
-                <span className={styles.searchIcon}>
-                  <IconSearch size={16} />
-                </span>
-                <input
-                  type="search"
-                  className={styles.searchInput}
-                  value={qInput}
-                  onChange={(event) => setQInput(event.target.value)}
-                  placeholder="Rechercher…"
-                  aria-label="Rechercher par nom ou matricule"
-                  autoComplete="off"
-                />
-              </div>
-              <div className={styles.selectWrap}>
+            right={
+              <div className="flex items-center gap-1.5">
+                <div className="hidden items-center md:flex">
+                  <input
+                    type="text"
+                    value={qInput}
+                    onChange={(event) => setQInput(event.target.value)}
+                    placeholder="Nom ou matricule"
+                    aria-label="Rechercher un encadré par nom ou matricule"
+                    className="lg-input !h-9 !w-[180px] !text-[16px]"
+                    autoComplete="off"
+                  />
+                </div>
                 <UiSelect
                   variant="pill"
+                  className="!min-h-9"
                   value={niveau}
                   onChange={(v) => setNiveau(normaliserFiltre(v))}
                   ariaLabel="Filtrer par niveau"
@@ -202,48 +198,46 @@ export function EncadresView({
                     ...NIVEAUX.map((n) => ({ value: n.id, label: n.libelle })),
                   ]}
                 />
-              </div>
-              <button
-                type="button"
-                className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
-                onClick={toggleSearch}
-                aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un encadré"}
-                aria-expanded={searchOpen}
-              >
-                <IconSearch size={18} />
-              </button>
-            </div>
-            {searchOpen && (
-              <div className={styles.mobileSearchRow}>
-                <div className={styles.searchWrap}>
-                  <span className={styles.searchIcon}>
-                    <IconSearch size={16} />
-                  </span>
-                  <input
-                    type="search"
-                    className={styles.searchInput}
-                    value={qInput}
-                    onChange={(event) => setQInput(event.target.value)}
-                    placeholder="Rechercher…"
-                    aria-label="Rechercher par nom ou matricule"
-                    autoComplete="off"
-                    autoFocus
-                  />
-                </div>
                 <button
                   type="button"
-                  className={styles.searchCloseBtn}
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setQInput("");
-                  }}
-                  aria-label="Fermer la recherche"
+                  onClick={toggleSearch}
+                  aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un encadré"}
+                  aria-expanded={searchOpen}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10 md:hidden"
                 >
-                  ×
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
                 </button>
               </div>
-            )}
-          </div>
+            }
+          />
+          {searchOpen && (
+            <div className="flex items-center gap-2 px-4 py-1 md:hidden">
+              <input
+                type="text"
+                value={qInput}
+                onChange={(event) => setQInput(event.target.value)}
+                placeholder="Nom ou matricule"
+                aria-label="Rechercher un encadré par nom ou matricule"
+                className="lg-input !h-9 !text-[16px]"
+                autoComplete="off"
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setQInput("");
+                }}
+                aria-label="Fermer la recherche"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           <div className={styles.s1ListBody}>
             {loadingList ? (
