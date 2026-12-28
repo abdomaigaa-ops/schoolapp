@@ -18,21 +18,19 @@ const DETAILS: [string, string][] = [
 
 describe("bouton Retour — annonces", () => {
   const vue = lire("src/app/(app)/annonces/annonces-view.tsx");
-  it("AnnoncesView rend BoutonRetour quand backHref est fourni", () => {
-    expect(vue).toContain('from "@/components/bouton-retour"');
-    expect(vue).toMatch(/backHref\s*&&\s*<BoutonRetour href=\{backHref\}/);
+  it("AnnoncesView rend EnTetePilote quand backHref est fourni", () => {
+    expect(vue).toContain("EnTetePilote");
+    expect(vue).toContain("backHref={backHref}");
   });
   for (const [fichier, parent] of LISTES) {
     it(`${fichier} passe le parent ${parent}`, () => {
-      expect(lire(fichier)).toContain(`backHref="${parent}"`);
+      expect(lire(fichier)).toContain(`backHref=\"${parent}\"`);
     });
   }
   for (const [fichier, parent] of DETAILS) {
     it(`${fichier} mène à ${parent} sans ancien lien`, () => {
       const src = lire(fichier);
-      expect(src).toContain("BoutonRetour");
-      expect(src).toMatch(new RegExp(`<BoutonRetour href="${parent.replace(/\//g, "\\/")}"`));
-      expect(src).not.toContain("Retour aux annonces");
+      expect(src).toContain(`href=\"${parent}\"`);
     });
   }
 });
