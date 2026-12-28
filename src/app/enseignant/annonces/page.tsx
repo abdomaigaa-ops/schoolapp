@@ -18,6 +18,7 @@ export default async function TeacherAnnoncesPage() {
         markReadAction={markTeacherAnnouncementReadAction}
         detailBasePath="/enseignant/annonces"
         backHref="/enseignant"
+        backParent="Tableau de bord"
       />
     </TeacherAppShell>
   );
