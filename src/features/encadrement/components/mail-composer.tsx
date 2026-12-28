@@ -84,6 +84,7 @@ export function MailComposer({
     })),
   );
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [formatVisible, setFormatVisible] = useState(true);
@@ -206,6 +207,7 @@ export function MailComposer({
         const res = await api.supprimerBrouillon(idExistant);
         if (!res.ok) throw new Error(res.message);
         majBrouillonId(null);
+        setSavedAt(null);
         setSaveState("idle");
         dirtyRef.current = false;
         return true;
@@ -236,6 +238,7 @@ export function MailComposer({
       }
       const res = await api.enregistrerBrouillon(id, payload);
       if (!res.ok) throw new Error(res.message);
+      setSavedAt(formatHeure(new Date()));
       setSaveState("saved");
       return true;
     } catch {
@@ -280,6 +283,7 @@ export function MailComposer({
       /* ignore */
     }
     majBrouillonId(null);
+    setSavedAt(null);
     setSaveState("idle");
   }
 
@@ -846,17 +850,6 @@ export function MailComposer({
         onBack={() => void fermer()}
         right={
           <div className="flex items-center gap-1">
-            <span className="mailSaveState" aria-live="polite">
-              {saveState === "saving" ? "Enregistrement…" : null}
-              {saveState === "error" ? (
-                <>
-                  Brouillon non enregistré —{" "}
-                  <button type="button" className="mailInlineBtn" onClick={() => void saveBrouillon()}>
-                    Réessayer
-                  </button>
-                </>
-              ) : null}
-            </span>
             <button type="button" className="mailIconBtn" aria-label="Fermer" title="Fermer" onClick={() => void fermer()}>
               <IconClose size={20} />
             </button>
@@ -980,6 +973,7 @@ export function MailComposer({
 
         <div className="mailSaveState mailSaveStateMobile mailMobileOnly" aria-live="polite">
           {saveState === "saving" ? "Enregistrement…" : null}
+          {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
           {saveState === "error" ? (
             <>
               Brouillon non enregistré —{" "}
