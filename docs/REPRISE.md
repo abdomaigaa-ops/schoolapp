@@ -63,3 +63,9 @@
 - `globals.css` : rangée de recherche mobile rendue statique sous l'en-tête (plus de position absolue).
 - `sync-service.ts` : `enqueuerSortant` réécrit avec `upsert` pour éviter l'annulation de transaction sur P2002.
 - Vérifications : `npx tsc --noEmit` OK, `tests/sync-db.test.ts` (38) et `tests/retour-doctorant*.test.ts` (15) verts.
+
+## Corrections notes et emplois du temps (2026-12-28, lot 2)
+- Libellé sous « Notes et évaluations » : « Consultation des évaluations et aperçu des feuilles de notes. » → « Liste des évaluations. » (enseignant et doctorant).
+- Codes de matière sans tirets à l'affichage (`.replace(/-/g, "")`) : liste des évaluations, en-tête de la feuille de notes, modales d'import/transmission, emplois du temps (grille, hors grille, liste mobile, détails), surveillances, cours, enseignements, tableaux de bord.
+- Compositeur de message : ajout du pied de page générique (`MailFooter`, espace selon le chemin) en bas de `mail-composer.tsx`.
+- Vérifications : `npx tsc --noEmit` OK.
