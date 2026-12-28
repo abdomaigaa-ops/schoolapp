@@ -1,4 +1,5 @@
 import { EspacePied } from "@/components/espace-pied";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
@@ -58,15 +59,12 @@ export default async function TeacherSessionDetailPage({ params, searchParams }:
   return (
     <TeacherAppShell teacher={teacher}>
       <section className={`page ${styles.pageWrap}`}>
-        <header className={styles.detailHead}>
-          <Link href="/enseignant/emploi-du-temps" className={styles.backLink}>
-            ← Emploi du temps
-          </Link>
-          <h1 className={styles.detailTitle}>{slot.course.title}</h1>
-          <p className={styles.detailSub}>
-            {slot.course.code} · {roleLabel(slot.kind)} · {slotDetailContext(slot)}
-          </p>
-        </header>
+        <EnTetePilote
+          title={slot.course.title}
+          subtitle={`${slot.course.code} · ${roleLabel(slot.kind)} · ${slotDetailContext(slot)}`}
+          backHref="/enseignant/emploi-du-temps"
+          backParent="Emploi du temps"
+        />
 
         <div className={styles.detailScroll}>
           <ul className={styles.kvList} aria-label="Informations de la séance">

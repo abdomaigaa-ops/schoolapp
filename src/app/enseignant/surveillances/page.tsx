@@ -18,6 +18,8 @@ export default async function TeacherSurveillancesPage() {
           sousTitre={`${liste.length} session${liste.length > 1 ? "s" : ""} affectée${liste.length > 1 ? "s" : ""}`}
           liste={liste}
           texteVide="Aucune surveillance affectée."
+          backHref="/enseignant"
+          backParent="Tableau de bord"
         />
         <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
           <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">

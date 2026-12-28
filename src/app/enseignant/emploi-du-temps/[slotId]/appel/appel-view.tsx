@@ -1,6 +1,7 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
@@ -143,38 +144,37 @@ export function AppelView({
         <input type="hidden" name="slotId" value={slot.id} />
         <input type="hidden" name="presences" value={JSON.stringify(statuses)} />
 
-        <header className={styles.appelHead}>
-          <div className={styles.appelHeadRow}>
-            <div className={styles.appelHeadText}>
-              <Link href={`/enseignant/emploi-du-temps/${slot.id}`} className={styles.backLink}>
-                ← Détail de la séance
-              </Link>
-              <h1 className={styles.detailTitle}>Faire l&apos;appel</h1>
-              <p className={styles.detailSub}>{subtitle}</p>
-            </div>
-            <button
-              type="button"
-              onClick={toggleSearch}
-              aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
-              aria-expanded={searchOpen}
-              className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </button>
-            <div className={styles.searchDesktop}>{searchField(true)}</div>
-          </div>
-          {searchOpen ? (
-            <div className={styles.searchMobile}>
-              {searchField(false)}
-              <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>
-                ×
+        <EnTetePilote
+          title="Faire l'appel"
+          subtitle={subtitle}
+          backHref={`/enseignant/emploi-du-temps/${slot.id}`}
+          backParent="Détail de la séance"
+          right={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSearch}
+                aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
+                aria-expanded={searchOpen}
+                className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
               </button>
+              <div className={styles.searchDesktop}>{searchField(true)}</div>
             </div>
-          ) : null}
-        </header>
+          }
+        />
+        {searchOpen ? (
+          <div className={`${styles.searchMobile} px-4`}>
+            {searchField(false)}
+            <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>
+              ×
+            </button>
+          </div>
+        ) : null}
 
         <div className={styles.appelStats} aria-live="polite">
           <span className={styles.statPresent}>{presentCount} présents</span>

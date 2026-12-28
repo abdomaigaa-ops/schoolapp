@@ -139,12 +139,16 @@ export function SurveillancesListeView({
   sousTitre,
   liste,
   texteVide,
+  backHref,
+  backParent,
 }: {
   basePath: string;
   titre: string;
   sousTitre: string;
   liste: SurveillanceView[];
   texteVide: string;
+  backHref?: string;
+  backParent?: string;
 }) {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -177,45 +181,47 @@ export function SurveillancesListeView({
 
   return (
     <>
-      <header className={styles.head}>
-        <div className={styles.headRow}>
-          <div className={styles.headText}>
-            <h1 className={styles.title}>{titre}</h1>
-            <p className={styles.sub}>{sousTitre}</p>
-          </div>
-          <button
-            type="button"
-            onClick={toggleSearch}
-            aria-label={searchOpen ? "Fermer la recherche" : "Rechercher une surveillance"}
-            aria-expanded={searchOpen}
-            className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
-          >
-            <SearchIcon size={18} />
-          </button>
-          <div className={styles.searchDesktop}>
-            <SearchField
-              query={query}
-              setQuery={setQuery}
-              placeholder="Matière, date ou salle"
-              ariaLabel="Rechercher une surveillance par matière, date ou salle"
-            />
-          </div>
-        </div>
-        {searchOpen ? (
-          <div className={styles.searchMobile}>
-            <SearchField
-              inputRef={searchInputRef}
-              query={query}
-              setQuery={setQuery}
-              placeholder="Matière, date ou salle"
-              ariaLabel="Rechercher une surveillance par matière, date ou salle"
-            />
-            <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>
-              ×
+      <EnTetePilote
+        title={titre}
+        subtitle={sousTitre}
+        backHref={backHref}
+        backParent={backParent}
+        right={
+          <div className={styles.headRow}>
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-label={searchOen ? "Fermer la recherche" : "Rechercher une surveillance"}
+              aria-expanded={searchOen}
+              className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
+            >
+              <SearchIcon size={18} />
             </button>
+            <div className={styles.searchDesktop}>
+              <SearchField
+                query={query}
+                setQuery={setQuery}
+                placeholder="Matière, date ou salle"
+                ariaLabel="Rechercher une surveillance par matière, date ou salle"
+              />
+            </div>
           </div>
-        ) : null}
-      </header>
+        }
+      />
+      {searchOpen ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 16px 8px" }}>
+          <SearchField
+            inputRef={searchInputRef}
+            query={query}
+            setQuery={setQuery}
+            placeholder="Matière, date ou salle"
+            ariaLabel="Rechercher une surveillance par matière, date ou salle"
+          />
+          <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>
+            ×
+          </button>
+        </div>
+      ) : null}
 
       {liste.length === 0 ? (
         <div className={styles.emptyBox}>
