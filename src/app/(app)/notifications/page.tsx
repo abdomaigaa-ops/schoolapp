@@ -24,6 +24,7 @@ export default async function NotificationsPage() {
       initialTotal={totals.total}
       initialUnreadTotal={totals.unread}
       typesDisponibles={types}
+        retourHref="/tableau-de-bord"
     />
   );
 }
