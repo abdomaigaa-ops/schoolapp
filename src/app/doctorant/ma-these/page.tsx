@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BoutonRetour } from "@/components/bouton-retour";
 import { requireStudent } from "@/lib/session";
 import { getMaThese } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
@@ -16,9 +17,7 @@ export default async function DoctorantThesePage() {
           titre="Ma thèse"
           sousTitre={`${student.studentNumber}${these ? ` · ${these.niveau_label}` : ""}`}
           action={
-            <Link href="/doctorant" className="inline-flex min-h-9 items-center text-[13px] font-semibold text-[#1b4a8a] underline">
-              Retour
-            </Link>
+            <BoutonRetour href="/doctorant" />
           }
         />
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-2 md:px-8">

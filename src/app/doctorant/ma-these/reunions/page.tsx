@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BoutonRetour } from "@/components/bouton-retour";
 import { requireStudent } from "@/lib/session";
 import { getMaThese } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../../doctorant-shell";
@@ -29,9 +30,7 @@ export default async function DoctorantReunionsPage({
           titre="Réunions de thèse"
           sousTitre="Réunions proposées par votre directeur ou vos co-encadrants"
           action={
-            <Link href="/doctorant/ma-these" className="inline-flex min-h-9 items-center text-[13px] font-semibold text-[#1b4a8a] underline">
-              Retour
-            </Link>
+            <BoutonRetour href="/doctorant/ma-these" />
           }
         />
         <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-4 py-2 md:px-8">
