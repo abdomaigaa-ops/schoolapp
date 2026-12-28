@@ -1,6 +1,7 @@
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
 import { Avatar } from "@/components/avatar";
+import { BoutonRetour } from "@/components/bouton-retour";
 import { getMoi } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
 
@@ -42,6 +43,7 @@ export default async function DoctorantProfilePage() {
   return (
     <DoctorantAppShell student={student}>
       <section className="page bg-white">
+        <div className="px-4 pt-2"><BoutonRetour href="/doctorant" /></div>
         {/* En-tête compact, une seule rangée : titre à gauche, avatar à droite */}
         <div
           className="page-head prof-head flex items-center justify-between px-4"
