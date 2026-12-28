@@ -30,6 +30,7 @@ import {
 import styles from "@/app/enseignant/emploi-du-temps/teacher-edt.module.css";
 import { UiSelect } from "@/components/ui-select";
 import { BoutonRetour } from "@/components/bouton-retour";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import {
   EDT_ERROR_MESSAGES,
   classifyEdtStatus,
@@ -50,6 +51,7 @@ function isGrilleResponse(value: unknown): value is GrilleResponse {
   const v = value as Partial<GrilleResponse>;
   return Array.isArray(v.elements) && Array.isArray(v.jours);
 }
+
 
 function IconCancel() {
   return (
@@ -488,12 +490,12 @@ export function EmploiDuTempsView({
 
   return (
     <section className={`page ${styles.pageWrap}`}>
-      <header className={styles.head}>
-        <div className={styles.headRow}>
-          <div className="flex items-center gap-1 min-w-0">
-            {backHref && <BoutonRetour href={backHref} parent={backParent} />}
-            <h1 className={styles.headTitle}>Emploi du temps</h1>
-          </div>
+      <EnTetePilote
+        title="Emploi du temps"
+        subtitle={grille?.changement_au ? `Les horaires changent à partir du ${formatFrDate(grille.changement_au)}.` : undefined}
+        backHref={backHref}
+        backParent={backParent}
+        right={
           <div className={styles.weekSelectWrap}>
             <UiSelect
               variant="pill"
@@ -502,14 +504,13 @@ export function EmploiDuTempsView({
               onChange={(v) => setWeek(Number(v))}
               ariaLabel="Choisir la semaine"
               options={weeks.map((item) => ({ value: String(item.value), label: item.label }))}
+              className="!min-h-0 !h-8"
             />
           </div>
-        </div>
-        {grille?.changement_au ? (
-          <p className={styles.gridNotice}>Les horaires changent à partir du {formatFrDate(grille.changement_au)}.</p>
-        ) : null}
+        }
+      />
 
-        <div className={styles.dayTabs} role="tablist" aria-label="Jours de la semaine">
+      <div className={styles.dayTabs} role="tablist" aria-label="Jours de la semaine">
           {EDT_DAYS.map((day) => {
             const date = dateOfSlot(week, day.day);
             const active = selectedDay === day.day;
@@ -528,7 +529,6 @@ export function EmploiDuTempsView({
             );
           })}
         </div>
-      </header>
 
       <div className={styles.listScroll}>
         {loading && !grille ? (

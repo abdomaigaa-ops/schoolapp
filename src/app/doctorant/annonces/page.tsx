@@ -20,7 +20,8 @@ export default async function DoctorantAnnoncesPage() {
         initial={initial}
         markReadAction={markDoctorantAnnouncementReadAction}
         detailBasePath="/doctorant/annonces"
-        retourHref="/doctorant"
+        backHref="/doctorant"
+        backParent="Tableau de bord"
       />
     </DoctorantAppShell>
   );

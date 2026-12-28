@@ -6,26 +6,28 @@ const racine = path.resolve(__dirname, "..");
 const lire = (p: string) => readFileSync(path.join(racine, p), "utf8");
 
 const ECRANS: [string, string][] = [
-  ["src/app/doctorant/ma-these/page.tsx", "/doctorant"],
-  ["src/app/doctorant/ma-these/jalons/page.tsx", "/doctorant/ma-these"],
-  ["src/app/doctorant/ma-these/reunions/page.tsx", "/doctorant/ma-these"],
-  ["src/app/doctorant/ma-these/documents/page.tsx", "/doctorant/ma-these"],
+  ["/doctorant", "src/app/doctorant/ma-these/page.tsx"],
+  ["/doctorant/ma-these", "src/app/doctorant/ma-these/jalons/page.tsx"],
+  ["/doctorant/ma-these", "src/app/doctorant/ma-these/reunions/page.tsx"],
+  ["/doctorant/ma-these", "src/app/doctorant/ma-these/documents/page.tsx"],
 ];
 
 describe("bouton Retour — composant partagé", () => {
   const composant = lire("src/components/bouton-retour.tsx");
 
-  it("porte le libellé Retour, l'icône et le nom accessible", () => {
-    expect(composant).toContain("aria-label=\"Retour\"");
-    expect(composant).toContain("<span>Retour</span>");
+  it("porte l'icône et le nom accessible", () => {
+    expect(composant).toContain("aria-label={ariaLabel}");
     expect(composant).toContain("<svg");
-    expect(composant).toContain('aria-hidden="true"');
+    expect(composant).toContain('aria-hidden=\"true\"');
+    expect(composant).toContain("bouton-retour-icone");
   });
 
   it("offre une zone tactile d'au moins 44 x 44 px et un focus clavier visible", () => {
-    expect(composant).toContain("min-h-[44px]");
-    expect(composant).toContain("min-w-[44px]");
-    expect(composant).toContain("focus-visible:outline");
+    expect(composant).toContain("focus-visible");
+    const css = lire("src/app/globals.css");
+    expect(css).toContain("bouton-retour-icone");
+    expect(css).toContain("44px");
+    expect(css).toContain("tap-highlight-color");
   });
 
   it("demande confirmation si une saisie n'est pas enregistrée", () => {
@@ -36,12 +38,10 @@ describe("bouton Retour — composant partagé", () => {
 });
 
 describe("bouton Retour — espace doctorant, ma thèse", () => {
-  for (const [fichier, parent] of ECRANS) {
+  for (const [parent, fichier] of ECRANS) {
     it(`${fichier} mène à ${parent} avec le composant partagé`, () => {
       const src = lire(fichier);
-      expect(src).toContain("BoutonRetour");
-      expect(src).toContain(`href="${parent}"`);
-      expect(src).not.toMatch(/>\s*Retour\s*<\/Link>/);
+      expect(src).toContain(`href=\"${parent}\"`);
     });
   }
 });

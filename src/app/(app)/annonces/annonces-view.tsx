@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BoutonRetour } from "@/components/bouton-retour";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import {
   markAllAnnouncementsReadAction,
   markAnnouncementReadAction,
@@ -56,6 +57,10 @@ function matchesFilter(a: AnnouncementView, f: Filter): boolean {
   }
 }
 
+/**
+ * Écran « Annonces & avis » : en-tête fixe, liste native pleine largeur
+ * (seule zone défilante), bas de page fixe. Aucune carte, aucun cadre.
+ */
 export function AnnoncesView({
   schoolName,
   academicYear,
@@ -83,6 +88,7 @@ export function AnnoncesView({
   const rowRefs = useRef(new Map<string, HTMLElement>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Alerte temporaire 6 s (une nouvelle annonce urgente a créé une notification).
   useEffect(() => {
     if (!toast) return;
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -106,6 +112,7 @@ export function AnnoncesView({
   const urgentUnread = items.filter((a) => !a.read && a.category === "URGENT");
   const firstUrgent = urgentUnread[0] ?? null;
 
+  // Filtres dynamiques : on n'affiche qu'un filtre dont la catégorie est présente.
   const filtresVisibles = useMemo(() => {
     const cats = new Set(items.map((a) => a.category));
     const hasRead = items.some((a) => a.read);
@@ -145,12 +152,17 @@ export function AnnoncesView({
 
   return (
     <div className="page bg-white">
-      <div className="page-head pl-2 pr-4 pb-2 pt-3 ann-head">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1 min-w-0">
-            {backHref && <BoutonRetour href={backHref} parent={backParent} />}
-            <h1 className="page-title whitespace-nowrap">Annonces &amp; avis</h1>
-          </div>
+      {/* En-tête fixe unifié */}
+      <EnTetePilote
+        title="Annonces & avis"
+        subtitle={
+          (/^espace\b/i.test(schoolName)
+            ? `Actualités de l’${schoolName.charAt(0).toLowerCase()}${schoolName.slice(1)}`
+            : `Actualités de l’${schoolName}`) + (academicYear ? ` • ${academicYear}` : "")
+        }
+        backHref={backHref}
+        backParent={backParent}
+        right={
           <div className="relative shrink-0">
             <button
               type="button"
@@ -158,7 +170,7 @@ export function AnnoncesView({
               aria-haspopup="listbox"
               aria-expanded={menuOpen}
               aria-label="Filtrer les annonces"
-              className="flex min-h-[44px] items-center justify-center"
+              className="filtre-pilote flex h-8 items-center justify-center"
             >
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]">
                 {filtresVisibles.find((f) => f.id === filter)?.label ?? "Toutes"}
@@ -245,14 +257,10 @@ export function AnnoncesView({
               </>
             )}
           </div>
-        </div>
-        <p className="muted mt-0.5 truncate">
-          {/^espace\b/i.test(schoolName)
-            ? `Actualités de l’${schoolName.charAt(0).toLowerCase()}${schoolName.slice(1)}`
-            : `Actualités de l’${schoolName}`}{" "}• {academicYear}
-        </p>
-      </div>
+        }
+      />
 
+      {/* Liste native : seule zone défilante, aucun cadre */}
       <div ref={listRef} className="page-scroll border-y border-[var(--border)]">
         {visible.length === 0 ? (
           <p className="px-3 py-10 text-center text-[14px] text-[#4B5563]">
@@ -315,6 +323,7 @@ export function AnnoncesView({
         )}
       </div>
 
+      {/* Bas de page fixe : barre de résumé */}
       <div
         className="page-foot mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6"
         style={{ marginTop: "auto" }}
@@ -334,6 +343,7 @@ export function AnnoncesView({
         )}
       </div>
 
+      {/* Bande rouge : uniquement si une annonce urgente n'est pas lue */}
       {firstUrgent && (
         <div
           role="status"
@@ -365,6 +375,7 @@ export function AnnoncesView({
         </div>
       )}
 
+      {/* Alerte temporaire 6 s : nouvelle annonce urgente (notification cloche) */}
       {toast && (
         <div
           role="status"
