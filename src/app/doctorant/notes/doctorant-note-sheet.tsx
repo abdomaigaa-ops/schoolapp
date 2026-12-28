@@ -807,12 +807,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
         <div className="border-t border-[var(--border)] bg-white px-4 py-2 sm:px-6">
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 flex-1">
-              {(importedMessage ?? successMessage) && (
-                <div className="mb-1 flex w-full max-w-[520px] items-center gap-2 rounded-lg bg-[#1e293b] px-3 py-1.5 text-white shadow">
-                  <span className="text-green-400">✓</span>
-                  <p className="text-[12px] font-semibold leading-snug">{importedMessage ?? successMessage}</p>
-                </div>
-              )}
+
               {locked ? (
                 <p className="text-center text-[13px] font-semibold text-[#1c3552] md:text-left">
                   🔒 Notes transmises. Saisie verrouillée, en attente de validation.

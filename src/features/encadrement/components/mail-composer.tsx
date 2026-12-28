@@ -852,7 +852,6 @@ export function MailComposer({
           <div className="flex items-center gap-1">
             <span className="mailSaveState" aria-live="polite">
               {saveState === "saving" ? "Enregistrement…" : null}
-              {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
               {saveState === "error" ? (
                 <>
                   Brouillon non enregistré —{" "}

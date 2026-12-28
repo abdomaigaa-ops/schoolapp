@@ -5948,23 +5948,12 @@ th.entete-v {
     display: flex;
   }
   .mailContentHead {
-    position: relative;
     padding: 10px 16px 8px;
     border-bottom: 1px solid var(--border);
   }
-  /* La recherche mobile se pose sur la ligne de titre sans changer la
-     hauteur de l'en-tête : rien ne bouge autour. */
-  .mailContentHead.is-searching .mailHeaderTop {
-    visibility: hidden;
-  }
   .mailSearchMobileRow {
-    position: absolute;
-    top: 10px;
-    left: 16px;
-    right: 16px;
-    z-index: 3;
-    margin: 0;
-    height: 44px;
+    margin-top: 8px;
+    margin-bottom: 8px;
   }
   .mailPageTitle {
     font-size: 1.25rem;

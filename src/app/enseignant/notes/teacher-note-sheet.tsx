@@ -79,7 +79,6 @@ export function TeacherNoteSheet({
     }
     return init;
   });
-  const [draftModalOpen, setDraftModalOpen] = useState(false);
   const [transmitModalOpen, setTransmitModalOpen] = useState(false);
   const [transmitting, setTransmitting] = useState(false);
   const [locked, setLocked] = useState(initialStatut === "soumis");
@@ -87,7 +86,6 @@ export function TeacherNoteSheet({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -112,7 +110,6 @@ export function TeacherNoteSheet({
   const confirmDialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => {
-    if (draftTimer.current) clearTimeout(draftTimer.current);
     if (xhrRef.current) {
       const xhr = xhrRef.current;
       xhrRef.current = null;
@@ -188,19 +185,6 @@ export function TeacherNoteSheet({
     return Number.isNaN(n) || n < 0 || n > 20;
   });
 
-  const openDraftModal = () => {
-    setDraftModalOpen(true);
-    if (draftTimer.current) clearTimeout(draftTimer.current);
-    draftTimer.current = setTimeout(() => {
-      setDraftModalOpen(false);
-    }, 3000);
-  };
-
-  const closeDraftModal = () => {
-    if (draftTimer.current) clearTimeout(draftTimer.current);
-    setDraftModalOpen(false);
-  };
-
   const handleSave = async () => {
     if (locked) return;
     setSaveError(null);
@@ -210,7 +194,6 @@ export function TeacherNoteSheet({
       return;
     }
     setSavedDraft(true);
-    openDraftModal();
   };
 
   const handleSaveClick = async () => {
@@ -839,12 +822,7 @@ export function TeacherNoteSheet({
       <div className="border-t border-[var(--border)] bg-white px-4 py-2 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 flex-1">
-            {importedMessage && (
-              <div className="mb-1 flex w-full max-w-[520px] items-center gap-2 rounded-lg bg-[#1e293b] px-3 py-1.5 text-white shadow">
-                <span className="text-green-400">✓</span>
-                <p className="text-[12px] font-semibold leading-snug">{importedMessage}</p>
-              </div>
-            )}
+
             {locked ? (
               <p className="text-center text-[13px] font-semibold text-[#1c3552] md:text-left">
                 🔒 Notes transmises. Saisie verrouillée, en attente de validation.
@@ -1049,21 +1027,6 @@ export function TeacherNoteSheet({
                 {transmitting ? "Envoi…" : "Transmettre"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Draft modal */}
-      {draftModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-          onClick={closeDraftModal}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
-            <h2 className="text-lg font-bold text-[#1c3552]">✓ Brouillon enregistré</h2>
-            <p className="mt-3 text-sm text-[#26313d]">Vous pouvez encore le modifier.</p>
           </div>
         </div>
       )}

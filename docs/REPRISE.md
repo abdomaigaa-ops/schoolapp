@@ -55,3 +55,11 @@
 - Un seul retour par écran, vers le parent logique.
 - Ne pas modifier le contenu sous l'en-tête.
 - Aucun contenu provisoire.
+
+## Corrections messagerie et notes (2026-12-28)
+- `mail-folders-screen.tsx` : retour calculé avec `basePath.replace(/\/messages\/?$/, "")` (plus de slash final).
+- `mail-composer.tsx` : mention « Brouillon enregistré à … » retirée de l'en-tête ; seule la ligne du corps reste.
+- `doctorant-note-sheet.tsx` et `teacher-note-sheet.tsx` : boîtes sombres `bg-[#1e293b]` retirées ; modal « ✓ Brouillon enregistré » retiré ; alertes d'erreur conservées.
+- `globals.css` : rangée de recherche mobile rendue statique sous l'en-tête (plus de position absolue).
+- `sync-service.ts` : `enqueuerSortant` réécrit avec `upsert` pour éviter l'annulation de transaction sur P2002.
+- Vérifications : `npx tsc --noEmit` OK, `tests/sync-db.test.ts` (38) et `tests/retour-doctorant*.test.ts` (15) verts.

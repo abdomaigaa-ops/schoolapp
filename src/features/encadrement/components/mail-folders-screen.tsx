@@ -40,7 +40,7 @@ export function MailFoldersScreen({
 }) {
 
   const router = useRouter();
-  const racine = basePath.endsWith("/messages") ? basePath.slice(0, -"messages".length) : basePath;
+  const racine = basePath.replace(/\/messages\/?$/, "");
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 

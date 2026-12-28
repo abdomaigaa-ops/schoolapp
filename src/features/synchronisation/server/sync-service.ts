@@ -784,23 +784,18 @@ export type ElementSortantInput = {
 };
 
 export async function enqueuerSortant(input: ElementSortantInput, client: any = db) {
-  try {
-    return await client.syncFileSortante.create({
-      data: {
-        cle: input.cle,
-        entite: input.entite,
-        idCentral: input.idCentral ?? null,
-        operation: input.operation,
-        donnees: input.donnees as any,
-        creeLe: input.creeLe ? new Date(input.creeLe) : new Date(),
-      },
-    });
-  } catch (err: any) {
-    if (err?.code === "P2002") {
-      return client.syncFileSortante.findUnique({ where: { cle: input.cle } });
-    }
-    throw err;
-  }
+  return client.syncFileSortante.upsert({
+    where: { cle: input.cle },
+    create: {
+      cle: input.cle,
+      entite: input.entite,
+      idCentral: input.idCentral ?? null,
+      operation: input.operation,
+      donnees: input.donnees as any,
+      creeLe: input.creeLe ? new Date(input.creeLe) : new Date(),
+    },
+    update: {},
+  });
 }
 
 export async function marquerEnvoyeSortant(cle: string) {
