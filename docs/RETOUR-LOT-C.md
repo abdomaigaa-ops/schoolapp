@@ -13,7 +13,7 @@
 
 Test : `tests/retour-doctorant.test.ts`.
 
-## Sous-lot 2 — Doctorant, annonce, affectations, profil (fait, CI à vérifier sur le commit de doc)
+## Sous-lot 2 — Doctorant, annonce, affectations, profil (fait, CI verte sur db4fd198)
 | Écran | Parent | Retour |
 |---|---|---|
 | `/doctorant/annonces/[id]` | `/doctorant/annonces` | `BoutonRetour` ; ancien lien « Retour aux annonces » supprimé |
@@ -22,11 +22,19 @@ Test : `tests/retour-doctorant.test.ts`.
 
 Test : `tests/retour-doctorant-2.test.ts`.
 
+## Sous-lot 3 — Notifications (fait, CI à vérifier sur le commit de doc)
+| Écran | Parent | Retour |
+|---|---|---|
+| `/doctorant/notifications` | `/doctorant` | `BoutonRetour` rendu par `NotificationsView` (prop `retourHref`) |
+| `/notifications` (étudiant) | `/tableau-de-bord` | idem |
+
+`NotificationsView` accepte `retourHref?: string` ; sans cette prop, pas de bouton (l'appel enseignant n'est pas touché). Test : `tests/retour-notifications.test.ts`.
+
 ## Reste à faire
-- Doctorant : annonces (liste), notifications, notes + feuille, surveillances + détail + appel + incident, emploi du temps + séance + appel + signalement, supports + détail, messagerie (6 écrans), ma-thèse documents (vue interne).
-- Enseignant : tous les écrans (accueil exclu), dont encadrement et messagerie.
-- Étudiant : tous les écrans (accueil exclu).
+- Doctorant : annonces (liste), notes + feuille, surveillances + détail + appel + incident, emploi du temps + séance + appel + signalement, supports + détail, messagerie (6 écrans), ma-thèse documents (vue interne).
+- Enseignant : tous les écrans (accueil exclu), dont encadrement et messagerie ; `TeacherNotificationsView` n'a pas encore de bouton.
+- Étudiant : tous les écrans sauf notifications (accueil exclu).
 - `data-modifie="true"` sur les formulaires (notes, appel, incident, message, profil) et test de la confirmation.
 - Fermeture uniforme des fenêtres (Échap + croix 44 x 44).
-- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md` : à reporter pour les 7 écrans faits, puis les autres.
+- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md` : à reporter pour les 9 écrans faits, puis les autres.
 - Vérification visuelle de la position du bouton sur captures.
