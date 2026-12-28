@@ -587,7 +587,7 @@ export function EncadrementJalonsView({
       <div className={styles.actionBar}>
         <Link
           href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/documents`}
-          className={styles.btnSecondary}
+        className={styles.btnSecondary}
         >
           Documents
         </Link>
@@ -599,3 +599,4 @@ export function EncadrementJalonsView({
     </div>
   );
 }
+
