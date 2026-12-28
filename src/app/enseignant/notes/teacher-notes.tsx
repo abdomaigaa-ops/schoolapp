@@ -1,6 +1,7 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 import { useRouter } from "next/navigation";
 import { TableScroller } from "@/components/table-scroller";
@@ -26,20 +27,17 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
 
   return (
     <>
-      <header className="page-head flex items-start justify-between gap-3 border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
-        <div className="min-w-0">
-          <h1 className="page-title text-[1.25rem] font-bold leading-tight text-[#16202b] sm:text-[1.375rem]">
-            Notes et évaluations
-          </h1>
-          <p className="muted mt-0.5 text-[12px] leading-snug text-[#5f7083] sm:text-[13px]">
-            Consultation des évaluations et aperçu des feuilles de notes.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] leading-tight text-[#68798b] sm:flex-row sm:items-center sm:gap-4 sm:text-[12px]">
-          <p className="whitespace-nowrap">Année : <strong className="font-semibold text-[#16202b]">2026/2027</strong></p>
-          <p className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">Semestre 3</strong></p>
-        </div>
-      </header>
+      <EnTetePilote
+        title="Notes et évaluations"
+        subtitle="Consultation des évaluations et aperçu des feuilles de notes."
+        backHref="/enseignant"
+        backParent="Tableau de bord"
+        right={
+          <span className="shrink-0 whitespace-nowrap text-[11px] leading-tight text-[#68798b] sm:text-[12px]">
+            2026/2027 · <strong className="font-semibold text-[#16202b]">Semestre 3</strong>
+          </span>
+        }
+      />
 
       {evaluations.length === 0 ? (
         <div className="flex-1 bg-white">

@@ -1,7 +1,7 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import styles from "../emploi-du-temps/teacher-edt.module.css";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -704,20 +704,13 @@ export function TeacherNoteSheet({
 
   return (
     <>
-      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="min-w-0">
-            <Link href="/enseignant/notes" className={styles.backLink}>
-              ← Mes feuilles de notes
-            </Link>
-            <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">
-              Feuille de notes
-            </h1>
-            <p className="muted text-[12px] leading-snug sm:text-[13px]">
-              {EVAL.code} · {EVAL.course} · {EVAL.evaluation}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
+      <EnTetePilote
+        title="Feuille de notes"
+        subtitle={`${EVAL.code} · ${EVAL.course} · ${EVAL.evaluation}`}
+        backHref="/enseignant/notes"
+        backParent="Mes feuilles de notes"
+        right={
+          <div className="flex items-center gap-2">
             <div className="hidden items-center md:flex">
               <input
                 type="text"
@@ -756,29 +749,29 @@ export function TeacherNoteSheet({
               <span className="sm:hidden">Importer</span>
             </button>
           </div>
+        }
+      />
+      {searchOpen && (
+        <div className="flex items-center gap-2 px-4 py-1 md:hidden">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Nom ou matricule"
+            aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+            className="lg-input !h-9 !text-[16px]"
+            autoFocus
+          />
+          <button
+            type="button"
+            onClick={() => { setSearchOpen(false); setQuery(""); }}
+            aria-label="Fermer la recherche"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+          >
+            ×
+          </button>
         </div>
-        {searchOpen && (
-          <div className="mt-2 flex items-center gap-2 md:hidden">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nom ou matricule"
-              aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-              className="lg-input !h-9 !text-[16px]"
-              autoFocus
-            />
-            <button
-              type="button"
-              onClick={() => { setSearchOpen(false); setQuery(""); }}
-              aria-label="Fermer la recherche"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
-            >
-              ×
-            </button>
-          </div>
-        )}
-      </header>
+      )}
 
       {saveError && (
         <p role="alert" className="mx-4 mt-3 rounded-[6px] bg-[#fdecea] px-4 py-2.5 text-sm font-medium text-[#c62828] sm:mx-6">

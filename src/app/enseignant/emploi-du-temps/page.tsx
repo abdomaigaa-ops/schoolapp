@@ -22,6 +22,8 @@ export default async function TeacherSchedulePage() {
         baseHref="/enseignant/emploi-du-temps"
         loginHref="/enseignant/connexion"
         footerText={brand.espaces.enseignant}
+        backHref="/enseignant"
+        backParent="Tableau de bord"
       />
     </TeacherAppShell>
   );

@@ -2,6 +2,7 @@ import { requireTeacher } from "@/lib/teacher-session";
 import { getBrand } from "@/lib/brand";
 import { getTeacherAffiliation } from "@/lib/teacher-assignments";
 import { Avatar } from "@/components/avatar";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
@@ -73,22 +74,21 @@ export default async function TeacherProfilePage() {
     <TeacherAppShell teacher={teacher}>
       <section className="page bg-white">
         {/* En-tête compact, une seule rangée : titre à gauche, avatar à droite */}
-        <div
-          className="page-head prof-head flex items-center justify-between px-4"
-          style={{ gap: 10, paddingTop: 8, paddingBottom: 8 }}
-        >
-          <div className="min-w-0">
-            <h1 className="page-title" style={{ fontSize: 21, lineHeight: "25px" }}>Mon profil</h1>
-          </div>
-          <Avatar
-            photoUrl={null}
-            initials={initials}
-            name={fullName}
-            size={44}
-            className="prof-avatar bg-[#1B4F8F] text-white"
-            style={{ fontSize: 16 }}
-          />
-        </div>
+        <EnTetePilote
+          title="Mon profil"
+          backHref="/enseignant"
+          backParent="Tableau de bord"
+          right={
+            <Avatar
+              photoUrl={null}
+              initials={initials}
+              name={fullName}
+              size={44}
+              className="prof-avatar bg-[#1B4F8F] text-white"
+              style={{ fontSize: 16 }}
+            />
+          }
+        />
 
         {/* Tableau clé/valeur : seule zone qui défile si l'écran est trop petit */}
         <div
