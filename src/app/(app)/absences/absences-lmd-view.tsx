@@ -35,6 +35,7 @@ import type {
 } from "@/lib/absences-rules";
 import { TableScroller } from "@/components/table-scroller";
 import { UiSelect } from "@/components/ui-select";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { JustificatifsField, type Justificatif } from "./justificatifs";
 import { deposerJustificatifLmdAction } from "@/app/actions-lmd";
 
@@ -378,12 +379,13 @@ export function AbsencesLmdView({
 
   return (
     <div className="page bg-white">
-      {/* En-tête fixe */}
-      <div className="page-head notes-toolbar px-4 pb-2 pt-3">
-        <div className="edt-head">
-          <div className="edt-head-row">
-            <h1 className="page-title whitespace-nowrap">Absences</h1>
-            <div className="relative shrink-0">
+      <EnTetePilote
+        title="Absences"
+        subtitle={program}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+        right={
+          <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
@@ -499,12 +501,8 @@ export function AbsencesLmdView({
                 </>
               )}
             </div>
-          </div>
-          <p className="muted edt-sub mt-0.5">
-            {program}
-          </p>
-        </div>
-      </div>
+        }
+      />
 
       {/* Tableau : en-tête fixe, seules les lignes défilent */}
       {absences.length === 0 ? (
