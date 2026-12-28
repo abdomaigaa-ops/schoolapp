@@ -328,7 +328,7 @@ export function SurveillanceConsignesView({
   basePath: string;
   surv: SurveillanceView;
 }) {
-  const subtitle = `${surv.ue} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
+  const subtitle = `${surv.ue.replace(/-/g, "")} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
   const infos: [string, string][] = [
     ["Date", dateFr(surv.date)],
     ["Horaire", `${surv.debut} – ${surv.fin}`],
@@ -448,7 +448,7 @@ export function SurveillancePresenceView({
   };
 
   const baseDetail = `${basePath}/${encodeURIComponent(surv.id)}`;
-  const subtitle = `${surv.ue} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
+  const subtitle = `${surv.ue.replace(/-/g, "")} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
 
   return (
     <form action={presenceAction} className="flex min-h-0 flex-1 flex-col">
@@ -630,7 +630,7 @@ export function SurveillanceIncidentView({
   const cameraRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
   const baseDetail = `${basePath}/${encodeURIComponent(surv.id)}`;
-  const subtitle = `${surv.ue} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
+  const subtitle = `${surv.ue.replace(/-/g, "")} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
 
   useEffect(() => {
     return () => {
