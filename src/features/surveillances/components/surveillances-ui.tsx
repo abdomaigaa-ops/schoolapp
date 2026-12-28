@@ -452,33 +452,33 @@ export function SurveillancePresenceView({
 
   return (
     <form action={presenceAction} className="flex min-h-0 flex-1 flex-col">
-      <header className={styles.head}>
-        <div className={styles.headRow}>
-          <div className={styles.headText}>
-            <Link href={baseDetail} className={styles.backLink}>
-              ← Consignes
-            </Link>
-            <h1 className={styles.title}>{surv.intitule}</h1>
-            <p className={styles.sub}>{subtitle}</p>
+      <EnTetePilote
+        title={surv.intitule}
+        subtitle={subtitle}
+        backHref={baseDetail}
+        backParent="Consignes"
+        right={
+          <div className={styles.headRow}>
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
+              aria-expanded={searchOpen}
+              className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
+            >
+              <SearchIcon size={18} />
+            </button>
+            <div className={styles.searchDesktop}>
+              <SearchField
+                query={query}
+                setQuery={setQuery}
+                placeholder="Nom ou matricule"
+                ariaLabel="Rechercher un étudiant par matricule, nom ou prénom"
+              />
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={toggleSearch}
-            aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
-            aria-expanded={searchOpen}
-            className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
-          >
-            <SearchIcon size={18} />
-          </button>
-          <div className={styles.searchDesktop}>
-            <SearchField
-              query={query}
-              setQuery={setQuery}
-              placeholder="Nom ou matricule"
-              ariaLabel="Rechercher un étudiant par matricule, nom ou prénom"
-            />
-          </div>
-        </div>
+        }
+      />
         {searchOpen ? (
           <div className={styles.searchMobile}>
             <SearchField
@@ -493,7 +493,6 @@ export function SurveillancePresenceView({
             </button>
           </div>
         ) : null}
-      </header>
 
       <div className={styles.stats} aria-live="polite">
         <div className={styles.statCounts}>
