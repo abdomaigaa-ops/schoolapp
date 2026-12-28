@@ -32,9 +32,7 @@ export default async function DoctorantSessionDetailPage({ params, searchParams 
     <DoctorantAppShell student={student}>
       <section className={`page ${styles.pageWrap}`}>
         <header className={styles.detailHead}>
-          <Link href="/doctorant/emploi-du-temps" className={styles.backLink}>
-            ← Emploi du temps
-          </Link>
+          <BoutonRetour href="/doctorant/emploi-du-temps" />
           <h1 className={styles.detailTitle}>{seance.ueTitre}</h1>
           <p className={styles.detailSub}>
             {seance.ue} · {seance.roleLabel} · {seance.groupe ? `Groupe ${seance.groupe}` : ""}
