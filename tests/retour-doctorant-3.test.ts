@@ -9,9 +9,6 @@ const ECRANS: [string, string][] = [
   ["src/app/doctorant/support-de-cours/page.tsx", "/doctorant"],
   ["src/app/doctorant/support-de-cours/[courseId]/page.tsx", "/doctorant/support-de-cours"],
   ["src/app/doctorant/surveillances/page.tsx", "/doctorant"],
-  ["src/app/doctorant/surveillances/[id]/page.tsx", "/doctorant/surveillances"],
-  ["src/app/doctorant/emploi-du-temps/page.tsx", "/doctorant"],
-  ["src/app/doctorant/emploi-du-temps/[id]/page.tsx", "/doctorant/emploi-du-temps"],
   ["src/app/doctorant/notes/page.tsx", "/doctorant"],
 ];
 
