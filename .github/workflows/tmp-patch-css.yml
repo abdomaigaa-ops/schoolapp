@@ -14,23 +14,13 @@ jobs:
           ref: sauvegarde-entetes
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: patch
+        env:
+          CSSB64: LyogWm9uZSB0YWN0aWxlIDQ0IHggNDQgcHggcG91ciBsZSBmaWx0cmUgcGlsb3RlIChoYXV0ZXVyIHZpc2libGUgMzIgcHgpLiAqLwouZmlsdHJlLXBpbG90ZSB7CiAgcG9zaXRpb246IHJlbGF0aXZlOwp9Ci5maWx0cmUtcGlsb3RlOjpiZWZvcmUgewogIGNvbnRlbnQ6ICIiOwogIHBvc2l0aW9uOiBhYnNvbHV0ZTsKICB0b3A6IDUwJTsKICBsZWZ0OiA1MCU7CiAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7CiAgd2lkdGg6IDQ0cHg7CiAgaGVpZ2h0OiA0NHB4Owp9CgovKiBGbMOoY2hlIGRlIHJldG91ciA6IGljw7RuZSBzZXVsZSwgem9uZSB0YWN0aWxlIDQ0IHggNDQgcHggdmlhIDo6YmVmb3JlLiAqLwouYm91dG9uLXJldG91ci1pY29uZSB7CiAgcG9zaXRpb246IHJlbGF0aXZlOwogIGRpc3BsYXk6IGlubGluZS1mbGV4OwogIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7CiAgd2lkdGg6IDEycHg7CiAgaGVpZ2h0OiAyMHB4OwogIGZsZXgtc2hyaW5rOiAwOwogIG1hcmdpbi1sZWZ0OiAtNHB4OwogIGNvbG9yOiAjMWI0YThhOwogIHRleHQtZGVjb3JhdGlvbjogbm9uZTsKICBib3JkZXItcmFkaXVzOiA4cHg7CiAgLXdlYmtpdC10YXAtaGlnaGxpZ2h0LWNvbG9yOiB0cmFuc3BhcmVudDsKfQouYm91dG9uLXJldG91ci1pY29uZTo6YmVmb3JlIHsKICBjb250ZW50OiAiIjsKICBwb3NpdGlvbjogYWJzb2x1dGU7CiAgdG9wOiA1MCU7CiAgbGVmdDogNTAlOwogIHRyYW5zZm9ybTogdHJhbnNsYXRlKC01MCUsIC01MCUpOwogIHdpZHRoOiA0NHB4OwogIGhlaWdodDogNDRweDsKfQouYm91dG9uLXJldG91ci1pY29uZTpob3ZlciB7CiAgb3BhY2l0eTogMC44NTsKfQouYm91dG9uLXJldG91ci1pY29uZTpmb2N1cyB7CiAgb3V0bGluZTogbm9uZTsKICBiYWNrZ3JvdW5kOiB0cmFuc3BhcmVudDsKfQouYm91dG9uLXJldG91ci1pY29uZTphY3RpdmUgewogIG9wYWNpdHk6IDAuNzsKICBiYWNrZ3JvdW5kOiB0cmFuc3BhcmVudDsKfQouYm91dG9uLXJldG91ci1pY29uZTpmb2N1cy12aXNpYmxlIHsKICBvdXRsaW5lOiAycHggc29saWQgIzFiNGE4YTsKICBvdXRsaW5lLW9mZnNldDogMnB4Owp9Cgo=
         run: |
           set -e
-          # teacher-edt: margin-top 0, border-top none
           sed -i 's/margin-top: 6px;/margin-top: 0;/' src/app/enseignant/emploi-du-temps/teacher-edt.module.css
           sed -i 's/border-top: 1px solid #eef2f7;/border-top: none;/' src/app/enseignant/emploi-du-temps/teacher-edt.module.css
-          # globals.css: append CSS block
-          cat >> src/app/globals.css <<'CSS'
-
-/* Zone tactile 44 x 44 px pour le filtre pilote. */
-.filtre-pilote { position: relative; }
-.filtre-pilote::before { content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; }
-
-/* Flèche de retour : icône seule, zone tactile 44 x 44 px via ::before. */
-.bouton-retour-icone { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 20px; flex-shrink: 0; margin-left: -4px; color: #1b4a8a; text-decoration: none; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
-.bouton-retour-icone::before { content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; }
-.bouton-retour-icone:active { opacity: 0.7; }
-CSS
+          printf '%s' "$CSSB64" | base64 -d >> src/app/globals.css
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
