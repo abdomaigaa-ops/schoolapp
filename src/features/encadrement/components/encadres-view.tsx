@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { UiSelect } from "@/components/ui-select";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { api } from "../api/client";
@@ -168,13 +169,13 @@ export function EncadresView({
       <div className={`${styles.s1Layout} ${mode === "detail" ? styles.s1LayoutDetail : ""}`}>
         {/* ---- Écran liste (maître) ---- */}
         <div className={styles.s1ListPane}>
-          <div className={styles.s1Header}>
-            <div className={styles.s1TitleRow}>
-              <h1 className={styles.pageTitle}>Mes encadrés</h1>
-              <p className={styles.s1Count}>
-                {total} encadré{total > 1 ? "s" : ""}
-              </p>
-            </div>
+          <EnTetePilote
+            title="Mes encadrés"
+            subtitle={`${total} encadré${total > 1 ? "s" : ""}`}
+            backHref="/enseignant"
+            backParent="Tableau de bord"
+          />
+          <div className={styles.s1Header} style={{ borderBottom: "none", paddingTop: 6 }}>
             <div className={styles.s1Controls}>
               <div className={`${styles.searchWrap} ${styles.searchWrapDesktop}`}>
                 <span className={styles.searchIcon}>
@@ -371,18 +372,12 @@ function EspaceEncadrement({
 
   return (
     <div className={styles.s2Panel}>
-      <header className={styles.s2Header}>
-        <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à Mes encadrés">
-          <IconBack size={22} />
-        </Link>
-        <div className={styles.s2HeaderMain}>
-          <h1 className={styles.s2Name}>{nomComplet}</h1>
-          <p className={styles.s2Subtitle}>
-            {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
-          </p>
-        </div>
-
-      </header>
+      <EnTetePilote
+        title={nomComplet}
+        subtitle={`${detail.encadre.matricule} · ${niveauAnneeCourt(detail.niveau, detail.annee)}`}
+        backHref={backHref}
+        backParent="Mes encadrés"
+      />
 
       <div className={styles.s2Scroll}>
         <div className={styles.s2Grid}>
@@ -489,23 +484,20 @@ export function EncadrementJalonsView({
 
   return (
     <div className={styles.s2Panel}>
-      <header className={styles.s2Header}>
-        <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à l'encadré">
-          <IconBack size={22} />
-        </Link>
-        <div className={styles.s2HeaderMain}>
-          <h1 className={styles.s2Name}>{nomComplet}</h1>
-          <p className={styles.s2Subtitle}>
-            {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
-          </p>
-        </div>
-        <Link
-          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
-          className={styles.s2HeaderAction}
-        >
-          Planifier une réunion
-        </Link>
-      </header>
+      <EnTetePilote
+        title={nomComplet}
+        subtitle={`${detail.encadre.matricule} · ${niveauAnneeCourt(detail.niveau, detail.annee)}`}
+        backHref={backHref}
+        backParent="Mes encadrés"
+        right={
+          <Link
+            href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
+            className={styles.s2HeaderAction}
+          >
+            Planifier une réunion
+          </Link>
+        }
+      />
 
       <div className={styles.s2Scroll}>
         <div className={styles.s2Grid}>
