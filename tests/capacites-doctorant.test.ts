@@ -59,7 +59,7 @@ describe("capacités et menus par capacité (Espace doctorant)", () => {
       "Mes affectations",
       "Emploi du temps",
       "Notes et évaluations",
-      "Support de cours",
+      "Supports de cours",
       "Surveillances",
       "Messagerie",
       "Annonces & avis",
@@ -76,7 +76,7 @@ describe("capacités et menus par capacité (Espace doctorant)", () => {
     const m = labels(caps);
     expect(m).toContain("Mes affectations");
     expect(m).toContain("Emploi du temps");
-    expect(m).toContain("Support de cours");
+    expect(m).toContain("Supports de cours");
     expect(m).not.toContain("Notes et évaluations");
     expect(m).not.toContain("Surveillances");
   });

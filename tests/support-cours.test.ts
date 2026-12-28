@@ -23,7 +23,7 @@ import {
   cheminDestination,
 } from "@/features/support-cours/domain/rules";
 
-describe("Support de cours — noms et doublons", () => {
+describe("Supports de cours — noms et doublons", () => {
   it("accepte un nom de 1 à 60 caractères et retire les espaces autour", () => {
     expect(validateSupportName("  Cours  ", "FOLDER")).toEqual({
       ok: true,
@@ -64,7 +64,7 @@ describe("Support de cours — noms et doublons", () => {
   });
 });
 
-describe("Support de cours — rôles et code matière", () => {
+describe("Supports de cours — rôles et code matière", () => {
   it("affiche le libellé correspondant à la modalité", () => {
     expect(libellesRole(["CM"])).toEqual(["Cours magistral"]);
     expect(libellesRole(["TD"])).toEqual(["Chargé de TD"]);
@@ -87,7 +87,7 @@ describe("Support de cours — rôles et code matière", () => {
   });
 });
 
-describe("Support de cours — droits et suppression", () => {
+describe("Supports de cours — droits et suppression", () => {
   const items = [
     { id: "cours", parentId: null, kind: "FOLDER" as const, name: "Cours", createdById: "A" },
     { id: "fichierA", parentId: "cours", kind: "FILE" as const, name: "cours.pdf", createdById: "A" },
@@ -148,7 +148,7 @@ describe("Support de cours — droits et suppression", () => {
   });
 });
 
-describe("Support de cours — affichage", () => {
+describe("Supports de cours — affichage", () => {
   it("garde la date à l'heure de Niamey (UTC+1)", () => {
     const reference = 2026;
     expect(formatDateNiamey("2026-12-02T10:00:00Z", reference)).toBe("2 déc.");

@@ -56,7 +56,7 @@ export default async function DoctorantHomePage() {
   if (peut(caps, "supports.deposer")) {
     cartes.push({
       href: "/doctorant/support-de-cours",
-      titre: "Support de cours",
+      titre: "Supports de cours",
       sousTitre: "Vos UE de TD et TP",
       Icone: IconeSupportDeCours,
     });

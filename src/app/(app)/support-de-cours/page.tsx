@@ -16,7 +16,7 @@ export default async function StudentSupportCoursesPage() {
     <div className="page bg-white">
       <header className="page-head px-4 pb-3 pt-3 md:px-8">
         <h1 className="page-title text-[1.5rem] font-bold leading-tight text-[#16202b] md:text-[1.875rem]">
-          Support de cours
+          Supports de cours
         </h1>
         <p className="muted mt-0.5 text-[0.875rem] text-[#5f7083]">
           {count} matière{count > 1 ? "s" : ""}

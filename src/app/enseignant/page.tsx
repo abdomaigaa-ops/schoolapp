@@ -47,7 +47,7 @@ const cards = [
   },
   {
     href: "/enseignant/support-de-cours",
-    title: "Support de cours",
+    title: "Supports de cours",
     subtitle: "Ressources & fichiers",
     icon: (
       <>

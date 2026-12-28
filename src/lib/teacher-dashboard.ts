@@ -36,7 +36,7 @@ export async function getTeacherDashboardData(
   ]);
 
   const notesASaisir = await db.evaluationCentrale.count({
-    where: { responsableId: teacherId, statut: "a_saisir" },
+    where: { responsableId: teacherId, type: "EVAL", statut: "a_saisir" },
   });
   const messagesNonLus = await getUnreadCounter({ role: "enseignant", id: teacherId });
 

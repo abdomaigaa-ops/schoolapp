@@ -41,6 +41,13 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
         </div>
       </header>
 
+      {evaluations.length === 0 ? (
+        <div className="flex-1 bg-white">
+          <p className="py-10 text-center text-[13px] text-[#5f7083]">
+            Aucune feuille de notes ne vous est affectée pour ce semestre.
+          </p>
+        </div>
+      ) : (
       <TableScroller
         cols={["15%", "17%", "29%", "18%", "16%", "20px"]}
         ariaLabel="Évaluations"
@@ -96,11 +103,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
           </tr>
         ))}
       </TableScroller>
-      {evaluations.length === 0 ? (
-        <p className="px-4 py-6 text-center text-[12px] text-[#5f7083]">
-          Aucune feuille de notes ne vous est affectée pour ce semestre.
-        </p>
-      ) : null}
+      )}
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
           <EspacePied espace="enseignant" />

@@ -16,7 +16,7 @@ export default async function TeacherSupportCoursesPage() {
       <section className="page support-page bg-white">
         <header className="page-head px-4 pb-2 pt-2 md:px-8">
           <h1 className="page-title text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">
-            Support de cours
+            Supports de cours
           </h1>
           <p className="muted mt-0.5 text-[13px] text-[#5f7083]">
             {count} matière{count > 1 ? "s" : ""}

@@ -5,7 +5,7 @@ const STUDENT_ID = process.env.E2E_STUDENT_ID ?? "ETU2400001";
 const STUDENT_PASSWORD = process.env.E2E_STUDENT_PASSWORD ?? process.env.DEMO_PASSWORD ?? "";
 const TEACHER_ID = process.env.E2E_TEACHER_ID ?? "ENS240001";
 const TEACHER_PASSWORD = process.env.E2E_TEACHER_PASSWORD ?? process.env.DEMO_PASSWORD ?? "";
-const DOCTORANT_ID = process.env.E2E_DOCTORANT_ID ?? "ETU2200031";
+const DOCTORANT_ID = process.env.E2E_DOCTORANT_ID ?? "ETU2200035";
 const DOCTORANT_PASSWORD =
   process.env.E2E_DOCTORANT_PASSWORD ?? process.env.E2E_STUDENT_PASSWORD ?? process.env.DEMO_PASSWORD ?? "";
 const CAPTURE_DIR = process.env.CAPTURE_DIR ?? "captures/espaces";

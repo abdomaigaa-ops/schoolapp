@@ -677,7 +677,7 @@ export function destinationForUpload(courseTitle: string, folderPath: readonly {
 
 
 // ---------------------------------------------------------------------------
-// Support de cours — Espace doctorant (chargé de TP/TD)
+// Supports de cours — Espace doctorant (chargé de TP/TD)
 // ---------------------------------------------------------------------------
 
 async function getDoctorantAffectationUes(studentId: string): Promise<Set<string>> {

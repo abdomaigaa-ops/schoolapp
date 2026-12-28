@@ -106,9 +106,9 @@ export default async function TeacherProfilePage() {
                   paddingBottom: 6,
                 }}
               >
-                <span className="shrink-0 text-[13px] text-[#4B5563]">{row.label} :</span>
+                <span className="min-w-0 text-[13px] text-[#4B5563]">{row.label} :</span>
                 <span
-                  className="text-right text-[14px] leading-snug"
+                  className="min-w-0 flex-1 text-right text-[14px] leading-snug"
                   style={{
                     fontWeight: row.highlight ? 700 : 500,
                     color: row.highlight ? "#166534" : "#16202b",

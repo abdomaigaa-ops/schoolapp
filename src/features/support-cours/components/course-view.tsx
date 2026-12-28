@@ -525,7 +525,7 @@ export function TeacherCourseView({
             ‹ Mes matières
           </Link>
           <h1 className="min-w-0 truncate text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
-            Support de cours
+            Supports de cours
           </h1>
         </header>
       )}

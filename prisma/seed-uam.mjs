@@ -426,6 +426,7 @@ export async function seedUAM(db){
   await db.evaluationCentrale.createMany({data:[
     {id:"eval_tp_1",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupe:"1",intitule:"TP 1 — Structures de données",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
     {id:"eval_tp_2",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupe:"1",intitule:"TP 2 — Algorithmes de tri",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
+    {id:"eval_ev_1",responsableId:teacher1.id,ue:"MAT-301-1",ueTitre:"Algèbre linéaire",type:"EVAL",groupe:"Groupe MPI-2",intitule:"Examen final",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
   ]});
   console.log("Seed UAM OK:", stu.studentNumber);
   return stu;

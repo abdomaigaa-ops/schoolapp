@@ -60,7 +60,7 @@ const cards = [
   },
   {
     href: "/support-de-cours",
-    title: "Support de cours",
+    title: "Supports de cours",
     subtitle: "Documents & ressources",
     icon: (
       <>
@@ -245,7 +245,7 @@ export default async function DashboardPage() {
       </div>
       <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
-          {brand.appName} {brand.schoolName} © {new Date().getFullYear()}
+          {brand.espaces.etudiant}
         </p>
       </footer>
     </div>

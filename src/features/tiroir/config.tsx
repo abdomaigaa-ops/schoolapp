@@ -33,7 +33,7 @@ export type EntreeMenu = {
 export const ENTREES_MENU: EntreeMenu[] = [
   { id: "tableau-de-bord", libelle: "Tableau de bord", route: "/tableau-de-bord", regle: "toujours", Icone: IconeTableauDeBord },
   { id: "emploi-du-temps", libelle: "Emploi du temps", route: "/emploi-du-temps", regle: "toujours", Icone: IconeEmploiDuTemps },
-  { id: "support-de-cours", libelle: "Support de cours", route: "/support-de-cours", regle: "toujours", Icone: IconeSupportDeCours },
+  { id: "support-de-cours", libelle: "Supports de cours", route: "/support-de-cours", regle: "toujours", Icone: IconeSupportDeCours },
   { id: "notes", libelle: "Notes & Résultats", route: "/notes", regle: "toujours", Icone: IconeNotes },
   { id: "absences", libelle: "Absences", route: "/absences", regle: "toujours", Icone: IconeAbsences },
   { id: "documents", libelle: "Documents", route: "/documents", regle: "toujours", Icone: IconeDocuments },
