@@ -1,0 +1,27 @@
+name: tmp etape9c
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ contains(github.event.head_commit.message, '[run-etape9c]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+      - name: Appliquer
+        run: |
+          set -e
+          python3 .github/tmp-etape9c.py
+          rm -f .github/tmp-etape9c.py .github/workflows/tmp-etape9c.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(etape9): profil et sous-titre annonces sur mobile [skip-tmp-copies]"
+          git push
