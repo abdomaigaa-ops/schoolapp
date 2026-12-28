@@ -29,7 +29,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
     <>
       <EnTetePilote
         title="Notes et évaluations"
-        subtitle="Consultation des évaluations et aperçu des feuilles de notes."
+        subtitle="Liste des évaluations."
         backHref="/enseignant"
         backParent="Tableau de bord"
         right={
@@ -77,7 +77,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoE
             }}
             className="cursor-pointer hover:bg-[#eef2f7]"
           >
-            <td className="text-center text-xs font-semibold">{item.code}</td>
+            <td className="text-center text-xs font-semibold">{item.code.replace(/-/g, "")}</td>
             <td className="col-module font-semibold">{libelleEvaluation(item.evaluation)}</td>
             <td className="col-module col-matiere">{item.course}</td>
             <td className="text-center !whitespace-normal">{item.session}</td>

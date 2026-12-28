@@ -47,7 +47,7 @@ export function DoctorantNotesTable({
     <>
       <EnTetePilote
         title="Notes et évaluations"
-        subtitle="Consultation des évaluations et aperçu des feuilles de notes."
+        subtitle="Liste des évaluations."
         backHref="/doctorant"
         backParent="Tableau de bord"
         right={
