@@ -1,0 +1,27 @@
+name: tmp retour4b
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ contains(github.event.head_commit.message, '[run-retour4b]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+      - name: Appliquer
+        run: |
+          set -e
+          python3 .github/tmp-retour4b.py
+          rm -f .github/tmp-retour4b.py .github/workflows/tmp-retour4b.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(retour): annonces listes et details [skip-tmp-copies]"
+          git push
