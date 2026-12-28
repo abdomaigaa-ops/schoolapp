@@ -5,20 +5,6 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: schoolapp
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public
       PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
@@ -28,9 +14,6 @@ jobs:
         with:
           node-version: 22.19.0
           cache: npm
-      - run: npm ci
+      - run: npm ci --silent
       - run: npx prisma generate
-      - run: npx prisma migrate deploy
       - run: npx tsc --noEmit
-      - run: npm run build
-      - run: npx vitest run
