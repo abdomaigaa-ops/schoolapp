@@ -6670,3 +6670,57 @@ th.entete-v {
   }
 
 }
+/* Zone tactile 44 x 44 px pour le filtre pilote (hauteur visible 32 px). */
+.filtre-pilote {
+  position: relative;
+}
+.filtre-pilote::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+}
+
+/* Flèche de retour : icône seule, zone tactile 44 x 44 px via ::before. */
+.bouton-retour-icone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-left: -4px;
+  color: #1b4a8a;
+  text-decoration: none;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+.bouton-retour-icone::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+}
+.bouton-retour-icone:hover {
+  opacity: 0.85;
+}
+.bouton-retour-icone:focus {
+  outline: none;
+  background: transparent;
+}
+.bouton-retour-icone:active {
+  opacity: 0.7;
+  background: transparent;
+}
+.bouton-retour-icone:focus-visible {
+  outline: 2px solid #1b4a8a;
+  outline-offset: 2px;
+}
+
