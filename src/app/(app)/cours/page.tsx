@@ -2,6 +2,7 @@ import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
 import { StudentFooter } from "@/components/student-footer";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +15,12 @@ export default async function CoursesPage() {
 
   return (
     <div className="page bg-white">
-      <div className="page-head px-4 pb-2 pt-3">
-        <h1 className="page-title">Mes cours</h1>
-        <p className="muted mt-0.5">
-          {year} · semestre 3 · {courses.length} cours
-        </p>
-      </div>
+      <EnTetePilote
+        title="Mes cours"
+        subtitle={`${year} · semestre 3 · ${courses.length} cours`}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+      />
 
       <div className="page-scroll px-4 pb-2">
         <div className="space-y-3">

@@ -39,7 +39,7 @@ type VBrand = Awaited<ReturnType<typeof getBrand>>;
 import { NotesView } from "./notes-view";
 import { NotesModulesView } from "./notes-modules-view";
 import { reglesDepuisMarque } from "@/lib/modules";
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 export const dynamic = "force-dynamic";
 
@@ -102,33 +102,21 @@ export default async function NotesPage({
   const decisionsJury = await estJuryActif(year, semester);
 
   const isPastYear = year !== anneeCourante;
-  const backHref = isPastYear ? `/historique?y=${encodeURIComponent(year)}` : "/historique";
+  const backHref = isPastYear ? `/historique?y=${encodeURIComponent(year)}` : "/tableau-de-bord";
+  const backParent = isPastYear ? "Historique" : "Tableau de bord";
 
   const isLMD = brand.profilEtablissement === "UNIVERSITE_LMD";
   const regles = reglesDepuisMarque(brand);
 
   return (
     <div className="page bg-white">
-      <div className="page-head notes-toolbar px-4 pb-2 pt-3">
-        {isPastYear ? (
-          <Link
-            href={backHref}
-            className="mb-1 inline-flex items-center text-[0.8125rem] font-semibold text-[#1B4F8F]"
-            style={{ minHeight: 44 }}
-          >
-            ‹ Historique
-          </Link>
-        ) : null}
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="page-title">Notes &amp; Résultats</h1>
-            <p className="muted mt-0.5">
-              {vocNotes.entetePage(enteteArgs(student, stNotes, year, semester))}
-            </p>
-          </div>
-          <SemesterPicker value={semester} options={semestresAffiches} />
-        </div>
-      </div>
+      <EnTetePilote
+        title="Notes & Résultats"
+        subtitle={vocNotes.entetePage(enteteArgs(student, stNotes, year, semester))}
+        backHref={backHref}
+        backParent={backParent}
+        right={<SemesterPicker value={semester} options={semestresAffiches} />}
+      />
 
       {grades.length === 0 ? (
         <p className="px-4 py-6 text-[0.875rem] text-[#5f7083]">

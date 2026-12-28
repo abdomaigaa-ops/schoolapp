@@ -5,6 +5,7 @@ import { HistoriqueView } from "./historique-view";
 import { getBrand } from "@/lib/brand";
 import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 export const dynamic = "force-dynamic";
 
@@ -34,12 +35,12 @@ export default async function HistoriquePage({
   if (pastYears.length === 0) {
     return (
       <div className="page bg-white">
-        <div className="page-head px-4 pb-2 pt-3">
-          <h1 className="page-title">Historique</h1>
-          <p className="muted mt-0.5 whitespace-nowrap text-[0.8125rem]">
-            {voc.enteteMenu({ ...enteteArgs(student, st, "", ""), semestreNum: "" }).replace(/ • Semestre S$/, "")} • Années antérieures
-          </p>
-        </div>
+        <EnTetePilote
+          title="Historique"
+          subtitle={`${voc.enteteMenu({ ...enteteArgs(student, st, "", ""), semestreNum: "" }).replace(/ • Semestre S$/, "")} • Années antérieures`}
+          backHref="/tableau-de-bord"
+          backParent="Tableau de bord"
+        />
         <div className="flex flex-1 items-center justify-center px-4 text-center">
           <p className="text-[0.9375rem] text-[#5f7083]">
             Aucune année antérieure. Votre historique apparaîtra après votre première année.
