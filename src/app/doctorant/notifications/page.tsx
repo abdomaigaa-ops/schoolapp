@@ -21,7 +21,8 @@ export default async function DoctorantNotificationsPage() {
         initialUnreadTotal={totals.unread}
         space="doctorant"
         typesDisponibles={types}
-        retourHref="/doctorant"
+        backHref="/doctorant"
+        backParent="Tableau de bord"
       />
     </DoctorantAppShell>
   );
