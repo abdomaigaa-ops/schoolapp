@@ -245,7 +245,7 @@ export function AnnoncesView({
             )}
           </div>
         </div>
-        <p className="muted mt-0.5 truncate">
+        <p className="muted mt-0.5">
           {/^espace\b/i.test(schoolName)
             ? `Actualités de l’${schoolName.charAt(0).toLowerCase()}${schoolName.slice(1)}`
             : `Actualités de l’${schoolName}`}{" "}• {academicYear}

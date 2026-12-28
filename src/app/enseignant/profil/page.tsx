@@ -106,7 +106,7 @@ export default async function TeacherProfilePage() {
                   paddingBottom: 6,
                 }}
               >
-                <span className="min-w-0 text-[13px] text-[#4B5563]">{row.label} :</span>
+                <span className="min-w-0 max-w-[46%] text-[13px] text-[#4B5563]">{row.label} :</span>
                 <span
                   className="min-w-0 flex-1 text-right text-[14px] leading-snug"
                   style={{
