@@ -1,0 +1,36 @@
+/* Corrections d'affichage à 320 / 375 / 414 px.
+   Ces règles redéfinissent les propriétés modifiées par le lot
+   98aab4e pour que le distant (globals.css ancien) obtienne le même
+   rendu sans remplacer le gros fichier globals.css. */
+
+.dash-bottom::before,
+.dash-bottom::after {
+  flex: 0 0 6px;
+  min-height: 4px;
+}
+
+.mod-cols .col-status {
+  white-space: normal;
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.mod-def-bloc,
+.mod-def-motif,
+.mod-def-consigne {
+  overflow-wrap: break-word;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+
+@media (min-width: 768px) {
+  .page .notes-table td.col-status {
+    white-space: normal;
+    hyphens: none;
+    -webkit-hyphens: none;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+}
