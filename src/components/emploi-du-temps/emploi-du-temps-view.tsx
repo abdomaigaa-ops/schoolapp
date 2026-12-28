@@ -96,6 +96,10 @@ function timeOfSeance(seance: SeanceResponse, byId: Map<string, { debut: string;
   return { debut: "", fin: "", ordre: 999 };
 }
 
+function codePropre(code: string): string {
+  return code.replace(/-/g, "");
+}
+
 function originText(origine: SeanceResponse["origine"]): string | null {
   if (origine === "enseignant") return "À la demande de l'enseignant";
   if (origine === "administration") return "Décision de l'administration";
@@ -111,7 +115,7 @@ function typeLabelEtudiant(kind: string): string {
 }
 
 function seanceTitle(seance: SeanceResponse, time: SlotTime): string {
-  const parts = [`${time.debut}–${time.fin}`, seance.matiere_code, seance.matiere_nom];
+  const parts = [`${time.debut}–${time.fin}`, codePropre(seance.matiere_code), seance.matiere_nom];
   if (seance.statut === "annulee") parts.push("Annulée");
   if (seance.statut === "salle_changee" && seance.ancienne_salle) {
     parts.push(`Salle changée : ${seance.ancienne_salle} → ${seance.salle}`);
@@ -377,7 +381,7 @@ export function EmploiDuTempsView({
                   const item = layout.byId.get(seance.creneau_id);
                   if (!item || item.type !== "creneau") return null;
                   const estReunion = seance.type === "reunion_encadrement";
-                  const codeLine = estReunion ? "Réunion d'encadrement" : `${seance.matiere_code} · ${seance.type}`;
+                  const codeLine = estReunion ? "Réunion d'encadrement" : `${codePropre(seance.matiere_code)} · ${seance.type}`;
                   const stateClass =
                     seance.statut === "annulee"
                       ? styles.gridBlockCancelled
@@ -478,7 +482,7 @@ export function EmploiDuTempsView({
               {horsGrille.map((seance) => (
                 <Link key={seance.id} href={seance.lien ?? `${baseHref}/${seance.id}`} className={styles.horsGrilleItem}>
                   {seance.horaire ? `${seance.horaire.debut}–${seance.horaire.fin} · ` : ""}
-                  {seance.matiere_code} {seance.matiere_nom}
+                  {codePropre(seance.matiere_code)} {seance.matiere_nom}
                 </Link>
               ))}
             </div>
@@ -566,7 +570,7 @@ export function EmploiDuTempsView({
                       >
                         <span className={styles.sessionTime}>{time.debut}</span>
                         <span className={styles.sessionMain}>
-                          <span className={styles.sessionCode}>{seance.matiere_code}</span>
+                          <span className={styles.sessionCode}>{codePropre(seance.matiere_code)}</span>
                           <span className={`${styles.sessionTitle} ${seance.statut === "annulee" ? styles.struck : ""}`}>
                             {seance.matiere_nom}
                           </span>
