@@ -2,7 +2,7 @@
 
 ## État
 - Branche de travail : `fix/sync-conflict-preserves-db`. Jamais de push sur main ni miroir.
-- CI verte (typecheck, build, tests) sur le commit de report.
+- CI verte (typecheck, build, tests) vérifiée sur le commit de report et les lots.
 - Composant partagé `EnTetePilote` (`src/components/en-tete-pilote.tsx`) avec prop `backHref`.
 - `retourHref` renommé en `backHref` partout.
 - Flèche : icône 24 px, trait 2,25, visible à 12 px du bord gauche, titre à 30 px.
@@ -15,7 +15,8 @@
 ### Espace étudiant
 - Déjà fait : annonces (liste), documents, emploi du temps (liste).
 - Lot 1 fait : notes, historique, cours.
-- Reste : absences, notifications, profil, sanctions (liste + détail), support de cours (liste + vue), détail annonce, détail emploi du temps, choix de filière.
+- Lot 2 fait : absences (école + LMD), notifications.
+- Reste : profil, sanctions (liste + détail), support de cours (liste + vue), détail annonce, détail emploi du temps, choix de filière.
 
 ### Espace enseignant
 - À faire.
