@@ -187,17 +187,6 @@ export function EncadresView({
                     autoComplete="off"
                   />
                 </div>
-                <UiSelect
-                  variant="pill"
-                  className="!min-h-9"
-                  value={niveau}
-                  onChange={(v) => setNiveau(normaliserFiltre(v))}
-                  ariaLabel="Filtrer par niveau"
-                  options={[
-                    { value: "tous", label: "Tous les niveaux" },
-                    ...NIVEAUX.map((n) => ({ value: n.id, label: n.libelle })),
-                  ]}
-                />
                 <button
                   type="button"
                   onClick={toggleSearch}
@@ -210,6 +199,17 @@ export function EncadresView({
                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                   </svg>
                 </button>
+                <UiSelect
+                  variant="pill"
+                  className="!min-h-9"
+                  value={niveau}
+                  onChange={(v) => setNiveau(normaliserFiltre(v))}
+                  ariaLabel="Filtrer par niveau"
+                  options={[
+                    { value: "tous", label: "Tous les niveaux" },
+                    ...NIVEAUX.map((n) => ({ value: n.id, label: n.libelle })),
+                  ]}
+                />
               </div>
             }
           />
