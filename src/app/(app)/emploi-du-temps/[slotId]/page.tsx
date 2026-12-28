@@ -46,7 +46,7 @@ export default async function StudentSessionDetailPage({ params }: PageProps) {
     <section className={`page ${styles.pageWrap}`}>
       <EnTetePilote
         title={slot.title}
-        subtitle={`${slot.code} · ${slot.kind}`}
+        subtitle={`${slot.code.replace(/-/g, "")} · ${slot.kind}`}
         backHref="/emploi-du-temps"
         backParent="Emploi du temps"
       />

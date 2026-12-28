@@ -33,7 +33,7 @@ export default async function DoctorantSessionDetailPage({ params, searchParams 
       <section className={`page ${styles.pageWrap}`}>
         <EnTetePilote
           title={seance.ueTitre}
-          subtitle={`${seance.ue} · ${seance.roleLabel}${seance.groupe ? ` · Groupe ${seance.groupe}` : ""}`}
+          subtitle={`${seance.ue.replace(/-/g, "")} · ${seance.roleLabel}${seance.groupe ? ` · Groupe ${seance.groupe}` : ""}`}
           backHref="/doctorant/emploi-du-temps"
           backParent="Emploi du temps"
         />

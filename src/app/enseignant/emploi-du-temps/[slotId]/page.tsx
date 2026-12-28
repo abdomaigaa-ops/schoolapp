@@ -61,7 +61,7 @@ export default async function TeacherSessionDetailPage({ params, searchParams }:
       <section className={`page ${styles.pageWrap}`}>
         <EnTetePilote
           title={slot.course.title}
-          subtitle={`${slot.course.code} · ${roleLabel(slot.kind)} · ${slotDetailContext(slot)}`}
+          subtitle={`${slot.course.code.replace(/-/g, "")} · ${roleLabel(slot.kind)} · ${slotDetailContext(slot)}`}
           backHref="/enseignant/emploi-du-temps"
           backParent="Emploi du temps"
         />
