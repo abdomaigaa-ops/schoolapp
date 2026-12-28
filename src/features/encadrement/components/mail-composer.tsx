@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { EnTetePilote } from "@/components/en-tete-pilote";
+import { MailFooter } from "./ui";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -1339,6 +1340,10 @@ export function MailComposer({
           </div>
         </div>
       ) : null}
+
+      <div className="mailFoot">
+        <MailFooter basePath={retour} />
+      </div>
     </div>
   );
 }
