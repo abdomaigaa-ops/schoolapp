@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -312,56 +313,13 @@ export function MailThreadScreen({
         />
 
         <main className="mailContent mailThreadContent" aria-label={`Message : ${thread.objet}`}>
-          <div className="mailMobileBar brand-head mailMobileOnly">
-            <button type="button" className="mailBarBtn" aria-label="Retour" onClick={() => router.push(retourCorrespondant)}>
-              <IconBack size={20} />
-            </button>
-            <span className="mailBarSpacer" />
-            {thread.dossier === "corbeille" ? (
-              <>
-                <button type="button" className="mailBarBtn" aria-label="Restaurer" onClick={() => void restaurer()}>
-                  <IconArchive size={20} />
-                </button>
-                <button type="button" className="mailBarBtn" aria-label="Supprimer définitivement" onClick={() => void supprimerDefinitif()}>
-                  <IconTrash size={20} />
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="mailBarBtn" aria-label="Archiver" onClick={() => void archiver()}>
-                  <IconArchive size={20} />
-                </button>
-                <button type="button" className="mailBarBtn" aria-label="Supprimer" onClick={() => void corbeille()}>
-                  <IconTrash size={20} />
-                </button>
-              </>
-            )}
-            <button type="button" className="mailBarBtn" aria-label="Marquer comme non lu" onClick={() => void marquerNonLu()}>
-              <IconMail size={20} />
-            </button>
-            <button
-              type="button"
-              className={`mailBarBtn ${thread.suivis ? "mailBarBtnOn" : ""}`}
-              aria-label={thread.suivis ? "Ne plus suivre" : "Suivre"}
-              aria-pressed={thread.suivis}
-              onClick={() => void toggleSuivi()}
-            >
-              <IconStar size={20} filled={thread.suivis} />
-            </button>
-          </div>
-
-          <div className="mailDesktopTop mailDesktopOnly">
-            <nav className="mailBreadcrumb" aria-label="Fil d'Ariane">
-              <Link href={`${basePath}/reception`}>Messagerie</Link>
-              <span aria-hidden="true">›</span>
-              <Link href={selection.libelle ? urlListeMail({ libelle: selection.libelle }, "", basePath) : urlListeMail({ dossier: dossierActif }, "", basePath)}>
-                {dossierLabel}
-              </Link>
-              <span aria-hidden="true">›</span>
-              <Link href={retourCorrespondant}>{thread.correspondant_nom}</Link>
-              <span aria-hidden="true">›</span>
-              <b>{thread.objet}</b>
-            </nav>
+          <EnTetePilote
+            title={thread.objet}
+            subtitle={`${thread.correspondant_nom} · ${dossierChip}`}
+            backHref={retourCorrespondant}
+            backParent={dossierLabel}
+          />
+          <div style={{ flex: "none", padding: "0 16px", overflowX: "auto" }}>
             <div className="mailToolbar" role="toolbar" aria-label="Actions du message">
               {thread.dossier === "corbeille" ? (
                 <>

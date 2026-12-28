@@ -24,7 +24,7 @@ export default async function TeacherSupportCoursePage({
 
   return (
     <TeacherAppShell teacher={teacher} shellClassName="support-shell">
-      <TeacherCourseView view={view} />
+      <TeacherCourseView view={view} rootBackHref="/enseignant/support-de-cours" rootBackParent="Supports de cours" />
     </TeacherAppShell>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconBack, IconMail, IconSearch, IconTrash } from "./icons";
 import { MailRail } from "./mail-folder-nav";
@@ -269,22 +270,12 @@ export function MailDraftsScreen({
         />
 
         <main className="mailContent">
-          <header className="mailContentHead">
-            <div className="mailHeaderTop">
-              <div className="mailHeaderTitleWrap">
-                <Link href={basePath} className="mailBackLink mailMobileOnly">
-                  <IconBack size={18} />
-                  <span>Messagerie</span>
-                </Link>
-                <nav className="mailBreadcrumb mailDesktopOnly" aria-label="Fil d'Ariane">
-                  <Link href={`${basePath}/reception`}>Messagerie</Link>
-                  <span aria-hidden="true">›</span>
-                  <b>Brouillons</b>
-                </nav>
-                <h1 className="mailPageTitle">Brouillons</h1>
-                <p className="mailSubtitle">{sousTitre}</p>
-              </div>
-
+          <EnTetePilote
+            title="Brouillons"
+            subtitle={sousTitre}
+            backHref={basePath}
+            backParent="Messagerie"
+            right={
               <div className="mailHeaderTools mailDesktopOnly">
                 <div className="mailSearchPill mailSearchDesktop" role="search">
                   <IconSearch size={19} />
@@ -298,8 +289,8 @@ export function MailDraftsScreen({
                   />
                 </div>
               </div>
-            </div>
-          </header>
+            }
+          />
 
           <div className="mailListSurface mailDraftSurface">
             {total > 0 ? (

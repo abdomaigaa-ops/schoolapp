@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { IconBack, IconCompose, IconMail, IconSearch, IconTrash } from "./icons";
@@ -125,87 +126,76 @@ export function MailCorrespondentsScreen({
         />
 
         <main className="mailContent">
-          <header className={`mailContentHead ${mobileSearchOpen ? "is-searching" : ""}`}>
-            <div className="mailHeaderTop">
-              <div className="mailHeaderTitleWrap">
-                <Link href={libelle ? `${basePath}/reception?libelle=${libelle}` : basePath} className="mailBackLink mailMobileOnly">
-                  <IconBack size={18} />
-                  <span>{libelle ? libelleMailLabel(libelle, basePath) : "Messagerie"}</span>
-                </Link>
-                <nav className="mailBreadcrumb mailDesktopOnly" aria-label="Fil d'Ariane">
-                  <Link href={`${basePath}/reception`}>Messagerie</Link>
-                  <span aria-hidden="true">›</span>
-                  <b>{titre}</b>
-                </nav>
-                <h1 className="mailPageTitle">{titre}</h1>
-                <p className="mailSubtitle">{sousTitre}</p>
-              </div>
-
-              <button
-                type="button"
-                className={`mailHeaderSearchBtn mailMobileOnly ${mobileSearchOpen ? "is-open" : ""}`}
-                onClick={() => setMobileSearchOpen((v) => !v)}
-                aria-label={mobileSearchOpen ? "Fermer la recherche" : "Rechercher dans ce dossier"}
-                aria-expanded={mobileSearchOpen}
-              >
-                <IconSearch size={20} />
-              </button>
-
-              <div className="mailHeaderTools mailDesktopOnly">
-                {!estBrouillons ? (
-                  <UiSelect
-                    className="mailFilterSelect"
-                    value={type}
-                    onChange={(next) => setType(next as TypeFiltre)}
-                    ariaLabel="Filtrer les correspondants"
-                    options={[
-                      { value: "tous", label: "Tous" },
-                      { value: "administration", label: "Administration" },
-                      { value: "encadres", label: libelleMailLabel("encadres", basePath) },
-                    ]}
-                  />
-                ) : null}
-                <div className="mailSearchPill mailSearchDesktop" role="search">
-                  <IconSearch size={19} />
-                  <input
-                    type="search"
-                    className="mailSearchInput"
-                    placeholder="Rechercher"
-                    aria-label="Rechercher dans ce dossier"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {mobileSearchOpen ? (
-              <div className="mailSearchPill mailSearchMobileRow" role="search">
-                <IconSearch size={19} />
-                <input
-                  type="search"
-                  className="mailSearchInput"
-                  placeholder="Rechercher dans ce dossier"
-                  aria-label="Rechercher dans ce dossier"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  autoFocus
-                />
+          <EnTetePilote
+            title={titre}
+            subtitle={sousTitre}
+            backHref={libelle ? `${basePath}/reception?libelle=${libelle}` : basePath}
+            backParent={libelle ? libelleMailLabel(libelle, basePath) : "Messagerie"}
+            right={
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="mailSearchCloseBtn"
-                  aria-label="Fermer la recherche"
-                  onClick={() => {
-                    setMobileSearchOpen(false);
-                    setSearch("");
-                  }}
+                  className={`mailHeaderSearchBtn mailMobileOnly ${mobileSearchOpen ? "is-open" : ""}`}
+                  onClick={() => setMobileSearchOpen((v) => !v)}
+                  aria-label={mobileSearchOpen ? "Fermer la recherche" : "Rechercher dans ce dossier"}
+                  aria-expanded={mobileSearchOpen}
                 >
-                  ×
+                  <IconSearch size={20} />
                 </button>
+                <div className="mailHeaderTools mailDesktopOnly">
+                  {!estBrouillons ? (
+                    <UiSelect
+                      className="mailFilterSelect"
+                      value={type}
+                      onChange={(next) => setType(next as TypeFiltre)}
+                      ariaLabel="Filtrer les correspondants"
+                      options={[
+                        { value: "tous", label: "Tous" },
+                        { value: "administration", label: "Administration" },
+                        { value: "encadres", label: libelleMailLabel("encadres", basePath) },
+                      ]}
+                    />
+                  ) : null}
+                  <div className="mailSearchPill mailSearchDesktop" role="search">
+                    <IconSearch size={19} />
+                    <input
+                      type="search"
+                      className="mailSearchInput"
+                      placeholder="Rechercher"
+                      aria-label="Rechercher dans ce dossier"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </div>
+                </div>
               </div>
-            ) : null}
-
-          </header>
+            }
+          />
+          {mobileSearchOpen ? (
+            <div className="mailSearchPill mailSearchMobileRow" role="search">
+              <IconSearch size={19} />
+              <input
+                type="search"
+                className="mailSearchInput"
+                placeholder="Rechercher dans ce dossier"
+                aria-label="Rechercher dans ce dossier"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                autoFocus
+              />
+              <button
+                type="button"
+                className="mailSearchCloseBtn"
+                aria-label="Fermer la recherche"
+                onClick={() => {
+                  setMobileSearchOpen(false);
+                  setSearch("");
+                }}
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
 
           <div className="mailListSurface">
             {dossier === "corbeille" ? (

@@ -9,9 +9,10 @@ type Props = {
   backHref?: string;
   backParent?: string;
   right?: ReactNode;
+  onBack?: () => void;
 };
 
-export function EnTetePilote({ title, subtitle, backHref, backParent, right }: Props) {
+export function EnTetePilote({ title, subtitle, backHref, backParent, right, onBack }: Props) {
   return (
     <header
       data-testid="en-tete-pilote"
@@ -38,7 +39,7 @@ export function EnTetePilote({ title, subtitle, backHref, backParent, right }: P
             alignItems: "center",
           }}
         >
-          <BoutonRetour href={backHref} parent={backParent} />
+          <BoutonRetour href={backHref} parent={backParent} onBack={onBack} />
         </div>
       ) : null}
       <h1

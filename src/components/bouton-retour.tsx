@@ -10,6 +10,8 @@ type Props = {
   parent?: string;
   /** Demande confirmation si une saisie n'est pas enregistrée. */
   garde?: boolean;
+  /** Action de retour personnalisée (ex. enregistrer un brouillon avant de partir). */
+  onBack?: () => void;
 };
 
 export const texteConfirmationRetour = "Des modifications ne sont pas enregistrées. Quitter quand même ?";
@@ -18,10 +20,17 @@ export const texteConfirmationRetour = "Des modifications ne sont pas enregistr�
  * Bouton retour unique : icône chevron gauche, dans la ligne du titre,
  * zone tactile 44 x 44 px via marges négatives, sans agrandir la ligne.
  */
-export function BoutonRetour({ href, parent, garde = false }: Props) {
+export function BoutonRetour({ href, parent, garde = false, onBack }: Props) {
   function onClick(e: MouseEvent<HTMLAnchorElement>) {
     const saisieEnCours = garde || document.querySelector('[data-modifie="true"]') !== null;
-    if (saisieEnCours && !window.confirm(texteConfirmationRetour)) e.preventDefault();
+    if (saisieEnCours && !window.confirm(texteConfirmationRetour)) {
+      e.preventDefault();
+      return;
+    }
+    if (onBack) {
+      e.preventDefault();
+      onBack();
+    }
   }
   const ariaLabel = parent ? `Retour à ${parent}` : "Retour";
   return (

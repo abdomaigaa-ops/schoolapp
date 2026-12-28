@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -842,41 +843,31 @@ export function MailComposer({
     <div className="mailComposeApp">
       <h1 className="mailSrOnly">{titre}</h1>
 
-      <div className="mailComposeMobileBar brand-head mailMobileOnly">
-        <button type="button" className="mailBarBtn" aria-label="Fermer" onClick={() => void fermer()}>
-          <IconBack size={20} />
-        </button>
-        <span className="mailBarSpacer" />
-        <span className="mailComposeMobileTitle">{titre}</span>
-        <span className="mailBarSpacer" />
-      </div>
-
-      <div className="mailComposeHead mailDesktopOnly">
-        <div className="mailComposeHeadLeft">
-          <Link href={retour} className="mailBackLink">
-            <IconBack size={16} />
-            <span>{retourLabel}</span>
-          </Link>
-          <strong className="mailComposeTitle">{titre}</strong>
-        </div>
-        <div className="mailComposeHeadRight">
-          <span className="mailSaveState" aria-live="polite">
-            {saveState === "saving" ? "Enregistrement…" : null}
-            {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
-            {saveState === "error" ? (
-              <>
-                Brouillon non enregistré —{" "}
-                <button type="button" className="mailInlineBtn" onClick={() => void saveBrouillon()}>
-                  Réessayer
-                </button>
-              </>
-            ) : null}
-          </span>
-          <button type="button" className="mailIconBtn" aria-label="Fermer" title="Fermer" onClick={() => void fermer()}>
-            <IconClose size={20} />
-          </button>
-        </div>
-      </div>
+      <EnTetePilote
+        title={titre}
+        backHref={retour}
+        backParent={retourLabel}
+        onBack={() => void fermer()}
+        right={
+          <div className="flex items-center gap-1">
+            <span className="mailSaveState" aria-live="polite">
+              {saveState === "saving" ? "Enregistrement…" : null}
+              {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
+              {saveState === "error" ? (
+                <>
+                  Brouillon non enregistré —{" "}
+                  <button type="button" className="mailInlineBtn" onClick={() => void saveBrouillon()}>
+                    Réessayer
+                  </button>
+                </>
+              ) : null}
+            </span>
+            <button type="button" className="mailIconBtn" aria-label="Fermer" title="Fermer" onClick={() => void fermer()}>
+              <IconClose size={20} />
+            </button>
+          </div>
+        }
+      />
 
       {sendError ? (
         <div className="mailSendError" role="alert">
