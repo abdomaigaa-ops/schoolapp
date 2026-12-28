@@ -42,7 +42,7 @@ Test : `tests/retour-doctorant-2.test.ts`.
 
 `AnnoncesView` accepte `retourHref?: string` ; sans cette prop, pas de bouton. Test : `tests/retour-annonces.test.ts`.
 
-## Sous-lot 5 — Doctorant : supports, surveillances, emploi du temps, notes (fait, CI à vérifier sur le commit de doc)
+## Sous-lot 5 — Doctorant : supports, surveillances, emploi du temps, notes (fait, CI verte sur le commit de doc)
 | Écran | Parent | Retour |
 |---|---|---|
 | `/doctorant/support-de-cours` | `/doctorant` | `BoutonRetour` en tête de page |
@@ -50,7 +50,7 @@ Test : `tests/retour-doctorant-2.test.ts`.
 | `/doctorant/surveillances` | `/doctorant` | idem |
 | `/doctorant/surveillances/[id]` | `/doctorant/surveillances` | idem |
 | `/doctorant/emploi-du-temps` | `/doctorant` | idem |
-| `/doctorant/emploi-du-temps/[id]` | `/doctorant/emploi-du-temps` | idem |
+| `/doctorant/emploi-du-temps/[id]` | `/doctorant/emploi-du-temps` | idem (ancien lien « ← Emploi du temps » remplacé) |
 | `/doctorant/notes` | `/doctorant` | idem |
 
 Test : `tests/retour-doctorant-3.test.ts`.
@@ -61,5 +61,5 @@ Test : `tests/retour-doctorant-3.test.ts`.
 - Étudiant : tous les écrans restants (accueil exclu).
 - `data-modifie="true"` sur les formulaires (notes, appel, incident, message, profil) et test de la confirmation.
 - Fermeture uniforme des fenêtres (Échap + croix 44 x 44).
-- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md` : à reporter pour les 22 écrans faits, puis les autres.
+- Colonne « Retour » de `docs/INVENTAIRE-ECRANS.md` : à reporter pour les 23 écrans faits, puis les autres.
 - Vérification visuelle de la position du bouton sur captures.
