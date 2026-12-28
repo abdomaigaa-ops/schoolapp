@@ -5170,18 +5170,20 @@ th.entete-v {
 .mailPieceList {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0;
+  flex-wrap: nowrap;
+  gap: 8px;
   padding: 8px 24px 0;
-  max-height: 120px;
-  overflow-y: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 .mailPiece {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   max-width: 260px;
-  margin: 0 8px 8px 0;
+  margin: 0 0 8px 0;
   padding: 4px 4px 4px 10px;
   border: 1px solid var(--bordure-champ);
   border-radius: 8px;

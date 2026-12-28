@@ -84,7 +84,6 @@ export function MailComposer({
     })),
   );
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [formatVisible, setFormatVisible] = useState(true);
@@ -207,7 +206,6 @@ export function MailComposer({
         const res = await api.supprimerBrouillon(idExistant);
         if (!res.ok) throw new Error(res.message);
         majBrouillonId(null);
-        setSavedAt(null);
         setSaveState("idle");
         dirtyRef.current = false;
         return true;
@@ -238,7 +236,6 @@ export function MailComposer({
       }
       const res = await api.enregistrerBrouillon(id, payload);
       if (!res.ok) throw new Error(res.message);
-      setSavedAt(formatHeure(new Date()));
       setSaveState("saved");
       return true;
     } catch {
@@ -283,7 +280,6 @@ export function MailComposer({
       /* ignore */
     }
     majBrouillonId(null);
-    setSavedAt(null);
     setSaveState("idle");
   }
 
@@ -984,7 +980,6 @@ export function MailComposer({
 
         <div className="mailSaveState mailSaveStateMobile mailMobileOnly" aria-live="polite">
           {saveState === "saving" ? "Enregistrement…" : null}
-          {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
           {saveState === "error" ? (
             <>
               Brouillon non enregistré —{" "}
