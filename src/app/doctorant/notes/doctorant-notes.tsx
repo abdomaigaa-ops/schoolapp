@@ -65,7 +65,7 @@ export function DoctorantNotesTable({
         </div>
       ) : (
         <TableScroller
-          cols={["15%", "17%", "29%", "18%", "16%", "20px"]}
+          cols={["15%", "17%", "29%", "18%", "calc(16% - 8px)", "28px"]}
           ariaLabel="Évaluations"
           tableClassName="notes-table teacher-notes"
           className="flex-1 min-h-0 border-b border-[var(--border)]"
@@ -113,7 +113,10 @@ export function DoctorantNotesTable({
                   aria-hidden="true"
                   className="inline-block align-middle"
                 >
-                  <polyline points="9 6 15 12 9 18" />
+                  <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21.34 15.664a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />
+                  <path d="M8 22H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                  <rect x="8" y="2" width="8" height="4" rx="1" />
                 </svg>
               </td>
             </tr>
