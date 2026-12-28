@@ -1,4 +1,4 @@
-name: tmp retour4
+name: tmp teacher1
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   patch:
-    if: ${{ contains(github.event.head_commit.message, '[run-retour4]') }}
+    if: ${{ contains(github.event.head_commit.message, '[run-teacher1]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,10 +18,10 @@ jobs:
       - name: Appliquer
         run: |
           set -e
-          python3 .github/tmp-retour4.py
-          rm -f .github/tmp-retour4.py .github/workflows/tmp-retour4.yml
+          python3 .github/tmp-teacher1.py
+          rm -f .github/tmp-teacher1.py .github/workflows/tmp-teacher1.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "feat(retour): annonces listes et details [skip-tmp-copies]"
+          git commit -m "feat(enseignant): en-tetes lot 1 (enseignements, notes, profil, supports, annonces, edt) [skip-tmp-copies]"
           git push
