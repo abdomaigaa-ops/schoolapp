@@ -1,0 +1,33 @@
+name: tmp teacher4-5
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ contains(github.event.head_commit.message, '[run-teacher45]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+      - name: Appliquer
+        env:
+          B64_4: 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
+          B64_5: H4sICFk6MmsAA3RtcF90ZWFjaGVyNS5weQDlV9ty2zYQfddXbNhMRca6xOllOrLlNHbcSaZ24kny0BnXY0PkykIDASwAynIVzeQj+gF96ky+oO/Nn+RLugBJWaKYRull+lC+iAB3zy4WZy8aajWGlNmR4APg41RpCye0bDQeH59AH5rF3gwO5Qu0eMKFsghzGDrF4OturEhAorSmi7JtSaSdeplg53vZbDQaCQ5BI0vCNOo1gB6NNtPSW6G9jvt2bnFqw6iQvtLcYpi2wBQapaj/kMuaaAGdhqYFSiQtkHjVglhl0va3C1VmDJL7puO3QxKLoN/PhVrg1qe9r+6etVYkomU/DXmYChZjWNpwpj+BdrsN2x3YV5lV8hlalWnoOSX3kqI2SkomuHn7BlRqOa1QOKW6p5FSqAOj4+VwDjxyO0fsWDMNGobEilgW7/7wzWYToHvnDjzEMZMJ0vHkkOsxc2bBcMgkgmHccATZRGPpxg2g1HjJjdVv32AH7nTp0JdMJ3i/BwOlBDK505jvEPa/aSCHfRB7IAKuix9CiNPODRxqsgcDrTIuBKmxCZPWKadMW66jwpaS+yx+ScZCuvI9mCieFAeqBg+nnuPDTOZ+LN9pOIORxmHLgaPjjD8CqQ+ZMJQIPTjRKjURzMjkAkHJA8HjlyH24FhlBg8npLv76MXx0QMZj5Q+FDimnb1cDVw8KWh5BA/lAdl1HuamXr2CRMWZk+/8mKG+fo4CY6t02DxNmGXtsUr4kGM/sDrD4KwZwS2iuMyE2PHgfAjhKvSnn8KtKy4TddUpbjJ0WYUHS9eaHz+KADupRuf/QxyyTFCeOth5SYy/HrxWcUX/hyDmHsJ7gnlTbvLVfGEyj9Am+rlkuZ4XVxQ1lqppWbbudVareQ9SCn95G++pUZsVrdUe8OGqpfnlyFKOPkMW2ycqwdWaU/N588SuMnP5zMRMy60gDppsULwNCPWRp6t7Oyko611YpmizVUQc/lETddlQORAsnt2VtuNyrD8rsedFtuU7uY05dPeW/f47SLmb/Vn+65FrWfZZB8aMi7ZnB3VhR4aNyVVHsyEyShF0JItZon3yL3Nvzdr7qVdMNUdcviwmGUmp2xW09nPLBiKwBTQiEaylrkPQpkO1AKdhEdvdhE8gFjR/PGFjKivOuYPct2M14AL3maYeRt20PSIHfajyD0+luA5cTFEm67gzQ9uHWisN9yEkR739qEFziRvXmqX5ZSYu7t2zsD+jH43zxW553f1Z3n1Xv5wUFMi/HbEBihuBkgs3mQhD1GPUYXQj5Ondny3W68EZCpwCEWhs2jEZowZ/ydL2drC3pENaJmWyGtPnbILPLaN5E5jmrC34hL6kShBcRd8Fr5SmIdCxik24vAwoksHhYrpwtHr3+teAyqIr//MPY2ASuG7g3x5YQrvYXwwnS0MQvP0Fbs8KqfnFhvjo7tq5GFYEKSDV87nnxrSsmH/3+udZAEHVoEcaZJaqANjrlKKXL4JqqB9LIj/uW/pStOaVi3d+L4zT/dc5B/CM5jlj2DXqOje6uel11d1udS+qjd9u15GkwpuNDkc93B8tZ5GjeT/4xnM5KPJmsaw7/YL2VT93HfKBoLynQfknyr57d13NrHi9fu7dLiXJzUZ5TNJsUJb7amZOez77z6gWufzfoh2qDr2zunL8eVGO7cgVxLaJNaL8+Jr8keV4zdp/WZN9WGvq8qYFmU6YnfNkWo88c5+POBFHoFktzlal/rr8slfCnDXs4Lx0lUTWIevdfUF/ngaMeKiVY6Utl8vMzf9RGUgyGLt8u0R/AjKYdxVnTtfZ86yj6XcLBMr6b43CYg5zWh6il4OfVVuRV61tR+4pW5LnSUcNfkC7mtHl8NSfXdwuxWKliXhEtIT++Z1LNZ7D779RbU2UoQFdH4x4Or9Yhak2uYNliHXRsusViJW2B6sJ7C/J2Gvn5AxcM+sRMykNAvfPJ0mox9DGXdj+Mp3SlpqgHgp19R1tMhq+AphT1XDx2oIytFsufuvV4E9Tv+RVNf9TumgbBk+/BUtj9Aj1F0HU+AMDNbG6+REAAA==
+        run: |
+          set -e
+          echo "$B64_4" | base64 -d | gunzip > /tmp/t4.py
+          echo "$B64_5" | base64 -d | gunzip > /tmp/t5.py
+          python3 /tmp/t4.py
+          python3 /tmp/t5.py
+          rm -f .github/workflows/tmp-teacher45.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(enseignant): en-tetes messagerie et support de cours (lots 4-5) [skip-tmp-copies]"
+          git push
