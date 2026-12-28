@@ -267,7 +267,7 @@ export function DocumentsView({
 }) {
   const router = useRouter();
   const basePath = `/enseignant/encadres/${encodeURIComponent(encadrementId)}/documents`;
-  const retourHref = `/enseignant/encadres/${encodeURIComponent(encadrementId)}`;
+  const backHref = `/enseignant/encadres/${encodeURIComponent(encadrementId)}`;
 
   const [data, setData] = useState(initialView);
   const [dossierId, setDossierId] = useState<string | null>(initialDossierId);
@@ -508,7 +508,7 @@ export function DocumentsView({
       ) : (
         <header className="page-head flex items-center gap-3 px-4 pb-1 pt-1 md:px-8">
           <Link
-            href={retourHref}
+            href={backHref}
             className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
           >
             ‹ Espace d&apos;encadrement

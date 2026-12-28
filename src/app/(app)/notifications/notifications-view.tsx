@@ -171,7 +171,7 @@ export function NotificationsView({
   initialUnreadTotal,
   space = "etudiant",
   typesDisponibles,
-  retourHref,
+  backHref,
 }: {
   initial: NotificationView[];
   initialNextCursor: string | null;
@@ -183,7 +183,7 @@ export function NotificationsView({
   /** Types de notifications réellement disponibles pour l'espace utilisateur. */
   typesDisponibles?: string[];
   /** Écran parent du bouton Retour ; absent = pas de bouton. */
-  retourHref?: string;
+  backHref?: string;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<NotificationView[]>(initial);
@@ -351,7 +351,7 @@ export function NotificationsView({
 
   return (
     <div className="page bg-white">
-      {retourHref ? <BoutonRetour href={retourHref} /> : null}
+      {backHref ? <BoutonRetour href={backHref} /> : null}
       {/* En-tête fixe : titre + pastille de filtre à droite */}
       <div className="page-head notif-head pl-2 pr-4 pb-2 pt-3">
         <div className="flex items-center justify-between gap-3">

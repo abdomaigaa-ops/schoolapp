@@ -61,7 +61,7 @@ export function ReunionForm({
   const [confirmLeave, setConfirmLeave] = useState(false);
 
   const idemRef = useRef<{ signature: string; key: string } | null>(null);
-  const retourHref = `/enseignant/encadres/${encodeURIComponent(encadrement.id)}`;
+  const backHref = `/enseignant/encadres/${encodeURIComponent(encadrement.id)}`;
 
   useEffect(() => {
     setMinDate(aujourdhuiIso());
@@ -123,7 +123,7 @@ export function ReunionForm({
 
   const annuler = () => {
     if (dirty) setConfirmLeave(true);
-    else router.push(retourHref);
+    else router.push(backHref);
   };
 
   const soumettre = async (event: React.FormEvent) => {
@@ -159,7 +159,7 @@ export function ReunionForm({
     setSending(false);
 
     if (res.ok) {
-      router.push(`${retourHref}?toast=invitation`);
+      router.push(`${backHref}?toast=invitation`);
       return;
     }
     if (res.status === 409 && res.code === "CONFLIT_HORAIRE") {
@@ -184,7 +184,7 @@ export function ReunionForm({
 
       <header className={styles.s3Header}>
         <Link
-          href={retourHref}
+          href={backHref}
           className={styles.s2BackBtn}
           aria-label="Retour à l'espace d'encadrement"
           onClick={(event) => {
@@ -430,7 +430,7 @@ export function ReunionForm({
               <button
                 type="button"
                 className={styles.btnPrimary}
-                onClick={() => router.push(retourHref)}
+                onClick={() => router.push(backHref)}
               >
                 Quitter sans enregistrer
               </button>
