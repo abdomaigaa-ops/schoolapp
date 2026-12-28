@@ -69,3 +69,13 @@
 - Codes de matière sans tirets à l'affichage (`.replace(/-/g, "")`) : liste des évaluations, en-tête de la feuille de notes, modales d'import/transmission, emplois du temps (grille, hors grille, liste mobile, détails), surveillances, cours, enseignements, tableaux de bord.
 - Compositeur de message : ajout du pied de page générique (`MailFooter`, espace selon le chemin) en bas de `mail-composer.tsx`.
 - Vérifications : `npx tsc --noEmit` OK.
+
+## Point de situation (28/12/2026) — sauvegarde et CI
+
+- Branche distante : `fix/sync-conflict-preserves-db`, pointe sur `bb6d262fc1659d3aee3d5d43183e6c02ea769524` (push du 28/12/2026, « wip: save local changes … - encadres-view delta »). Parent : `bf1cf7a45f941fd962843f7eaca337faeae5aa0e`.
+- Seul fichier dont le contenu local diffère du distant avant le push : `src/features/encadrement/components/encadres-view.tsx` (recherche dans l'en-tête, sélecteur « Tous », colonne « Niveau » empilée bleu `#1c3552`). Tous les autres fichiers vérifiés par hash (`en-tete-pilote.tsx`, `globals.css`, `sync-service.ts`, `surveillances-ui.tsx`, `EnTete.tsx`, `bouton-retour.tsx`, docs, tests) sont identiques au distant.
+- CI sur `bb6d262` : **verte**. `Harmonisation CI` (checks + captures) et `Captures des trois espaces` : conclusion `success` (runs 52404598397 et 52404589350). 3 check runs terminés avec succès (captures, checks, captures-espaces).
+- Captures : artifact `captures-espaces` régénéré sur le nouveau commit (mobile 375 + ordinateur 1456, trois espaces).
+- Écart avec `harmonisation` (PR #2) : PR ouverte, base `harmonisation` @ `57090bb942c09adf9a5982221f82250318b94c81`, head `fix/sync-conflict-preserves-db` @ `bb6d262`. `mergeable: true`, `mergeable_state: clean` (aucun conflit). +7894 / -4291, 168 fichiers, 183 commits. Aucune fusion effectuée, rien sur `main`.
+- Remarque : le fichier poussé diffère de la copie locale de 2 espaces d'indentation sur une ligne (`className={styles.btnSecondary}` dans `EncadrementJalonsView`), sans effet fonctionnel. Le code est identique par ailleurs (similarité 99,8 %).
+- Aucun nouveau travail commencé ; arrêt après ce point de situation.

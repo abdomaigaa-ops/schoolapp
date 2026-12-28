@@ -206,3 +206,46 @@ Une ligne = un point. Mise à jour après chaque point. Si le travail s'arrête,
 - Captures : **Fait**. `tests/e2e/captures-espaces.spec.ts` et `.github/workflows/captures-espaces.yml` couvrent les trois espaces (étudiant, enseignant, doctorant) en mobile 375 et ordinateur 1456, écrans principaux et de détail. Workflow vert sur `3f9599f4`, artifact `captures-espaces` (3,7 Mo, environ 40 captures).
 - Étape 9 : à faire, un espace à la fois. Point vérifié : le libellé « Support de cours » est au singulier dans les écrans et attendu au singulier par `tests/capacites-doctorant.test.ts` ; ne pas le changer sans décision.
 - Reprise : étape 9 espace étudiant, puis enseignant, puis doctorant ; puis étape 10 (recette et mesures réelles).
+
+## J. Point de situation (28/12/2026) — sauvegarde, CI, écart avec harmonisation
+
+### Sauvegarde et CI
+
+- Branche distante : `fix/sync-conflict-preserves-db`, pointe sur `bb6d262fc1659d3aee3d5d43183e6c02ea769524` (push du 28/12/2026). Parent : `bf1cf7a45f941fd962843f7eaca337faeae5aa0e`.
+- Seul fichier dont le contenu local diffère du distant avant le push : `src/features/encadrement/components/encadres-view.tsx` (recherche dans l'en-tête, sélecteur « Tous », colonne « Niveau » empilée bleu `#1c3552`). Tous les autres fichiers vérifiés par hash sont identiques au distant.
+- CI sur `bb6d262` : **verte**. `Harmonisation CI` (checks + captures) et `Captures des trois espaces` : conclusion `success` (runs 52404598397 et 52404589350). 3 check runs terminés avec succès.
+- Captures : artifact `captures-espaces` régénéré sur le nouveau commit (mobile 375 + ordinateur 1456, trois espaces).
+
+### Écart avec `harmonisation` (PR #2)
+
+- PR #2 ouverte, base `harmonisation` @ `57090bb942c09adf9a5982221f82250318b94c81`, head `fix/sync-conflict-preserves-db` @ `bb6d262`.
+- `mergeable: true`, `mergeable_state: clean` (aucun conflit). +7894 / -4291, 168 fichiers, 183 commits.
+- Aucune fusion effectuée, rien sur `main`, miroir gelé.
+
+### Tableau de statut des points demandés (étape 9 interface + étape 10)
+
+| Point demandé | Statut | Preuve / commentaire |
+|---|---|---|
+| En-têtes par espace (étudiant, enseignant, doctorant) | Fait | REPRISE.md : chaque espace « TERMINÉ » / « TERMINÉ ET VALIDÉ » pour l'en-tête ; composant partagé `EnTetePilote` ; CI verte |
+| Date du choix de filière | Fait | Retouches étudiant : sous-titre court « Classement · reste » ; date limite conservée si classement validé (REPRISE.md) |
+| Boutons qui chevauchent | Fait | `EnTetePilote` : grille avec colonne réservée au bouton à droite ; aucun chevauchement à 320, 375 et 414 px (REPRISE.md) |
+| Brouillon au retour | Fait | `mail-composer.tsx` : `onBack` enregistre le brouillon ; compositeur avec `MailFooter` (REPRISE.md) |
+| Recherches | Fait | Messagerie : recherche dans l'en-tête (dossiers, correspondants, fils) ; encadrement : recherche par nom/matricule dans l'en-tête (`encadres-view.tsx`) |
+| Tableaux des surveillances à 320 px | Partiel | `surveillances-ui.tsx` vérifié complet ; captures mobile 375 ; 320 px non vérifié explicitement (Non testé à 320) |
+| Colonne « Décision » | Non fait | Point de l'étape 9 non démarré pour cet élément ; à vérifier dans notes/absences |
+| Bloc « Aujourd'hui » | Non fait | Point de l'étape 9 non démarré ; à vérifier dans les tableaux de bord |
+| Données de démo du doctorant | Partiel | P2.3 : marque, calendrier, règles, options et séances en base ; restent `moi.ts` et autres données de démo |
+| 3 enseignements contre 6 matières | Non fait | Écart de démo non traité ; à vérifier dans les seeds doctorant |
+| Recette (étape 10.1) | Non fait | Protocole écrit dans `docs/RECETTE-ETAPE10.md` ; recette réelle à faire |
+| Mesures de charge (étape 10.3) | Partiel | `docs/CHARGE-HYPOTHESES.md` écrit ; mesures réelles restantes |
+
+### Proposition d'ordre pour la suite (sans fusion, rien sur main)
+
+1. Vérifier l'interface espace par espace (étape 9) : étudiant, puis enseignant, puis doctorant ; corriger les points relevés (colonnes, blocs, états vides/chargement/erreur) et capturer à 320/375/1456 px.
+2. Corriger la colonne « Décision » et le bloc « Aujourd'hui » (sous-point de 1).
+3. Harmoniser les données de démo du doctorant (3 enseignements vs 6 matières) et achever P2.3 (`moi.ts`).
+4. Recette des trois espaces (étape 10.1) selon `docs/RECETTE-ETAPE10.md`.
+5. Mesures de charge réelles (étape 10.3) et mise à jour des hypothèses.
+6. Étapes 7.x (documents) et 8.x (retrait du relais) si non clôturées, puis 10.x final.
+
+Arrêt ici ; aucune fusion, aucun push sur main ni miroir.
