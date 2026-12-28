@@ -248,7 +248,7 @@ export function EncadresView({
                     <span className={styles.skeleton} style={{ width: "20%", height: 12 }} />
                     <span className={styles.skeleton} style={{ width: "18%", height: 12 }} />
                     <span className={styles.skeleton} style={{ width: "18%", height: 20, borderRadius: 999 }} />
-                  </span>
+                  </div>
                 ))}
               </div>
             ) : listError ? (
@@ -305,12 +305,12 @@ export function EncadresView({
                       </td>
                       <td className={styles.s1CellPrenom}>{item.encadre.prenom}</td>
                       <td className={styles.s1CellNiveau}>
-                        <span className="inline-flex flex-wrap items-center gap-1.5">
-                          {niveauAnneeCourt(item.niveau, item.annee)}
-                          <span className="inline-flex items-center rounded-full bg-[#e8eef7] px-2 py-0.5 text-[11px] font-semibold text-[#1c3552]">
+                        <div className="flex flex-col items-start gap-0.5">
+                          <span>{niveauAnneeCourt(item.niveau, item.annee)}</span>
+                          <span className="text-[11px] font-semibold text-[#1c3552]">
                             {item.mon_role === "co_encadrant" ? "Co-encadrant" : "Directeur"}
                           </span>
-                        </span>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -498,55 +498,89 @@ export function EncadrementJalonsView({
           <div>
             <dl className={styles.keyValueList}>
               <div className={styles.keyValueRow}>
-                <dt className={styles.keyValueLabel}>Niveau</dt>
+                <dt className={styles.keyValueLabel}>Prochaine réunion</dt>
                 <dd className={styles.keyValueValue}>
-                  {niveauAnneeCourt(detail.niveau, detail.annee)}
+                  {detail.prochaine_reunion_label ? (
+                    <>
+                      {detail.prochaine_reunion_label}
+                      {detail.prochaine_reunion_statut === "proposee" && (
+                        <span
+                          style={{
+                            display: "block",
+                            marginTop: 2,
+                            fontSize: 13,
+                            fontWeight: 500,
+                            color: "var(--texte-secondaire)",
+                          }}
+                        >
+                          En attente de confirmation
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span style={{ fontWeight: 500, color: "var(--texte-secondaire)" }}>
+                      Aucune réunion planifiée
+                    </span>
+                  )}
                 </dd>
               </div>
-              <div className={styles.keyValueRow}>
-                <dt className={styles.keyValueLabel}>Mon rôle</dt>
-                <dd className={styles.keyValueValue}>
-                  {detail.mon_role === "co_encadrant" ? "Co-encadrant" : "Directeur"}
-                </dd>
-              </div>
-              {detail.faculte && (
-                <div className={styles.keyValueRow}>
-                  <dt className={styles.keyValueLabel}>Faculté</dt>
-                  <dd className={styles.keyValueValue}>{detail.faculte}</dd>
-                </div>
-              )}
-              {detail.departement && (
-                <div className={styles.keyValueRow}>
-                  <dt className={styles.keyValueLabel}>Département</dt>
-                  <dd className={styles.keyValueValue}>{detail.departement}</dd>
-                </div>
-              )}
-              <div className={styles.keyValueRow}>
-                <dt className={styles.keyValueLabel}>{detail.libelle_sujet}</dt>
-                <dd className={styles.keyValueValue}>{detail.sujet}</dd>
-              </div>
-              {detail.co_encadrants.length > 0 && (
-                <div className={styles.keyValueRow}>
-                  <dt className={styles.keyValueLabel}>
-                    {detail.co_encadrants.length > 1 ? "Co-encadrants" : "Co-encadrant"}
-                  </dt>
-                  <dd className={styles.keyValueValue}>
-                    {detail.co_encadrants.map((c) => c.nom).join(", ")}
-                  </dd>
-                </div>
-              )}
-              <div className={styles.keyValueRow}>
-                <dt className={styles.keyValueLabel}>Statut</dt>
-                <dd className={styles.keyValueValue}>
-                  <StatusChip tone={statutConnu(detail.statut) ? "default" : "neutral"}>
-                    {detail.statut_label}
-                  </StatusChip>
-                </dd>
-              </div>
-
             </dl>
           </div>
 
+          {detail.invitations.length > 0 && (
+            <section aria-labelledby={`invitations-${detail.id}`}>
+              <h2 id={`invitations-${detail.id}`} className={styles.sectionTitle}>
+                Invitations reçues
+              </h2>
+              <ul className={styles.jalonsList}>
+                {detail.invitations.map((inv) => (
+                  <li key={inv.id} className={styles.jalonRow}>
+                    <span className={styles.jalonIntitule}>
+                      {formatReunionCourte(inv.date)} · {inv.debut}–{inv.fin} · {inv.libelle}
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        className={styles.btnPrimary}
+                        disabled={reponseEnCours === inv.id}
+                        onClick={() => void repondreInvitation(inv.id, "confirmee")}
+                      >
+                        Accepter
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btnSecondary}
+                        disabled={reponseEnCours === inv.id}
+                        onClick={() => void repondreInvitation(inv.id, "refusee")}
+                      >
+                        Refuser
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section aria-labelledby={`jalons-${detail.id}`}>
+            <h2 id={`jalons-${detail.id}`} className={styles.sectionTitle}>
+              Prochains jalons
+            </h2>
+            {detail.jalons.length === 0 ? (
+              <p className={styles.subtitle}>Aucun jalon planifié.</p>
+            ) : (
+              <ul className={styles.jalonsList}>
+                {detail.jalons.map((j) => (
+                  <li key={j.id} className={styles.jalonRow}>
+                    <span className={`${styles.jalonIntitule} ${j.fait ? styles.jalonFait : ""}`}>
+                      {j.intitule}
+                    </span>
+                    <span className={styles.jalonDate}>{j.echeance_label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
 
@@ -565,4 +599,3 @@ export function EncadrementJalonsView({
     </div>
   );
 }
-
