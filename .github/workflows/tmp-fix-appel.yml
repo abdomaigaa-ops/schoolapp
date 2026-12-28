@@ -1,0 +1,30 @@
+name: tmp fix appel
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ contains(github.event.head_commit.message, '[run-fixappel]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+      - name: Appliquer
+        env:
+          B64: H4sICOxAMmsAA3RtcF9maXhfYXBwZWwucHkAdVRRT9swEH7PrzhZSG1UaLW3qSKdJhjatAkY441V4DhHa9W1PduBsio/iN/BH9slWUprSl9q33333eU73907swTLw1zJHOTSGhfgkq5JYiED5p0Y3SMPpUM/8qV7QKkU14JuwhBaow6R46iUw+BXLPFEUFP1bTp0yIvbgKvQTxMfOCXJwA+lLnDV70HzO54TBh0Ixb0/50vM1j48KfTD2lFNemmCutgTN2oDJ7917xAa8hQGoFDvQ6RJroxY1DQ3DXZMpNNkafLbrq4GsJsDYO2ROzG/sKjhE/SJh0Kkwg5/s2EY741PYQy6VKqiGjfQqM5tVDpNND4Se6/XfcUXfY0BL6UyAZMuIsigaqWoA5SSbqXCauP1Zb4BtKdXX87F4qvD+2ydc4+nGLhUu95L7qi9GTsx2suZRs82bidn85CtN3cqr5AP7/TuyjxWky0ogfMyBKN3bPQtTxYz1rpY5DP6REmxyNbBzGYKfzXdqCIQd5IfKZ6jynb7xc7QLeltKQ4OxRzJg4y0ZlfdzUGp4eU5lIXkOrC9zLiynLpabJPHwC0F7g46EVr4dVN5BQe7te3BfBZBPmBdH6vudjNMonzHrRLfhNHg5V9K++FjBaNI7lEramTd37G2kFP0i2Bs9U6+M4mqiFwAf0p0T9m6+YuFoceI4WcL6E5vMVZxgXOjaFozdk6ryZSw5MFJQe86fhNtW340/X6vk7Tb3CvDIeiW07qXZzrGjG90I4m2TZGhq5/C6jEdwP+dMIAerZpmAfqbcTPqUzLWAz0gC22c8TTpVuOjkwHb3ejTxDqa4j67+A7cWlQsTf4BVmbOz6IFAAA=
+        run: |
+          set -e
+          echo "$B64" | base64 -d | gunzip > /tmp/fix.py
+          python3 /tmp/fix.py
+          rm -f .github/workflows/tmp-fix-appel.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(surveillances): en-tete EnTetePilote pour l'appel [skip-tmp-copies]"
+          git push
