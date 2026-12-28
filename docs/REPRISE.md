@@ -12,11 +12,12 @@
 
 ## Généralisation de l'en-tête
 
-### Espace étudiant
-- Déjà fait : annonces (liste), documents, emploi du temps (liste).
-- Lot 1 fait : notes, historique, cours.
-- Lot 2 fait : absences (école + LMD), notifications.
-- Reste : profil, sanctions (liste + détail), support de cours (liste + vue), détail annonce, détail emploi du temps, choix de filière.
+### Espace étudiant — TERMINÉ
+- annonces (liste + détail), documents, emploi du temps (liste + détail du créneau)
+- notes, historique, cours
+- absences (école + LMD), notifications
+- profil, sanctions (liste + détail), support de cours (liste + vue), choix de filière
+- Reste : rien côté étudiant (accueil et connexion exclus).
 
 ### Espace enseignant
 - À faire.
