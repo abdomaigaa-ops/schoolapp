@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatPeriode, resteCampagne } from "../domain/format";
+import { formatDateHeure, resteCampagne } from "../domain/format";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 
 type Props = {
@@ -15,9 +15,17 @@ type Props = {
 const VERT = "#166534";
 const GRIS = "#6B7280";
 
-/** En-tête fixe : titre, sous-titre, période et état. */
+/**
+ * En-tête fixe : titre, sous-titre, période et état.
+ * La date limite figure dans le pied de page ou le corps (campagne ouverte ou clôturée).
+ * Elle n'est répétée dans le sous-titre que lorsque le classement est validé.
+ */
 export function EnTete({ statut, ouvertureLe, clotureLe, maintenant, titre, action }: Props) {
   const reste = resteCampagne(clotureLe, maintenant, statut === "valide");
+  const sousTitre =
+    statut === "valide"
+      ? `Date limite : ${formatDateHeure(clotureLe)}`
+      : `Classement · ${reste.texte}`;
 
   const droite =
     statut === "ouvert" ? (
@@ -49,7 +57,7 @@ export function EnTete({ statut, ouvertureLe, clotureLe, maintenant, titre, acti
   return (
     <EnTetePilote
       title={titre ?? "Choix de filière"}
-      subtitle={`Classement des vœux par ordre de préférence · ${formatPeriode(ouvertureLe, clotureLe)} · ${reste.texte}`}
+      subtitle={sousTitre}
       backHref="/tableau-de-bord"
       backParent="Tableau de bord"
       right={droite}

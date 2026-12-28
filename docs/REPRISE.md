@@ -12,12 +12,16 @@
 
 ## Généralisation de l'en-tête
 
-### Espace étudiant — TERMINÉ
+### Espace étudiant — TERMINÉ ET VALIDÉ
 - annonces (liste + détail), documents, emploi du temps (liste + détail du créneau)
 - notes, historique, cours
 - absences (école + LMD), notifications
 - profil, sanctions (liste + détail), support de cours (liste + vue), choix de filière
 - Reste : rien côté étudiant (accueil et connexion exclus).
+
+### Retouches étudiant — FAITES
+- Choix de filière : sous-titre court (`Classement · reste`) sans la date quand le pied de page ou le corps l'affiche ; la date limite reste dans le sous-titre quand le classement est validé.
+- `EnTetePilote` : grille avec colonne réservée au bouton à droite ; le titre et le sous-titre restent dans leur colonne et s'ellipsent avec « … ». Hauteur 60 px inchangée. Aucun chevauchement à 320, 375 et 414 px.
 
 ### Espace enseignant
 - À faire.
