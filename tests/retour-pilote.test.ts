@@ -12,10 +12,10 @@ describe("bouton Retour — pilote (annonces étudiant, emploi du temps doctoran
     expect(src).toContain('backParent="Tableau de bord"');
   });
 
-  it("annonces étudiant : AnnoncesView rend BoutonRetour dans la ligne du titre", () => {
+  it("annonces étudiant : utilise EnTetePilote unifié", () => {
     const src = lire("src/app/(app)/annonces/annonces-view.tsx");
-    expect(src).toContain("BoutonRetour");
-    expect(src).toContain("backHref && <BoutonRetour");
+    expect(src).toContain("EnTetePilote");
+    expect(src).toContain("backHref={backHref}");
   });
 
   it("emploi du temps doctorant : EmploiDuTempsView reçoit backHref et backParent", () => {
@@ -34,11 +34,11 @@ describe("bouton Retour — pilote (annonces étudiant, emploi du temps doctoran
     expect(src).not.toContain('px-4 pt-2 md:px-8');
   });
 
-  it("composant BoutonRetour : icône seule, aria-label parent, marges négatives", () => {
+  it("composant BoutonRetour : icône seule, aria-label parent, flèche 12px", () => {
     const src = lire("src/components/bouton-retour.tsx");
     expect(src).not.toContain("<span>Retour</span>");
     expect(src).toContain('aria-label={ariaLabel}');
     expect(src).toContain("Retour à ${parent}");
-    expect(src).toContain("p-[13px] -m-[13px]");
+    expect(src).toContain("bouton-retour-icone");
   });
 });
