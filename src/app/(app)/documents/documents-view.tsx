@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { requestDocumentAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
 import { UiSelect } from "@/components/ui-select";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import {
   DOCUMENT_TYPES,
   DOCUMENT_TYPE_LABELS,
@@ -143,14 +144,12 @@ export function DocumentsView({
 
   return (
     <div className="page bg-white">
-      <div className="page-head px-4 pb-2 pt-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1
-            className="docs-title whitespace-nowrap font-bold text-[#16202b]"
-            style={{ fontSize: 24 }}
-          >
-            Documents
-          </h1>
+      <EnTetePilote
+        title="Documents"
+        subtitle={program}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+        right={
           <button
             type="button"
             onClick={openPopup}
@@ -163,11 +162,8 @@ export function DocumentsView({
             </svg>
             Demander
           </button>
-        </div>
-        <p className="mt-1 truncate text-[13px] text-[#4B5563]">
-          {program}
-        </p>
-      </div>
+        }
+      />
 
       <section className="docs-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">
         <TableScroller
