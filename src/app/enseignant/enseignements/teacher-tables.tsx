@@ -79,7 +79,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
         ) : filtered.map((item) => (
           <tr key={item.id}>
             <td className="font-bold">{item.modality}</td>
-            <td className={`num ${styles.codeColumn} ${styles.mobileHidden}`}>{item.course.code}</td>
+            <td className={`num ${styles.codeColumn} ${styles.mobileHidden}`}>{item.course.code.replace(/-/g, "")}</td>
             <td className="col-module">
               <span className="block font-semibold">{item.course.title}</span>
             </td>
@@ -161,7 +161,7 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
         <>
           <EnTetePilote
             title={assignment.course.title}
-            subtitle={`${assignment.course.code} · ${assignment.groupCode} · ${assignment.modality} · ${assignment.academicYear ?? ""} / ${assignment.semester ?? assignment.course?.semester ?? ""}`}
+            subtitle={`${assignment.course.code.replace(/-/g, "")} · ${assignment.groupCode} · ${assignment.modality} · ${assignment.academicYear ?? ""} / ${assignment.semester ?? assignment.course?.semester ?? ""}`}
             backHref="/enseignant/enseignements"
             backParent="Mes enseignements"
             right={

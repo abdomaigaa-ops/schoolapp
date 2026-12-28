@@ -119,7 +119,7 @@ export default async function DoctorantHomePage() {
       ? "/doctorant/ma-these/reunions"
       : "/doctorant";
   const aujourdhui = prochaineSeance
-    ? `Prochain cours : ${shortDayDate(dateDepuisIso(prochaineSeance.date))} ${prochaineSeance.debut} — ${prochaineSeance.ue} (${prochaineSeance.salle})`
+    ? `Prochain cours : ${shortDayDate(dateDepuisIso(prochaineSeance.date))} ${prochaineSeance.debut} — ${prochaineSeance.ue.replace(/-/g, "")} (${prochaineSeance.salle})`
     : prochaineReunion
       ? `Prochaine réunion de thèse : ${prochaineReunion.date} à ${prochaineReunion.debut} (${prochaineReunion.lieu})`
       : "Aucune séance ni réunion prévue.";
