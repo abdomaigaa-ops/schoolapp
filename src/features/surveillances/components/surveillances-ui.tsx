@@ -420,21 +420,6 @@ export function SurveillancePresenceView({
     );
   }, [etudiants, query]);
 
-  const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  const presentCount = etudiants.filter((e) => (statuses[e.id] ?? "PRESENT") === "PRESENT").length;
-  const absentCount = etudiants.length - presentCount;
-
-  const filtered = useMemo(() => {
-    const q = normalize(query.trim());
-    if (!q) return etudiants;
-    return etudiants.filter((e) =>
-      [e.matricule, e.nom, e.prenom].some((value) => normalize(value).includes(q)),
-    );
-  }, [etudiants, query]);
-
   const toggleSearch = () => {
     if (searchOpen) {
       setSearchOpen(false);
@@ -541,7 +526,8 @@ export function SurveillancePresenceView({
               </td>
             </tr>
           ) : filtered.map((e) => {
-            const d = dateCourte(s.date);
+            const value = statuses[e.id] ?? "PRESENT";
+            const absent = value === "ABSENT";
             return (
               <tr key={e.id}>
                 <td className={styles.cellMatricule}>
@@ -629,6 +615,7 @@ export function SurveillanceIncidentView({
 }: {
   basePath: string;
   surv: SurveillanceView;
+  incidents: { id: string; texte: string; pieceJointeId: string | null }[];
   ok: boolean;
   erreur: string;
   incidentAction: (formData: FormData) => void | Promise<void>;
@@ -653,6 +640,13 @@ export function SurveillanceIncidentView({
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
     xhr.open("POST", `/api/v1/surveillances/${encodeURIComponent(surv.id)}/incident-piece`);
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable) return;
+      const pct = Math.min(99, Math.round((event.loaded / event.total) * 100));
+      setAttach((prev) =>
+        prev.kind === "uploading" ? { ...prev, pct } : prev,
+      );
+    };
     xhr.onload = () => {
       try {
         const data = JSON.parse(xhr.responseText) as {
@@ -760,7 +754,8 @@ export function SurveillanceIncidentView({
                 disabled={uploading}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
                 </svg>
                 <span>Prendre une photo</span>
               </button>
@@ -796,7 +791,7 @@ export function SurveillanceIncidentView({
                 </div>
                 <button
                   type="button"
-                  className={styles.attachBtnRemove}
+                  className={styles.attachRemove}
                   aria-label="Retirer la pièce jointe"
                   onClick={() => setAttach({ kind: "idle" })}
                 >
@@ -825,7 +820,7 @@ export function SurveillanceIncidentView({
             <div className={styles.card}>
               <h2 className={styles.cardTitle}>Incidents signalés</h2>
               <ul className={styles.incidentList} aria-label="Incidents signalés">
-                {incidents.length === 0 ? null : incidents.map((i) => (
+                {incidents.map((i) => (
                   <li key={i.id} className={styles.incidentItem}>
                     {i.texte}
                     {i.pieceJointeId ? (
