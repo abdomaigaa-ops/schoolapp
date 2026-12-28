@@ -204,7 +204,7 @@ export default async function TeacherHomePage() {
                 <span className="min-w-0">
                   <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
                   <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
-                    Prochain cours : {next.start}–{next.end} — {next.course.code} ({next.course.title}) · {next.publicLabel || next.group} · {next.room}
+                    Prochain cours : {next.start}–{next.end} — {next.course.code.replace(/-/g, "")} ({next.course.title}) · {next.publicLabel || next.group} · {next.room}
                   </span>
                 </span>
               </Link>

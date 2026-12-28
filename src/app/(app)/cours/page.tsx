@@ -28,7 +28,7 @@ export default async function CoursesPage() {
             <section key={course.id} className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-[var(--brand)]">{course.code}</p>
+                  <p className="text-xs font-medium text-[var(--brand)]">{course.code.replace(/-/g, "")}</p>
                   <h2 className="mt-0.5 text-base font-semibold text-slate-900">{course.title}</h2>
                   <p className="mt-1 text-xs text-slate-500">
                     {course.teacher} · {course.credits} crédits · {course.semester}
