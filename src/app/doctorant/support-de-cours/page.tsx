@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/session";
 import { estDoctorant } from "@/features/doctorant/server/moi";
 import { getDoctorantSupportCourses } from "@/features/support-cours/server/support-service";
 import { DoctorantAppShell } from "../doctorant-shell";
+import { BoutonRetour } from "@/components/bouton-retour";
 import { DoctorantFooter } from "../ui";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,8 @@ export default async function DoctorantSupportPage() {
   return (
     <DoctorantAppShell student={student}>
       <section className="page support-page bg-white">
-        <header className="page-head px-4 pb-2 pt-2 md:px-8">
+        <div className="px-4 pt-2 md:px-8"><BoutonRetour href="/doctorant" /></div>
+      <header className="page-head px-4 pb-2 pt-2 md:px-8">
           <h1 className="page-title text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">
             Supports de cours
           </h1>

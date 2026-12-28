@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { getSeanceDetailDoctorant } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../../doctorant-shell";
+import { BoutonRetour } from "@/components/bouton-retour";
 import { DoctorantFooter } from "../../ui";
 import styles from "../../../enseignant/emploi-du-temps/teacher-edt.module.css";
 

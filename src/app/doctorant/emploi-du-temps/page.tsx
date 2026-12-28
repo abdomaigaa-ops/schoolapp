@@ -5,6 +5,7 @@ import { EmploiDuTempsView } from "@/components/emploi-du-temps/emploi-du-temps-
 import { peut } from "@/features/doctorant/domain/capacites";
 import { getMoi } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
+import { BoutonRetour } from "@/components/bouton-retour";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function DoctorantSchedulePage() {
 
   return (
     <DoctorantAppShell student={student}>
+      <div className="px-4 pt-2 md:px-8"><BoutonRetour href="/doctorant" /></div>
       <EmploiDuTempsView
         variant="enseignant"
         apiBase="/api/v1/doctorant/emploi-du-temps"
