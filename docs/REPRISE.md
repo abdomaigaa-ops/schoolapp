@@ -23,8 +23,16 @@
 - Choix de filière : sous-titre court (`Classement · reste`) sans la date quand le pied de page ou le corps l'affiche ; la date limite reste dans le sous-titre quand le classement est validé.
 - `EnTetePilote` : grille avec colonne réservée au bouton à droite ; le titre et le sous-titre restent dans leur colonne et s'ellipsent avec « … ». Hauteur 60 px inchangée. Aucun chevauchement à 320, 375 et 414 px.
 
-### Espace enseignant
-- À faire.
+### Espace enseignant — TERMINÉ
+- Tableau de bord, annonces (liste + détail), emploi du temps (liste, détail du créneau, appel, signalement)
+- enseignements (liste + détail du groupe), notes (liste + fiche de notes)
+- surveillances (liste, consignes, appel, incident) : `SurveillancesListeView` accepte `backHref`/`backParent`
+- encadrement : liste, détail, jalons, réunions (nouvelle), documents, notifications (filtre dans l'en-tête)
+- messagerie : dossiers, correspondants, fils (recherche dans l'en-tête), brouillons, composeur (`onBack` enregistre le brouillon), fil de messages (barre d'actions sous l'en-tête), « Message introuvable »
+- support de cours : liste et vue cours (`rootBackHref="/enseignant/support-de-cours"`, `rootBackParent="Supports de cours"`)
+- profil
+- Retouches du composant partagé : `EnTetePilote` et `BoutonRetour` acceptent `onBack` optionnel (retour personnalisé du composeur).
+- Reste : rien côté enseignant (accueil et connexion exclus).
 
 ### Espace doctorant
 - À faire.
