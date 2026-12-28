@@ -35,7 +35,7 @@
 - Reste : rien côté enseignant (accueil et connexion exclus).
 
 ### Espace doctorant — TERMINÉ
-- Tableau de bord : cartes et héros inchangés (pas d'en-tête de page).
+- Tableau de bord : cartes et héros inchangés (pas d'en-tC�te de page).
 - annonces (liste + détail), emploi du temps (liste, détail du créneau, appel, signalement)
 - affectations, ma thèse (accueil, jalons, réunions, documents + vue dossiers), notes (liste + feuille de notes)
 - surveillances (liste, consignes, appel, incident) : `backHref`/`backParent` passés à `SurveillancesListeView`
@@ -53,7 +53,7 @@
 
 ## Règles
 - Un seul retour par écran, vers le parent logique.
-- Ne pas modifier le contenu sous l'en-tête.
+- Ne pas modifier le contenu sous l'en-tC�te.
 - Aucun contenu provisoire.
 
 ## Corrections messagerie et notes (2026-12-28)
@@ -66,7 +66,7 @@
 
 ## Corrections notes et emplois du temps (2026-12-28, lot 2)
 - Libellé sous « Notes et évaluations » : « Consultation des évaluations et aperçu des feuilles de notes. » → « Liste des évaluations. » (enseignant et doctorant).
-- Codes de matière sans tirets à l'affichage (`.replace(/-/g, "")`) : liste des évaluations, en-tête de la feuille de notes, modales d'import/transmission, emplois du temps (grille, hors grille, liste mobile, détails), surveillances, cours, enseignements, tableaux de bord.
+- Codes de matière sans tirets à l'affichage (`.replace(/-/g, "")`) : liste des évaluations, en-tC�te de la feuille de notes, modales d'import/transmission, emplois du temps (grille, hors grille, liste mobile, détails), surveillances, cours, enseignements, tableaux de bord.
 - Compositeur de message : ajout du pied de page générique (`MailFooter`, espace selon le chemin) en bas de `mail-composer.tsx`.
 - Vérifications : `npx tsc --noEmit` OK.
 
@@ -79,3 +79,14 @@
 - Écart avec `harmonisation` (PR #2) : PR ouverte, base `harmonisation` @ `57090bb942c09adf9a5982221f82250318b94c81`, head `fix/sync-conflict-preserves-db` @ `bb6d262`. `mergeable: true`, `mergeable_state: clean` (aucun conflit). +7894 / -4291, 168 fichiers, 183 commits. Aucune fusion effectuée, rien sur `main`.
 - Remarque : le fichier poussé diffère de la copie locale de 2 espaces d'indentation sur une ligne (`className={styles.btnSecondary}` dans `EncadrementJalonsView`), sans effet fonctionnel. Le code est identique par ailleurs (similarité 99,8 %).
 - Aucun nouveau travail commencé ; arrêt après ce point de situation.
+
+## Point de situation (28/12/2026) — affichage et étapes 7/8
+
+- Étapes 7 et 8 vérifiées livrées : `src/lib/relais.ts` supprimé, consultation via base locale, copies locales, accès aux PDF contrôlé (`tests/routes-consultation-copies.test.ts`, `tests/consultation-sans-central.test.ts`). Suivi mis à jour (7.3, 7.4, 8.1, 8.2 → Fait).
+- Affichage à 320/375/414 px corrigé :
+  - Surveillances (enseignant et doctorant) : code entier (plus d'ellipse), « Examen » sur une ligne (`white-space: nowrap`), horaire sans débordement.
+  - Notes étudiant, colonne « Décision » : aucune coupure de mot (`hyphens: none`, `word-break: keep-all`).
+  - Tableau de bord étudiant : bloc « Aujourd'hui » visible au-dessus du pied de page avec défilement (espaces flex réduits).
+- Tests ajoutés : `tests/e2e/affichage-cibles.spec.ts` (3 points × 3 largeurs).
+- Vérifications : `npx tsc --noEmit` OK, `npm run build` OK, `npx vitest run` (427 tests) verts.
+- Aucune fusion, rien sur main.
