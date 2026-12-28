@@ -12,14 +12,14 @@ const ECRANS: [string, string][] = [
 
 describe("bouton Retour — notifications", () => {
   const vue = lire("src/app/(app)/notifications/notifications-view.tsx");
-  it("la vue partagée rend BoutonRetour en tête de page quand retourHref est fourni", () => {
+  it("la vue partagée rend BoutonRetour en tête de page quand backHref est fourni", () => {
     expect(vue).toContain('from "@/components/bouton-retour"');
-    expect(vue).toContain("retourHref");
-    expect(vue).toMatch(/retourHref\s*\?\s*<BoutonRetour href=\{retourHref\} \/>\s*:\s*null/);
+    expect(vue).toContain("backHref");
+    expect(vue).toMatch(/backHref\s*\?\s*<BoutonRetour href=\{backHref\} \/>\s*:\s*null/);
   });
   for (const [fichier, parent] of ECRANS) {
     it(`${fichier} passe le parent ${parent}`, () => {
-      expect(lire(fichier)).toContain(`retourHref="${parent}"`);
+      expect(lire(fichier)).toContain(`backHref="${parent}"`);
     });
   }
 });
