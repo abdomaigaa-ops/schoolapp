@@ -80,8 +80,8 @@
 .dayTabs {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 6px;
-  border-top: 1px solid #eef2f7;
+  margin-top: 0;
+  border-top: none;
 }
 
 .dayTab {
