@@ -1,0 +1,123 @@
+name: tmp-edit
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: apply edits
+        run: |
+          python3 - <<'PY'
+          import io
+
+          def edit(path, reps):
+              s = io.open(path, encoding='utf-8').read()
+              for old, new in reps:
+                  if old not in s:
+                      raise SystemExit('MISSING in ' + path + ': ' + old[:60])
+                  s = s.replace(old, new, 1)
+              io.open(path, 'w', encoding='utf-8').write(s)
+
+          imp_old = 'import { UiSelect } from "@/components/ui-select";'
+          imp_new = imp_old + '\nimport { EnTetePilote } from "@/components/en-tete-pilote";'
+
+          open_old = '''      {/* En-tête fixe */}
+      <div className="page-head notes-toolbar px-4 pb-2 pt-3">
+        <div className="edt-head">
+          <div className="edt-head-row">
+            <h1 className="page-title whitespace-nowrap">Absences</h1>
+            <div className="relative shrink-0">'''
+          open_new = '''      <EnTetePilote
+        title="Absences"
+        subtitle={program}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+        right={
+          <div className="relative shrink-0">'''
+          close_old = '''            </div>
+          </div>
+          <p className="muted edt-sub mt-0.5">
+            {program}
+          </p>
+        </div>
+      </div>
+
+      {/* Tableau : en-tête fixe, seules les lignes défilent */}'''
+          close_new = '''            </div>
+        }
+      />
+
+      {/* Tableau : en-tête fixe, seules les lignes défilent */}'''
+
+          edit('src/app/(app)/absences/absences-lmd-view.tsx', [(imp_old, imp_new), (open_old, open_new), (close_old, close_new)])
+
+          n_imp_old = 'import { announceUnread } from "@/components/notification-badge";'
+          n_imp_new = n_imp_old + '\nimport { EnTetePilote } from "@/components/en-tete-pilote";'
+          n_sig_old = '''  initialUnreadTotal: number;
+  /** Espace qui affiche l'écran : les liens restent dans le même espace. */'''
+          n_sig_new = '''  initialUnreadTotal: number;
+  backHref?: string;
+  backParent?: string;
+  /** Espace qui affiche l'écran : les liens restent dans le même espace. */'''
+          n_des_old = '''  initialUnreadTotal,
+  space = "etudiant",
+  typesDisponibles,
+}: {'''
+          n_des_new = '''  initialUnreadTotal,
+  backHref,
+  backParent,
+  space = "etudiant",
+  typesDisponibles,
+}: {'''
+          n_open_old = '''      {/* En-tête fixe : titre + pastille de filtre à droite */}
+      <div className="page-head notif-head pl-2 pr-4 pb-2 pt-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="page-title whitespace-nowrap">Notifications</h1>
+          <div className="relative shrink-0">'''
+          n_open_new = '''      <EnTetePilote
+        title="Notifications"
+        subtitle={subtitle}
+        backHref={backHref}
+        backParent={backParent}
+        right={
+          <div className="relative shrink-0">'''
+          n_close_old = '''              </>
+            )}
+          </div>
+        </div>
+        <p className="muted mt-0.5 truncate">{subtitle}</p>
+      </div>
+
+      {/* Liste native : seule zone défilante, aucun cadre */}'''
+          n_close_new = '''              </>
+            )}
+          </div>
+        }
+      />
+
+      {/* Liste native : seule zone défilante, aucun cadre */}'''
+
+          edit('src/app/(app)/notifications/notifications-view.tsx', [(n_imp_old, n_imp_new), (n_sig_old, n_sig_new), (n_des_old, n_des_new), (n_open_old, n_open_new), (n_close_old, n_close_new)])
+
+          edit('src/app/(app)/notifications/page.tsx', [('''      initialUnreadTotal={totals.unread}
+      typesDisponibles={types}
+    />''', '''      initialUnreadTotal={totals.unread}
+      typesDisponibles={types}
+      backHref="/tableau-de-bord"
+      backParent="Tableau de bord"
+    />''')])
+          print('EDITS OK')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m 'etudiant lot 2b: en-tete pilote sur absences lmd et notifications'
+          git push origin fix/sync-conflict-preserves-db
