@@ -1,5 +1,5 @@
 import { EspacePied } from "@/components/espace-pied";
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { adapter } from "@/lib/adapter";
@@ -44,15 +44,12 @@ export default async function StudentSessionDetailPage({ params }: PageProps) {
 
   return (
     <section className={`page ${styles.pageWrap}`}>
-      <header className={styles.detailHead}>
-        <Link href="/emploi-du-temps" className={styles.backLink}>
-          ← Emploi du temps
-        </Link>
-        <h1 className={styles.detailTitle}>{slot.title}</h1>
-        <p className={styles.detailSub}>
-          {slot.code} · {slot.kind}
-        </p>
-      </header>
+      <EnTetePilote
+        title={slot.title}
+        subtitle={`${slot.code} · ${slot.kind}`}
+        backHref="/emploi-du-temps"
+        backParent="Emploi du temps"
+      />
 
       <div className={styles.detailScroll}>
         <ul className={styles.kvList} aria-label="Informations de la séance">

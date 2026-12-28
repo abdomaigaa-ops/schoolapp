@@ -2,7 +2,7 @@
 
 import { EspacePied } from "@/components/espace-pied";
 
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -304,6 +304,8 @@ export function TeacherCourseView({
   view,
   readOnly = false,
   basePath = "/enseignant/support-de-cours",
+  rootBackHref,
+  rootBackParent,
   downloadBase = "/api/enseignant/support-de-cours",
   apiBase = "/api/enseignant/support-de-cours",
   footerText,
@@ -312,6 +314,8 @@ export function TeacherCourseView({
   view: SupportCourseView;
   readOnly?: boolean;
   basePath?: string;
+  rootBackHref?: string;
+  rootBackParent?: string;
   downloadBase?: string;
   apiBase?: string;
   footerText?: string;
@@ -502,32 +506,18 @@ export function TeacherCourseView({
   return (
     <section className="page support-page bg-white">
       {dossier ? (
-        <header className="page-head flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 pb-1 pt-1 md:px-8">
-          <Link
-            href={backHref}
-            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-          >
-            ‹ {backLabel}
-          </Link>
-          <h1 className="min-w-0 break-words text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
-            {dossier.name}
-          </h1>
-          <p className="muted w-full text-[12px] leading-snug text-[#5f7083]">
-            {course.title} · {accordElement(view.totalChildren)}
-          </p>
-        </header>
+        <EnTetePilote
+          title={dossier.name}
+          subtitle={`${course.title} · ${accordElement(view.totalChildren)}`}
+          backHref={backHref}
+          backParent={backLabel}
+        />
       ) : (
-        <header className="page-head flex items-center gap-3 px-4 pb-1 pt-1 md:px-8">
-          <Link
-            href={basePath}
-            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-          >
-            ‹ Mes matières
-          </Link>
-          <h1 className="min-w-0 truncate text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
-            Supports de cours
-          </h1>
-        </header>
+        <EnTetePilote
+          title="Supports de cours"
+          backHref={rootBackHref ?? basePath}
+          backParent={rootBackParent ?? "Mes matières"}
+        />
       )}
 
       <div className="page-scroll min-h-0 flex-1 overflow-y-auto">
