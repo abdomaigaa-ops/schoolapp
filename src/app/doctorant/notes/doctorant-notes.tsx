@@ -51,9 +51,10 @@ export function DoctorantNotesTable({
         backHref="/doctorant"
         backParent="Tableau de bord"
         right={
-          <span className="shrink-0 whitespace-nowrap text-[11px] leading-tight text-[#68798b] sm:text-[12px]">
-            {options.annee} · <strong className="font-semibold text-[#16202b]">Semestre {options.semestre}</strong>
-          </span>
+          <div className="flex shrink-0 flex-col items-end justify-center gap-0.5 text-right text-[11px] leading-tight text-[#68798b] sm:text-[12px]">
+            <span className="whitespace-nowrap">Année : {options.annee}</span>
+            <span className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">Semestre {options.semestre}</strong></span>
+          </div>
         }
       />
 
