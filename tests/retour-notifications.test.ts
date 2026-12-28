@@ -13,7 +13,7 @@ const ECRANS: [string, string][] = [
 describe("bouton Retour — notifications", () => {
   const vue = lire("src/app/(app)/notifications/notifications-view.tsx");
   it("la vue partagée rend l'en-tête de page", () => {
-    expect(vue).toContain("notif-head");
+    expect(vue).toContain("EnTetePilote");
     expect(vue).toContain("Notifications");
   });
   for (const [fichier, parent] of ECRANS) {

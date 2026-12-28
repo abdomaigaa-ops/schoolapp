@@ -30,7 +30,7 @@ describe("bouton Retour — annonces", () => {
   for (const [fichier, parent] of DETAILS) {
     it(`${fichier} mène à ${parent} sans ancien lien`, () => {
       const src = lire(fichier);
-      expect(src).toContain(`href=\"${parent}\"`);
+      expect(src.includes(`href=\"${parent}\"`) || src.includes(`backHref=\"${parent}\"`)).toBe(true);
     });
   }
 });
