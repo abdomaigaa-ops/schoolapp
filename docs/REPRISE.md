@@ -49,6 +49,7 @@
 ## Tests
 - `tests/retour-pilote.test.ts`, `tests/retour-annonces.test.ts`, `tests/retour-doctorant*.test.ts`, `tests/retour-notifications.test.ts` adaptés à `EnTetePilote` / `backHref`.
 - Contrôle CI : `REAL_CONTENT`, `PLACEHOLDER`, `FULL_SURVEILLANCES` ajoutés à l'anti-placeholder.
+- Vérification locale du lot doctorant : `tsc --noEmit` et tests `retour-doctorant*` (15 tests) passés.
 
 ## Règles
 - Un seul retour par écran, vers le parent logique.
