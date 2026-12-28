@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 ECRANS = [
@@ -9,14 +10,10 @@ ECRANS = [
 
 for fichier, parent in ECRANS:
     p = Path(fichier); s = p.read_text()
-    old = (
-        f'<Link href="{parent}" className="inline-flex min-h-9 items-center text-[13px] font-semibold text-[#1b4a8a] underline">\n'
-        '              Retour\n'
-        '            </Link>'
-    )
-    assert old in s, fichier
-    if "bouton-retour" not in s:
+    motif = re.compile(r'<Link href="' + re.escape(parent) + r'" className="inline-flex min-h-9[^"]*">\s*Retour\s*</Link>')
+    s, n = motif.subn(f'<BoutonRetour href="{parent}" />', s)
+    assert n >= 1, fichier
+    if 'components/bouton-retour' not in s:
         s = s.replace('import Link from "next/link";\n', 'import Link from "next/link";\nimport { BoutonRetour } from "@/components/bouton-retour";\n', 1)
-    s = s.replace(old, f'<BoutonRetour href="{parent}" />')
     p.write_text(s)
-print("retour1 ok")
+print("retour1b ok")
