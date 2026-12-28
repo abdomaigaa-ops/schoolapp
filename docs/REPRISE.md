@@ -26,7 +26,7 @@
 ### Espace enseignant — TERMINÉ
 - Tableau de bord, annonces (liste + détail), emploi du temps (liste, détail du créneau, appel, signalement)
 - enseignements (liste + détail du groupe), notes (liste + fiche de notes)
-- surveillances (liste, consignes, appel, incident) : `SurveillancesListeView` accepte `backHref`/`backParent`
+- surveillances (liste, consignes, appel, incident) : `SurveillancesListeView` accepte `backHref`/`backParent` ; `SurveillancePresenceView` (appel, partagé avec le doctorant) utilise `EnTetePilote` avec la recherche dans l'en-tête
 - encadrement : liste, détail, jalons, réunions (nouvelle), documents, notifications (filtre dans l'en-tête)
 - messagerie : dossiers, correspondants, fils (recherche dans l'en-tête), brouillons, composeur (`onBack` enregistre le brouillon), fil de messages (barre d'actions sous l'en-tête), « Message introuvable »
 - support de cours : liste et vue cours (`rootBackHref="/enseignant/support-de-cours"`, `rootBackParent="Supports de cours"`)
