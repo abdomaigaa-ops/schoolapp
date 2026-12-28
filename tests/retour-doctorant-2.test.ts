@@ -8,7 +8,8 @@ const lire = (p: string) => readFileSync(path.join(racine, p), "utf8");
 describe("bouton Retour — doctorant, sous-lot 2", () => {
   it("src/app/doctorant/annonces/[id]/page.tsx mène à /doctorant/annonces", () => {
     const src = lire("src/app/doctorant/annonces/[id]/page.tsx");
-    expect(src).toContain('href=\"/doctorant/annonces\"');
+    expect(src).toContain('from "@/components/en-tete-pilote"');
+    expect(src).toContain('backHref="/doctorant/annonces"');
   });
   it("src/app/doctorant/affectations/page.tsx rend la page", () => {
     const src = lire("src/app/doctorant/affectations/page.tsx");

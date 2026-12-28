@@ -5,7 +5,6 @@ import { estDoctorant } from "@/features/doctorant/server/moi";
 import { getDoctorantSupportCourseView } from "@/features/support-cours/server/support-service";
 import { TeacherCourseView } from "@/features/support-cours/components/course-view";
 import { DoctorantAppShell } from "../../doctorant-shell";
-import { BoutonRetour } from "@/components/bouton-retour";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +29,10 @@ export default async function DoctorantSupportCoursePage({
 
   return (
     <DoctorantAppShell student={student}>
-      <div className="px-4 pt-2 md:px-8"><BoutonRetour href="/doctorant/support-de-cours" /></div>
       <TeacherCourseView
         view={view}
+        rootBackHref="/doctorant/support-de-cours"
+        rootBackParent="Supports de cours"
         basePath="/doctorant/support-de-cours"
         downloadBase="/api/doctorant/support-de-cours"
         apiBase="/api/doctorant/support-de-cours"

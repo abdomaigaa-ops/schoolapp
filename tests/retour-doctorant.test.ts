@@ -39,9 +39,10 @@ describe("bouton Retour — composant partagé", () => {
 
 describe("bouton Retour — espace doctorant, ma thèse", () => {
   for (const [parent, fichier] of ECRANS) {
-    it(`${fichier} mène à ${parent} avec le composant partagé`, () => {
+    it(`${fichier} mène à ${parent} avec l'en-tête partagé`, () => {
       const src = lire(fichier);
-      expect(src).toContain(`href=\"${parent}\"`);
+      expect(src).toContain('from "@/components/en-tete-pilote"');
+      expect(src).toContain(`backHref="${parent}"`);
     });
   }
 });

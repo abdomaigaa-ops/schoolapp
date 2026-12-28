@@ -3,7 +3,6 @@ import { peut } from "@/features/doctorant/domain/capacites";
 import { getMoi } from "@/features/doctorant/server/moi";
 import { SurveillancesListeView } from "@/features/surveillances/components/surveillances-ui";
 import { DoctorantAppShell } from "../doctorant-shell";
-import { BoutonRetour } from "@/components/bouton-retour";
 import { DoctorantFooter } from "../ui";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +17,14 @@ export default async function DoctorantSurveillancesPage() {
   return (
     <DoctorantAppShell student={student}>
       <section className="page">
-        <div className="px-4 pt-2 md:px-8"><BoutonRetour href="/doctorant" /></div>
         <SurveillancesListeView
           basePath="/doctorant/surveillances"
           titre="Surveillances"
           sousTitre={`${liste.length} session${liste.length > 1 ? "s" : ""} affectée${liste.length > 1 ? "s" : ""}`}
           liste={liste}
           texteVide="Aucune surveillance affectée. Les sessions d'examen qui vous sont confiées apparaissent ici."
+          backHref="/doctorant"
+          backParent="Tableau de bord"
         />
         <DoctorantFooter />
       </section>

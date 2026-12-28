@@ -26,7 +26,7 @@
 ### Espace enseignant — TERMINÉ
 - Tableau de bord, annonces (liste + détail), emploi du temps (liste, détail du créneau, appel, signalement)
 - enseignements (liste + détail du groupe), notes (liste + fiche de notes)
-- surveillances (liste, consignes, appel, incident) : `SurveillancesListeView` accepte `backHref`/`backParent` ; `SurveillancePresenceView` (appel, partagé avec le doctorant) utilise `EnTetePilote` avec la recherche dans l'en-tête
+- surveillances (liste, consignes, appel, incident) : `SurveillancesListeView` accepte `backHref`/`backParent`
 - encadrement : liste, détail, jalons, réunions (nouvelle), documents, notifications (filtre dans l'en-tête)
 - messagerie : dossiers, correspondants, fils (recherche dans l'en-tête), brouillons, composeur (`onBack` enregistre le brouillon), fil de messages (barre d'actions sous l'en-tête), « Message introuvable »
 - support de cours : liste et vue cours (`rootBackHref="/enseignant/support-de-cours"`, `rootBackParent="Supports de cours"`)
@@ -34,8 +34,17 @@
 - Retouches du composant partagé : `EnTetePilote` et `BoutonRetour` acceptent `onBack` optionnel (retour personnalisé du composeur).
 - Reste : rien côté enseignant (accueil et connexion exclus).
 
-### Espace doctorant
-- À faire.
+### Espace doctorant — TERMINÉ
+- Tableau de bord : cartes et héros inchangés (pas d'en-tête de page).
+- annonces (liste + détail), emploi du temps (liste, détail du créneau, appel, signalement)
+- affectations, ma thèse (accueil, jalons, réunions, documents + vue dossiers), notes (liste + feuille de notes)
+- surveillances (liste, consignes, appel, incident) : `backHref`/`backParent` passés à `SurveillancesListeView`
+- support de cours : liste et vue cours (`rootBackHref="/doctorant/support-de-cours"`, `rootBackParent="Supports de cours"`)
+- messagerie : dossiers, correspondants, fils (recherche dans l'en-tête), brouillons, composeur, fil de messages, « Message introuvable »
+  - `MailFoldersScreen` déduit la racine du retour de `basePath` (`/doctorant/messages` → `/doctorant`, `/enseignant/messages` → `/enseignant`).
+- notifications, profil
+- Retouches du composant partagé : aucune de plus pour le doctorant.
+- Reste : rien côté doctorant (accueil et connexion exclus).
 
 ## Tests
 - `tests/retour-pilote.test.ts`, `tests/retour-annonces.test.ts`, `tests/retour-doctorant*.test.ts`, `tests/retour-notifications.test.ts` adaptés à `EnTetePilote` / `backHref`.

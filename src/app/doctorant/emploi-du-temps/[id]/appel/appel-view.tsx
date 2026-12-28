@@ -1,8 +1,7 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
-
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { UiSelect } from "@/components/ui-select";
@@ -70,36 +69,35 @@ export function AppelView({
         <input type="hidden" name="slotId" value={seanceId} />
         <input type="hidden" name="presences" value={JSON.stringify(statuses)} />
 
-        <header className={styles.appelHead}>
-          <div className={styles.appelHeadRow}>
-            <div className={styles.appelHeadText}>
-              <Link href={`/doctorant/emploi-du-temps/${seanceId}`} className={styles.backLink}>
-                ← Détail de la séance
-              </Link>
-              <h1 className={styles.detailTitle}>Faire l&apos;appel</h1>
-              <p className={styles.detailSub}>{subtitle}</p>
-            </div>
-            <button type="button" onClick={toggleSearch} aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"} aria-expanded={searchOpen} className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </button>
-            <div className={styles.searchDesktop}>
-              <div className={styles.searchWrap}>
-                <svg className={styles.searchIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-                <input ref={undefined} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nom ou matricule" aria-label="Rechercher un étudiant" autoComplete="off" className={styles.searchInput} />
+        <EnTetePilote
+          title="Faire l'appel"
+          subtitle={subtitle}
+          backHref={`/doctorant/emploi-du-temps/${seanceId}`}
+          backParent="Détail de la séance"
+          right={
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={toggleSearch} aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"} aria-expanded={searchOpen} className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </button>
+              <div className={styles.searchDesktop}>
+                <div className={styles.searchWrap}>
+                  <svg className={styles.searchIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nom ou matricule" aria-label="Rechercher un étudiant" autoComplete="off" className={styles.searchInput} />
+                </div>
               </div>
             </div>
+          }
+        />
+        {searchOpen ? (
+          <div className={`${styles.searchMobile} px-4`}>
+            <div className={styles.searchWrap}>
+              <input ref={searchInputRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nom ou matricule" aria-label="Rechercher un étudiant" autoComplete="off" className={styles.searchInput} />
+            </div>
+            <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>×</button>
           </div>
-          {searchOpen ? (
-            <div className={styles.searchMobile}>
-              <div className={styles.searchWrap}>
-                <input ref={searchInputRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nom ou matricule" aria-label="Rechercher un étudiant" autoComplete="off" className={styles.searchInput} />
-              </div>
-              <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>×</button>
-            </div>
-          ) : null}
-        </header>
+        ) : null}
 
         <div className={styles.appelStats} aria-live="polite">
           <span className={styles.statPresent}>{presentCount} présents</span>

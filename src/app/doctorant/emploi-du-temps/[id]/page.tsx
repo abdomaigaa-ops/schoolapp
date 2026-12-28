@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { getSeanceDetailDoctorant } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../../doctorant-shell";
-import { BoutonRetour } from "@/components/bouton-retour";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { DoctorantFooter } from "../../ui";
 import styles from "../../../enseignant/emploi-du-temps/teacher-edt.module.css";
 
@@ -31,13 +31,12 @@ export default async function DoctorantSessionDetailPage({ params, searchParams 
   return (
     <DoctorantAppShell student={student}>
       <section className={`page ${styles.pageWrap}`}>
-        <header className={styles.detailHead}>
-          <BoutonRetour href="/doctorant/emploi-du-temps" />
-          <h1 className={styles.detailTitle}>{seance.ueTitre}</h1>
-          <p className={styles.detailSub}>
-            {seance.ue} · {seance.roleLabel} · {seance.groupe ? `Groupe ${seance.groupe}` : ""}
-          </p>
-        </header>
+        <EnTetePilote
+          title={seance.ueTitre}
+          subtitle={`${seance.ue} · ${seance.roleLabel}${seance.groupe ? ` · Groupe ${seance.groupe}` : ""}`}
+          backHref="/doctorant/emploi-du-temps"
+          backParent="Emploi du temps"
+        />
 
         <div className={styles.detailScroll}>
           <ul className={styles.kvList} aria-label="Informations de la séance">

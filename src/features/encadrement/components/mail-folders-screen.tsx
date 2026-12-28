@@ -40,6 +40,7 @@ export function MailFoldersScreen({
 }) {
 
   const router = useRouter();
+  const racine = basePath.endsWith("/messages") ? basePath.slice(0, -"messages".length) : basePath;
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -72,7 +73,7 @@ export function MailFoldersScreen({
     <div className="mailMobileFolders">
       <EnTetePilote
         title="Messagerie"
-        backHref="/enseignant"
+        backHref={racine}
         backParent="Tableau de bord"
         right={
           <button
