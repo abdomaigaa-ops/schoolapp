@@ -1,0 +1,88 @@
+name: tmp-patch-css
+permissions:
+  contents: write
+on:
+  push:
+    branches: [sauvegarde-entetes]
+    paths: ['patch-css.trigger']
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sauvegarde-entetes
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: patch globals.css
+        run: |
+          python3 - <<'PY'
+import re
+p='src/app/globals.css'
+s=open(p).read()
+needle='/* Zone tactile 44 x 44 px pour le filtre pilote (hauteur visible 32 px). */'
+if needle not in s:
+    block='''/* Zone tactile 44 x 44 px pour le filtre pilote (hauteur visible 32 px). */
+.filtre-pilote {
+  position: relative;
+}
+.filtre-pilote::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+}
+
+/* Flèche de retour : icône seule, zone tactile 44 x 44 px via ::before. */
+.bouton-retour-icone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-left: -4px;
+  color: #1b4a8a;
+  text-decoration: none;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+.bouton-retour-icone::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+}
+.bouton-retour-icone:hover {
+  opacity: 1;
+}
+.bouton-retour-icone:active {
+  opacity: 0.7;
+}
+'''
+    # insert before the last closing or append at end
+    s = s.rstrip() + '\n' + block
+    open(p,'w').write(s)
+    print('globals patched')
+else:
+    print('globals already patched')
+
+p='src/app/enseignant/emploi-du-temps/teacher-edt.module.css'
+s=open(p).read()
+s=s.replace('margin-top: 6px;','margin-top: 0;').replace('border-top: 1px solid #eef2f7;','border-top: none;')
+open(p,'w').write(s)
+print('teacher-edt patched')
+PY
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m 'style: header CSS refinements' || true
+          git push origin sauvegarde-entetes || true
