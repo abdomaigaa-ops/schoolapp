@@ -98,8 +98,13 @@ export function MailThreadScreen({
   const [messageActif, setMessageActif] = useState<string | null>(initialMessageId);
   const [details, setDetails] = useState<Set<string>>(new Set());
   const [menuLibelles, setMenuLibelles] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; actionLabel?: string; onAction?: () => void } | null>(null);
   const [modalToutTelecharger, setModalToutTelecharger] = useState<string | null>(null);
+  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
+  const [downloadDone, setDownloadDone] = useState<Set<string>>(new Set());
+  const [cloudLoading, setCloudLoading] = useState<Set<string>>(new Set());
+  const [cloudDone, setCloudDone] = useState<Set<string>>(new Set());
+  const [toutTelechargerProgress, setToutTelechargerProgress] = useState<number | null>(null);
   const marqueLuRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -107,8 +112,6 @@ export function MailThreadScreen({
   }, [initialThread]);
 
   useEffect(() => {
-    // Le message demandé (ou le dernier de la conversation) est ouvert
-    // directement ; les autres messages restent masqués par défaut.
     const messages = initialThread.messages;
     const cible =
       initialMessageId && messages.some((m) => m.id === initialMessageId)
@@ -116,7 +119,6 @@ export function MailThreadScreen({
         : messages[messages.length - 1]?.id ?? null;
     setMessageActif(cible);
     setDetails(new Set());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialThread.id, initialMessageId]);
 
   useEffect(() => {
@@ -127,7 +129,6 @@ export function MailThreadScreen({
     try {
       window.dispatchEvent(new CustomEvent("schoolapp:teacher-msg-unread", { detail: counters.non_lus }));
     } catch {
-      /* ignore */
     }
   }, [counters.non_lus]);
 
@@ -149,7 +150,6 @@ export function MailThreadScreen({
       const res = await api.dossiers();
       if (res.ok) setCounters(res.data);
     } catch {
-      /* ignore */
     }
   }
 
@@ -167,13 +167,11 @@ export function MailThreadScreen({
           await rafraichirCompteurs();
         }
       } catch {
-        /* ignore */
       }
     })();
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread.id, thread.non_lus]);
 
   useEffect(() => {
@@ -192,18 +190,15 @@ export function MailThreadScreen({
             void rafraichirCompteurs();
           }
         } catch {
-          /* ignore */
         }
       };
       es.addEventListener("fil.mis_a_jour", handler as EventListener);
       es.addEventListener("message.recu", handler as EventListener);
     } catch {
-      /* ignore */
     }
     return () => {
       if (es) es.close();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread.id, dossierActif, selection.libelle, selection.filtre, selection.q, selection.encadrement]);
 
   function lienReponse(mode: "repondre" | "repondre_a_tous" | "transferer"): string {
@@ -222,7 +217,7 @@ export function MailThreadScreen({
       const res = await api.actionFil(thread.id, thread.suivis ? "non_suivi" : "suivi");
       if (res.ok) setThread((t) => ({ ...t, suivis: !t.suivis }));
     } catch {
-      setToast("Impossible de modifier le suivi.");
+      setToast({ text: "Impossible de modifier le suivi." });
     }
   }
 
@@ -232,7 +227,7 @@ export function MailThreadScreen({
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
-      setToast("Archivage impossible.");
+      setToast({ text: "Archivage impossible." });
     }
   }
 
@@ -242,7 +237,7 @@ export function MailThreadScreen({
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
-      setToast("Suppression impossible.");
+      setToast({ text: "Suppression impossible." });
     }
   }
 
@@ -253,7 +248,7 @@ export function MailThreadScreen({
       if (r.ok) setThread(r.data);
       await rafraichirCompteurs();
     } catch {
-      setToast("Restauration impossible.");
+      setToast({ text: "Restauration impossible." });
     }
   }
 
@@ -262,9 +257,9 @@ export function MailThreadScreen({
       await api.actionFil(thread.id, "non_lu");
       setThread((t) => ({ ...t, non_lus: Math.max(t.messages.length, 1) }));
       await rafraichirCompteurs();
-      setToast("Marqué comme non lu.");
+      setToast({ text: "Marqué comme non lu." });
     } catch {
-      setToast("Action impossible.");
+      setToast({ text: "Action impossible." });
     }
   }
 
@@ -275,7 +270,7 @@ export function MailThreadScreen({
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
-      setToast("Suppression impossible.");
+      setToast({ text: "Suppression impossible." });
     }
   }
 
@@ -305,11 +300,33 @@ export function MailThreadScreen({
     return `/api/v1/fichiers/${encodeURIComponent(p.id)}/contenu`;
   }
 
-  async function telechargerUn(p: PieceJointeView) {
+  async function telechargerUn(p: PieceJointeView, opts?: { silencieux?: boolean }) {
     try {
+      setDownloadProgress((prev) => ({ ...prev, [p.id]: 0 }));
       const res = await fetch(urlFichier(p));
       if (!res.ok) throw new Error("echec");
-      const blob = await res.blob();
+      const contentLength = res.headers.get("content-length");
+      const total = contentLength ? parseInt(contentLength, 10) : 0;
+      const reader = res.body?.getReader();
+      const chunks: BlobPart[] = [];
+      let received = 0;
+      if (reader && total > 0) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            received += value.length;
+            const pct = Math.min(100, Math.round((received / total) * 100));
+            setDownloadProgress((prev) => ({ ...prev, [p.id]: pct }));
+          }
+        }
+      } else {
+        const blob = await res.blob();
+        chunks.push(blob);
+        setDownloadProgress((prev) => ({ ...prev, [p.id]: 100 }));
+      }
+      const blob = new Blob(chunks);
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = href;
@@ -318,35 +335,90 @@ export function MailThreadScreen({
       a.click();
       a.remove();
       URL.revokeObjectURL(href);
+      setDownloadProgress((prev) => {
+        const n = { ...prev };
+        delete n[p.id];
+        return n;
+      });
+      setDownloadDone((prev) => new Set(prev).add(p.id));
+      if (!opts?.silencieux) {
+        setToast({
+          text: `✓ ${p.nom} téléchargé`,
+          actionLabel: "OUVRIR",
+          onAction: () => window.open(`${urlFichier(p)}?inline=1`, "_blank"),
+        });
+      }
     } catch {
-      setToast("Téléchargement impossible.");
+      setDownloadProgress((prev) => {
+        const n = { ...prev };
+        delete n[p.id];
+        return n;
+      });
+      setToast({ text: "Téléchargement impossible." });
     }
   }
 
-  async function enregistrerCloudUn(p: PieceJointeView) {
+  async function enregistrerCloudUn(p: PieceJointeView, opts?: { silencieux?: boolean }) {
+    setCloudLoading((prev) => new Set(prev).add(p.id));
     try {
       const res = await fetch(`/api/v1/fichiers/${encodeURIComponent(p.id)}/cloud`, { method: "POST" });
       if (!res.ok) throw new Error("echec");
-      setToast(`${p.nom} enregistré dans le Drive / Cloud.`);
+      setCloudLoading((prev) => {
+        const n = new Set(prev);
+        n.delete(p.id);
+        return n;
+      });
+      setCloudDone((prev) => new Set(prev).add(p.id));
+      if (!opts?.silencieux) {
+        setToast({
+          text: `☁️ Enregistré dans le Drive`,
+          actionLabel: "OUVRIR DANS LE DRIVE",
+          onAction: () => window.open(urlFichier(p), "_blank"),
+        });
+      }
     } catch {
-      setToast("Enregistrement dans le Drive / Cloud impossible.");
+      setCloudLoading((prev) => {
+        const n = new Set(prev);
+        n.delete(p.id);
+        return n;
+      });
+      setToast({ text: "Enregistrement dans le Drive / Cloud impossible." });
     }
   }
 
   async function toutTelechargerAppareil(pieces: PieceJointeView[]) {
+    setToutTelechargerProgress(0);
+    let count = 0;
     for (const p of pieces) {
-      // eslint-disable-next-line no-await-in-loop
-      await telechargerUn(p);
+      await telechargerUn(p, { silencieux: true });
+      count++;
+      setToutTelechargerProgress(Math.round((count / pieces.length) * 100));
     }
+    setToutTelechargerProgress(null);
     setModalToutTelecharger(null);
+    setToast({
+      text: `✓ ${pieces.length} fichiers téléchargés`,
+      actionLabel: "OUVRIR",
+      onAction: () => {
+        const first = pieces[0];
+        if (first) window.open(`${urlFichier(first)}?inline=1`, "_blank");
+      },
+    });
   }
 
   async function toutEnregistrerCloud(pieces: PieceJointeView[]) {
     for (const p of pieces) {
-      // eslint-disable-next-line no-await-in-loop
-      await enregistrerCloudUn(p);
+      await enregistrerCloudUn(p, { silencieux: true });
     }
     setModalToutTelecharger(null);
+    setToast({
+      text: `☁️ ${pieces.length} fichiers enregistrés dans le Drive`,
+      actionLabel: "OUVRIR DANS LE DRIVE",
+      onAction: () => {
+        const first = pieces[0];
+        if (first) window.open(urlFichier(first), "_blank");
+      },
+    });
   }
 
   return (
@@ -576,14 +648,25 @@ export function MailThreadScreen({
                               <button
                                 type="button"
                                 className="mailAttachAllBtn"
-                                onClick={() => setModalToutTelecharger(m.id)}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  if (toutTelechargerProgress === null) setModalToutTelecharger(m.id);
+                                }}
                               >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                  <polyline points="7 10 12 15 17 10" />
-                                  <line x1="12" y1="15" x2="12" y2="3" />
-                                </svg>
-                                <span>Tout télécharger</span>
+                                {toutTelechargerProgress !== null ? (
+                                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="12" cy="12" r="9" fill="none" stroke="#e5e7eb" strokeWidth="1.8" />
+                                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="56.55" strokeDashoffset={String(56.55 * (1 - toutTelechargerProgress / 100))} transform="rotate(-90 12 12)" />
+                                  </svg>
+                                ) : (
+                                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                  </svg>
+                                )}
+                                <span>{toutTelechargerProgress !== null ? `Téléchargement... ${toutTelechargerProgress}%` : "Tout télécharger"}</span>
                               </button>
                               {modalToutTelecharger === m.id ? (
                                 <>
@@ -612,7 +695,7 @@ export function MailThreadScreen({
                                       className="mailAttachModalOption"
                                       onClick={() => void toutTelechargerAppareil(m.pieces_jointes)}
                                     >
-                                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                                         <polyline points="7 10 12 15 17 10" />
                                         <line x1="12" y1="15" x2="12" y2="3" />
@@ -624,10 +707,10 @@ export function MailThreadScreen({
                                       className="mailAttachModalOption"
                                       onClick={() => void toutEnregistrerCloud(m.pieces_jointes)}
                                     >
-                                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-                                        <polyline points="12 13 12 17" />
-                                        <polyline points="10 15 12 13 14 15" />
+                                        <polyline points="12 12 12 17" />
+                                        <polyline points="9.5 14.5 12 12 14.5 14.5" />
                                       </svg>
                                       <span>Enregistrer dans le Drive / Cloud</span>
                                     </button>
@@ -656,9 +739,15 @@ export function MailThreadScreen({
                                   {...(apercu
                                     ? { target: "_blank", rel: "noopener noreferrer" }
                                     : { download: p.nom })}
+                                  onClick={(e) => {
+                                    const t = e.target as HTMLElement;
+                                    if (t.closest("button")) {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                    }
+                                  }}
                                 >
                                   {image ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                       className="mailAttachImg"
                                       src={`${url}?inline=1`}
@@ -677,38 +766,66 @@ export function MailThreadScreen({
                                         {versionFr(p.version)}
                                       </span>
                                       <span className="mailAttachBtns">
-                                        <button
-                                          type="button"
-                                          className="mailAttachIconBtn"
-                                          aria-label="Télécharger sur l'appareil"
-                                          onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            void telechargerUn(p);
-                                          }}
-                                        >
-                                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                            <polyline points="7 10 12 15 17 10" />
-                                            <line x1="12" y1="15" x2="12" y2="3" />
-                                          </svg>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="mailAttachIconBtn"
-                                          aria-label="Enregistrer dans le Drive / Cloud"
-                                          onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            void enregistrerCloudUn(p);
-                                          }}
-                                        >
-                                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-                                            <polyline points="12 13 12 17" />
-                                            <polyline points="10 15 12 13 14 15" />
-                                          </svg>
-                                        </button>
+                                        {downloadProgress[p.id] !== undefined ? (
+                                          <span className="mailAttachIconBtn" aria-label={`Téléchargement ${downloadProgress[p.id]}%`}>
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <circle cx="12" cy="12" r="9" fill="none" stroke="#e5e7eb" strokeWidth="1.8" />
+                                              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="56.55" strokeDashoffset={String(56.55 * (1 - downloadProgress[p.id] / 100))} transform="rotate(-90 12 12)" />
+                                            </svg>
+                                          </span>
+                                        ) : downloadDone.has(p.id) ? (
+                                          <span className="mailAttachIconBtn" aria-label="Téléchargé">
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <polyline points="20 6 9 17 4 12" />
+                                            </svg>
+                                          </span>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            className="mailAttachIconBtn"
+                                            aria-label="Télécharger sur l'appareil"
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              void telechargerUn(p);
+                                            }}
+                                          >
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                              <polyline points="7 10 12 15 17 10" />
+                                              <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                          </button>
+                                        )}
+                                        {cloudLoading.has(p.id) ? (
+                                          <span className="mailAttachIconBtn" aria-label="Enregistrement...">
+                                            <span className="mailAttachSpinner" />
+                                          </span>
+                                        ) : cloudDone.has(p.id) ? (
+                                          <span className="mailAttachIconBtn" aria-label="Enregistré dans le Drive">
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                                              <polyline points="9 13 11 15 15 11" />
+                                            </svg>
+                                          </span>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            className="mailAttachIconBtn"
+                                            aria-label="Enregistrer dans le Drive / Cloud"
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              void enregistrerCloudUn(p);
+                                            }}
+                                          >
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                                              <polyline points="12 12 12 17" />
+                                              <polyline points="9.5 14.5 12 12 14.5 14.5" />
+                                            </svg>
+                                          </button>
+                                        )}
                                       </span>
                                     </span>
                                   </span>
@@ -765,10 +882,24 @@ export function MailThreadScreen({
       {toast ? (
         <div className="mailToastWrap">
           <div className="mailToastSimple" role="alert">
-            <span>{toast}</span>
-            <button type="button" onClick={() => setToast(null)} aria-label="Fermer">
-              ×
-            </button>
+            <span>{toast.text}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+              {toast.actionLabel && toast.onAction ? (
+                <button
+                  type="button"
+                  className="mailToastActionBtn"
+                  onClick={() => {
+                    toast.onAction?.();
+                    setToast(null);
+                  }}
+                >
+                  {toast.actionLabel}
+                </button>
+              ) : null}
+              <button type="button" onClick={() => setToast(null)} aria-label="Fermer">
+                ×
+              </button>
+            </span>
           </div>
         </div>
       ) : null}
