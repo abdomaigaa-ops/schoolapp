@@ -69,3 +69,22 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Pièces jointes reçues : grille responsive, marges égales. */
+.mailAttachGrid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mailAttachCard {
+  width: 100% !important;
+}
+@media (min-width: 700px) {
+  .mailAttachGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .mailAttachGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
