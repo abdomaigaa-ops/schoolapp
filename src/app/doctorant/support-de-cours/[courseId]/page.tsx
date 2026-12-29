@@ -1,7 +1,8 @@
 import { getBrand } from "@/lib/brand";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireStudent } from "@/lib/session";
-import { estDoctorant } from "@/features/doctorant/server/moi";
+import { estDoctorant, getMoi } from "@/features/doctorant/server/moi";
+import { peut } from "@/features/doctorant/domain/capacites";
 import { getDoctorantSupportCourseView } from "@/features/support-cours/server/support-service";
 import { TeacherCourseView } from "@/features/support-cours/components/course-view";
 import { DoctorantAppShell } from "../../doctorant-shell";
@@ -17,6 +18,8 @@ export default async function DoctorantSupportCoursePage({
 }) {
   const student = await requireStudent();
   if (!estDoctorant(student)) notFound();
+  const moi = await getMoi(student);
+  if (!peut(moi.capacites, "seances.voir")) redirect("/doctorant");
   const { courseId } = await params;
   const query = await searchParams;
   const dossierParam = Array.isArray(query.dossier) ? query.dossier[0] : query.dossier;

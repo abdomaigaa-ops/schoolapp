@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { EspacePied } from "@/components/espace-pied";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getSurveillancesEnseignant } from "@/features/surveillances/server/surveillances";
@@ -9,6 +10,9 @@ export const dynamic = "force-dynamic";
 export default async function TeacherSurveillancesPage() {
   const teacher = await requireTeacher();
   const liste = await getSurveillancesEnseignant(teacher.id);
+  // Restriction côté serveur : pas de période activée ou pas de surveillance
+  // dans cette période → la fonction reste masquée, même par URL directe.
+  if (liste.length === 0) redirect("/enseignant");
   return (
     <TeacherAppShell teacher={teacher}>
       <section className="page">

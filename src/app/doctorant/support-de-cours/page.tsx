@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/session";
-import { estDoctorant } from "@/features/doctorant/server/moi";
+import { estDoctorant, getMoi } from "@/features/doctorant/server/moi";
+import { peut } from "@/features/doctorant/domain/capacites";
 import { getDoctorantSupportCourses } from "@/features/support-cours/server/support-service";
 import { DoctorantAppShell } from "../doctorant-shell";
 import { EnTetePilote } from "@/components/en-tete-pilote";
@@ -13,6 +15,10 @@ export default async function DoctorantSupportPage() {
   if (!estDoctorant(student)) {
     // fallback: ne devrait pas arriver
   }
+  // Restriction côté serveur : les supports ne sont accessibles qu'avec une
+  // affectation active (même règle que l'emploi du temps doctorant).
+  const moi = await getMoi(student);
+  if (!peut(moi.capacites, "seances.voir")) redirect("/doctorant");
   const courses = await getDoctorantSupportCourses(student.id);
   const count = courses.length;
 
