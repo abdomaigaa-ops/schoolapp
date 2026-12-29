@@ -6,21 +6,65 @@
  */
 
 const BALISES_AUTORISEES = new Set([
-  "p", "br", "div", "b", "strong", "i", "em", "u", "s", "ul", "ol", "li",
-  "blockquote", "a", "span", "img", "h1", "h2", "h3", "h4", "h5", "h6",
-  "hr", "table", "thead", "tbody", "tfoot", "tr", "td", "th", "pre", "code",
-  "sub", "sup",
+  "p",
+  "br",
+  "div",
+  "b",
+  "strong",
+  "i",
+  "em",
+  "u",
+  "s",
+  "ul",
+  "ol",
+  "li",
+  "blockquote",
+  "a",
+  "span",
+  "img",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "table",
+  "thead",
+  "tbody",
+  "tfoot",
+  "tr",
+  "td",
+  "th",
+  "pre",
+  "code",
+  "sub",
+  "sup",
 ]);
 
+/** Balises dont le contenu est ignoré (pas seulement la balise). */
 const BALISES_A_CONTENU_INTERDIT = new Set([
-  "script", "style", "iframe", "object", "embed", "svg", "math", "template",
-  "noscript", "textarea", "title", "head", "form", "select",
+  "script",
+  "style",
+  "iframe",
+  "object",
+  "embed",
+  "svg",
+  "math",
+  "template",
+  "noscript",
+  "textarea",
+  "title",
+  "head",
+  "form",
+  "select",
 ]);
 
 const BALISES_VIDES = new Set(["br", "img", "hr"]);
 
 const IMG_SRC_RE = /^\/api\/v1\/fichiers\/[A-Za-z0-9_-]+\/contenu(\?inline=1)?$/;
 
+/** Couleur CSS sûre : hexadécimal, rgb()/rgba() ou nom simple. */
 function couleurPropre(v: string): string | null {
   const t = v.trim().toLowerCase();
   if (/^#[0-9a-f]{3}$/.test(t) || /^#[0-9a-f]{6}$/.test(t)) return t;
@@ -34,19 +78,29 @@ function couleurPropre(v: string): string | null {
   return null;
 }
 
+/** Taille de police bornée pour rester lisible dans le message. */
 function taillePropre(v: string): string | null {
   const m = /^(\d{1,3}(?:\.\d{1,2})?)(px|pt|em|rem|%)$/.exec(v.trim().toLowerCase());
   if (!m) return null;
   const n = Number(m[1]);
   const u = m[2];
   const bornes: Record<string, [number, number]> = {
-    px: [9, 32], pt: [7, 24], em: [0.7, 2], rem: [0.7, 2], "%": [70, 200],
+    px: [9, 32],
+    pt: [7, 24],
+    em: [0.7, 2],
+    rem: [0.7, 2],
+    "%": [70, 200],
   };
   const [min, max] = bornes[u];
   const borne = Math.min(max, Math.max(min, n));
   return `${borne}${u}`;
 }
 
+/**
+ * Filtre un attribut style : ne garde que des propriétés de mise en forme
+ * sûres (couleurs, gras, italique, alignement, taille…). Aucune URL ni
+ * positionnement arbitraire.
+ */
 function stylePropre(style: string): string {
   const sortie: string[] = [];
   for (const brut of style.split(";")) {
@@ -87,7 +141,11 @@ function stylePropre(style: string): string {
 }
 
 function echapperAttribut(v: string): string {
-  return v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return v
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function extraireAttribut(attrs: string, nom: string): string | null {
@@ -99,8 +157,12 @@ function extraireAttribut(attrs: string, nom: string): string | null {
 
 function decoderEntites(v: string): string {
   return v
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
 }
 
 function hrefSur(href: string): string | null {
@@ -110,6 +172,15 @@ function hrefSur(href: string): string | null {
   return null;
 }
 
+/** Transforme les URL nues d'un texte en liens cliquables. */
+function linkifierTexte(texte: string): string {
+  return texte.replace(
+    /(https?:\/\/[^\s<>&"']+|mailto:[^\s<>&"']+)/gi,
+    (url) => `<a href="${echapperAttribut(url)}" target="_blank" rel="noopener noreferrer">${echapperHtml(url)}</a>`,
+  );
+}
+
+/** Assainit un fragment HTML selon la liste blanche du courrier. */
 export function sanitizeHtml(input: string): string {
   if (!input) return "";
   let html = String(input).replace(/\u0000/g, "");
@@ -124,8 +195,14 @@ export function sanitizeHtml(input: string): string {
   let m: RegExpExecArray | null;
   while ((m = re.exec(html)) !== null) {
     const token = m[0];
-    if (token === "<") { if (!ignorer) out += "&lt;"; continue; }
-    if (!token.startsWith("<")) { if (!ignorer) out += token; continue; }
+    if (token === "<") {
+      if (!ignorer) out += "&lt;";
+      continue;
+    }
+    if (!token.startsWith("<")) {
+      if (!ignorer) out += linkifierTexte(token);
+      continue;
+    }
     if (token.startsWith("<!--")) continue;
 
     const fermante = token.startsWith("</");
@@ -164,8 +241,14 @@ export function sanitizeHtml(input: string): string {
     if (!BALISES_AUTORISEES.has(nom)) continue;
 
     const autoFermante = token.endsWith("/>");
-    if (nom === "br") { out += "<br>"; continue; }
-    if (nom === "hr") { out += "<hr>"; continue; }
+    if (nom === "br") {
+      out += "<br>";
+      continue;
+    }
+    if (nom === "hr") {
+      out += "<hr>";
+      continue;
+    }
     if (nom === "img") {
       const src = extraireAttribut(attrs, "src");
       const alt = extraireAttribut(attrs, "alt") ?? "";
@@ -198,8 +281,11 @@ export function sanitizeHtml(input: string): string {
 
     if (BALISES_VIDES.has(nom)) continue;
     out += `<${nom}${attributs}>`;
-    if (autoFermante) out += `</${nom}>`;
-    else pile.push(nom);
+    if (autoFermante) {
+      out += `</${nom}>`;
+    } else {
+      pile.push(nom);
+    }
   }
 
   while (pile.length > 0) {
@@ -209,6 +295,7 @@ export function sanitizeHtml(input: string): string {
   return out;
 }
 
+/** Retire les images du corps qui sont déjà présentées comme pièces jointes. */
 export function retirerImagesJointes(html: string, ids: string[]): string {
   if (!html || ids.length === 0) return html;
   const ensemble = new Set(ids);
@@ -218,6 +305,7 @@ export function retirerImagesJointes(html: string, ids: string[]): string {
   });
 }
 
+/** Texte brut d'un HTML : pour l'aperçu, la recherche et la longueur. */
 export function htmlVersTexte(html: string): string {
   if (!html) return "";
   const avecEspaces = html
@@ -227,15 +315,22 @@ export function htmlVersTexte(html: string): string {
   return decoderEntites(avecEspaces).replace(/\s+/g, " ").trim();
 }
 
+/** Échappe un texte pour l'insérer dans du HTML. */
 export function echapperHtml(texte: string): string {
   return String(texte ?? "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
+/** Convertit un texte simple (messages anciens) en paragraphes HTML. */
 export function texteVersHtml(texte: string): string {
   const t = String(texte ?? "").replace(/\r\n/g, "\n");
   if (!t.trim()) return "";
   const blocs = t.split(/\n{2,}/);
-  return blocs.map((b) => `<p>${echapperHtml(b).replace(/\n/g, "<br>")}</p>`).join("");
+  return blocs
+    .map((b) => `<p>${echapperHtml(b).replace(/\n/g, "<br>")}</p>`)
+    .join("");
 }
