@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
+import { hashPassword } from "@/lib/password";
 import {
   appliquerEvenement,
   appliquerModificationLocale,
@@ -68,6 +69,15 @@ export type ResultatReception = {
   idEvenement: string;
   conflit?: { versionLocale: number; versionEntrante: number; valeursLocale: Record<string, unknown>; valeursEntrante: Record<string, unknown> };
 };
+
+/** Retire les secrets avant tout journal ou retour de conflit (jamais de mot de passe en clair). */
+function sansSecrets(donnees: Record<string, unknown>): Record<string, unknown> {
+  const copie: Record<string, unknown> = { ...donnees };
+  for (const cle of ["motDePasseProvisoire", "motDePasse", "password", "passwordHash"]) {
+    if (cle in copie) delete copie[cle];
+  }
+  return copie;
+}
 
 class DependanceManquante extends Error {
   constructor(message: string) {
@@ -194,6 +204,17 @@ async function appliquerSurTables(
       await db.studentSession.updateMany({ where: { studentId: id, revokedAt: null }, data: { revokedAt: new Date() } });
       return;
     }
+    // F6 : mot de passe haché dès réception, jamais conservé en clair.
+    // Une synchro ordinaire n'écrase jamais le mot de passe choisi : seule la
+    // présence explicite de motDePasseProvisoire (réinitialisation centrale) le fait.
+    const provisoire = typeof d.motDePasseProvisoire === "string" && d.motDePasseProvisoire.length > 0
+      ? hashPassword(String(d.motDePasseProvisoire))
+      : null;
+    const expiration = d.motDePasseExpireLe ? new Date(String(d.motDePasseExpireLe)) : null;
+    const personalEmail = typeof d.personalEmail === "string" && d.personalEmail.trim()
+      ? d.personalEmail.trim()
+      : student?.personalEmail ?? null;
+    const motDePasseCreation = provisoire ?? (d.passwordHash ? String(d.passwordHash) : "");
     await db.student.upsert({
       where: { id },
       create: {
@@ -202,7 +223,10 @@ async function appliquerSurTables(
         firstName: String(d.firstName ?? ""),
         lastName: String(d.lastName ?? ""),
         email: String(d.email ?? `${id}@example.com`),
-        passwordHash: String(d.passwordHash ?? ""),
+        personalEmail,
+        passwordHash: motDePasseCreation,
+        mustChangePassword: Boolean(provisoire),
+        passwordExpiresAt: provisoire ? expiration : null,
         program: String(d.program ?? ""),
         level: String(d.level ?? ""),
         group: String(d.group ?? ""),
@@ -215,17 +239,156 @@ async function appliquerSurTables(
         firstName: String(d.firstName ?? ""),
         lastName: String(d.lastName ?? ""),
         email: String(d.email ?? `${id}@example.com`),
+        personalEmail,
         program: String(d.program ?? ""),
         level: String(d.level ?? ""),
         group: String(d.group ?? ""),
         profilDonnees: String(d.profilDonnees ?? "UNIVERSITE_LMD"),
         enrollmentStatus: String(d.enrollmentStatus ?? "INSCRIT"),
         startYear: String(d.startYear ?? ""),
-        ...(d.passwordHash ? { passwordHash: String(d.passwordHash) } : {}),
+        ...(provisoire
+          ? { passwordHash: provisoire, mustChangePassword: true, passwordExpiresAt: expiration }
+          : {}),
       },
     });
+    if (provisoire) {
+      // Nouveau mot de passe provisoire : toutes les sessions existantes sont fermées.
+      await db.studentSession.updateMany({ where: { studentId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await db.sessionChangementMotDePasse.deleteMany({ where: { acteurType: "ETUDIANT", acteurId: id } });
+    }
     if (String(d.enrollmentStatus ?? "INSCRIT") !== "INSCRIT") {
       await db.studentSession.updateMany({ where: { studentId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    }
+    return;
+  }
+
+  if (e.entite === "enseignant") {
+    const id = e.idCentral;
+    const teacher = await db.teacher.findUnique({ where: { id } });
+    if (annulation) {
+      if (teacher) await db.teacher.update({ where: { id }, data: { accountStatus: "SUSPENDU" } });
+      await db.teacherSession.updateMany({ where: { teacherId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      return;
+    }
+    const provisoire = typeof d.motDePasseProvisoire === "string" && d.motDePasseProvisoire.length > 0
+      ? hashPassword(String(d.motDePasseProvisoire))
+      : null;
+    const expiration = d.motDePasseExpireLe ? new Date(String(d.motDePasseExpireLe)) : null;
+    const personalEmail = typeof d.personalEmail === "string" && d.personalEmail.trim()
+      ? d.personalEmail.trim()
+      : teacher?.personalEmail ?? null;
+    await db.teacher.upsert({
+      where: { id },
+      create: {
+        id,
+        teacherNumber: String(d.teacherNumber ?? id),
+        firstName: String(d.firstName ?? ""),
+        lastName: String(d.lastName ?? ""),
+        email: String(d.email ?? `${id}@example.com`),
+        personalEmail,
+        passwordHash: provisoire ?? (d.passwordHash ? String(d.passwordHash) : ""),
+        mustChangePassword: Boolean(provisoire),
+        passwordExpiresAt: provisoire ? expiration : null,
+        roleCode: String(d.roleCode ?? "ENSEIGNANT"),
+        gradeCode: d.gradeCode ? String(d.gradeCode) : null,
+        accountStatus: String(d.accountStatus ?? "ACTIF"),
+        profileDonnees: String(d.profilDonnees ?? "UNIVERSITE_LMD"),
+        etablissement: d.etablissement ? String(d.etablissement) : null,
+        faculte: d.faculte ? String(d.faculte) : null,
+        departement: d.departement ? String(d.departement) : null,
+        periode: d.periode ? String(d.periode) : null,
+      },
+      update: {
+        teacherNumber: String(d.teacherNumber ?? id),
+        firstName: String(d.firstName ?? ""),
+        lastName: String(d.lastName ?? ""),
+        email: String(d.email ?? `${id}@example.com`),
+        personalEmail,
+        roleCode: String(d.roleCode ?? teacher?.roleCode ?? "ENSEIGNANT"),
+        gradeCode: d.gradeCode !== undefined ? (d.gradeCode ? String(d.gradeCode) : null) : teacher?.gradeCode ?? null,
+        accountStatus: String(d.accountStatus ?? teacher?.accountStatus ?? "ACTIF"),
+        profileDonnees: String(d.profilDonnees ?? teacher?.profileDonnees ?? "UNIVERSITE_LMD"),
+        etablissement: d.etablissement !== undefined ? (d.etablissement ? String(d.etablissement) : null) : teacher?.etablissement ?? null,
+        faculte: d.faculte !== undefined ? (d.faculte ? String(d.faculte) : null) : teacher?.faculte ?? null,
+        departement: d.departement !== undefined ? (d.departement ? String(d.departement) : null) : teacher?.departement ?? null,
+        periode: d.periode !== undefined ? (d.periode ? String(d.periode) : null) : teacher?.periode ?? null,
+        ...(provisoire
+          ? { passwordHash: provisoire, mustChangePassword: true, passwordExpiresAt: expiration }
+          : {}),
+      },
+    });
+    if (provisoire) {
+      await db.teacherSession.updateMany({ where: { teacherId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await db.sessionChangementMotDePasse.deleteMany({ where: { acteurType: "ENSEIGNANT", acteurId: id } });
+    }
+    return;
+  }
+
+  if (e.entite === "semaine") {
+    const id = e.idCentral;
+    if (annulation) {
+      await db.semainePedagogique.updateMany({ where: { id }, data: { annule: true } });
+      return;
+    }
+    const data = {
+      semestre: String(d.semestre ?? ""),
+      numero: Number(d.numero ?? 1),
+      dateDebut: String(d.dateDebut ?? ""),
+      dateFin: String(d.dateFin ?? ""),
+      affichee: d.affichee !== undefined ? Boolean(d.affichee) : true,
+      annule: false,
+    };
+    // Doublon naturel (même semestre et même numéro) : la version reçue remplace l'ancienne.
+    const autre = await db.semainePedagogique.findUnique({
+      where: { semestre_numero: { semestre: data.semestre, numero: data.numero } },
+    });
+    if (autre && autre.id !== id) await db.semainePedagogique.delete({ where: { id: autre.id } });
+    await db.semainePedagogique.upsert({ where: { id }, create: { id, ...data }, update: data });
+    return;
+  }
+
+  if (e.entite === "periodeSurveillance") {
+    const id = e.idCentral;
+    if (annulation) {
+      await db.periodeSurveillance.updateMany({ where: { id }, data: { annule: true, active: false } });
+      return;
+    }
+    const data = {
+      libelle: String(d.libelle ?? ""),
+      du: String(d.du ?? ""),
+      au: String(d.au ?? ""),
+      active: d.active !== undefined ? Boolean(d.active) : false,
+      annule: false,
+    };
+    await db.periodeSurveillance.upsert({ where: { id }, create: { id, ...data }, update: data });
+    return;
+  }
+
+  if (e.entite === "campagne") {
+    const id = e.idCentral;
+    if (annulation) {
+      await db.filiere.deleteMany({ where: { campagneId: id } });
+      await db.campagne.deleteMany({ where: { id } });
+      return;
+    }
+    const niveaux = Array.isArray(d.niveauxConcernes)
+      ? (d.niveauxConcernes as unknown[]).map(String).join(",")
+      : String(d.niveauxConcernes ?? "");
+    const data = {
+      ouvertureLe: new Date(String(d.ouvertureLe)),
+      clotureLe: new Date(String(d.clotureLe)),
+      niveauxConcernes: niveaux,
+    };
+    await db.campagne.upsert({ where: { id }, create: { id, ...data }, update: data });
+    const filieres = Array.isArray(d.filieres) ? d.filieres : [];
+    await db.filiere.deleteMany({ where: { campagneId: id } });
+    let position = 1;
+    for (const f of filieres) {
+      const item = f as Record<string, unknown>;
+      await db.filiere.create({
+        data: { campagneId: id, nom: String(item.nom ?? ""), position: Number(item.position ?? position) },
+      });
+      position += 1;
     }
     return;
   }
@@ -704,7 +867,9 @@ export async function recevoirEvenement(e: EvenementEntrantInput): Promise<Resul
           if (existant) return { statut: "doublon", idEvenement: e.idEvenement };
 
           const current = await lireEntite(e.entite, e.idCentral, tx);
-          const application = appliquerEvenement(current, e, new Date().toISOString());
+          // Journal et détection de conflit : sans aucun secret (mot de passe, empreinte).
+          const eJournal = { ...e, donnees: sansSecrets(e.donnees) };
+          const application = appliquerEvenement(current, eJournal, new Date().toISOString());
 
           await tx.syncEvenementEntrant.create({
             data: {
@@ -714,7 +879,7 @@ export async function recevoirEvenement(e: EvenementEntrantInput): Promise<Resul
               version: e.version,
               date: e.date,
               operation: e.operation,
-              donnees: e.donnees as any,
+              donnees: eJournal.donnees as any,
               auteur: e.auteur ?? null,
               annule: e.annule ?? e.operation === "annuler",
               statut: application.statut,
