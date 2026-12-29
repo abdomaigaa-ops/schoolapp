@@ -112,6 +112,8 @@ export function MailThreadScreen({
   }, [initialThread]);
 
   useEffect(() => {
+    // Le message demandé (ou le dernier de la conversation) est ouvert
+    // directement ; les autres messages restent masqués par défaut.
     const messages = initialThread.messages;
     const cible =
       initialMessageId && messages.some((m) => m.id === initialMessageId)
@@ -119,6 +121,7 @@ export function MailThreadScreen({
         : messages[messages.length - 1]?.id ?? null;
     setMessageActif(cible);
     setDetails(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialThread.id, initialMessageId]);
 
   useEffect(() => {
@@ -129,6 +132,7 @@ export function MailThreadScreen({
     try {
       window.dispatchEvent(new CustomEvent("schoolapp:teacher-msg-unread", { detail: counters.non_lus }));
     } catch {
+      /* ignore */
     }
   }, [counters.non_lus]);
 
@@ -150,6 +154,7 @@ export function MailThreadScreen({
       const res = await api.dossiers();
       if (res.ok) setCounters(res.data);
     } catch {
+      /* ignore */
     }
   }
 
@@ -167,11 +172,13 @@ export function MailThreadScreen({
           await rafraichirCompteurs();
         }
       } catch {
+        /* ignore */
       }
     })();
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread.id, thread.non_lus]);
 
   useEffect(() => {
@@ -190,15 +197,18 @@ export function MailThreadScreen({
             void rafraichirCompteurs();
           }
         } catch {
+          /* ignore */
         }
       };
       es.addEventListener("fil.mis_a_jour", handler as EventListener);
       es.addEventListener("message.recu", handler as EventListener);
     } catch {
+      /* ignore */
     }
     return () => {
       if (es) es.close();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread.id, dossierActif, selection.libelle, selection.filtre, selection.q, selection.encadrement]);
 
   function lienReponse(mode: "repondre" | "repondre_a_tous" | "transferer"): string {
@@ -390,6 +400,7 @@ export function MailThreadScreen({
     setToutTelechargerProgress(0);
     let count = 0;
     for (const p of pieces) {
+      // eslint-disable-next-line no-await-in-loop
       await telechargerUn(p, { silencieux: true });
       count++;
       setToutTelechargerProgress(Math.round((count / pieces.length) * 100));
@@ -408,6 +419,7 @@ export function MailThreadScreen({
 
   async function toutEnregistrerCloud(pieces: PieceJointeView[]) {
     for (const p of pieces) {
+      // eslint-disable-next-line no-await-in-loop
       await enregistrerCloudUn(p, { silencieux: true });
     }
     setModalToutTelecharger(null);
@@ -504,7 +516,7 @@ export function MailThreadScreen({
               >
                 <IconStar size={19} filled={thread.suivis} />
               </button>
-              <span className="mailToolbarSpacer" />
+              <span className="mailToolbarSpacer" aria-hidden="true" />
               {thread.position ? (
                 <span className="mailToolbarPos">
                   {thread.position.index} sur {thread.position.total}
@@ -748,6 +760,7 @@ export function MailThreadScreen({
                                   }}
                                 >
                                   {image ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                       className="mailAttachImg"
                                       src={`${url}?inline=1`}
