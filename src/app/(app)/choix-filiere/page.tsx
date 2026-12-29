@@ -1,7 +1,8 @@
+import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { etudiantCourant } from "@/features/choix-filiere/server/session";
 import { campagneActive, dernierClassement } from "@/features/choix-filiere/server/repository";
-import { construireEtat, estConcerne } from "@/features/choix-filiere/domain/rules";
+import { construireEtat, peutVoirChoixFiliere } from "@/features/choix-filiere/domain/rules";
 import { EnTete } from "@/features/choix-filiere/components/EnTete";
 import { FormulaireClassement } from "@/features/choix-filiere/components/FormulaireClassement";
 import { CampagneClose } from "@/features/choix-filiere/components/CampagneClose";
@@ -16,10 +17,10 @@ export default async function PageChoixFiliere() {
   const brand = await getBrand();
   const etudiant = await etudiantCourant();
   const campagne = await campagneActive();
-  const classement =
-    etudiant && campagne && estConcerne(etudiant, campagne)
-      ? await dernierClassement(campagne.id, etudiant.id)
-      : null;
+  // Restriction côté serveur : un étudiant non concerné (ou une campagne
+  // retirée par l'administration) n'accède jamais à la page, même par URL.
+  if (!peutVoirChoixFiliere(etudiant, campagne)) notFound();
+  const classement = await dernierClassement(campagne!.id, etudiant!.id);
   const maintenant = new Date();
   const etat = construireEtat(etudiant!, campagne, classement, maintenant);
 
