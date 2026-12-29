@@ -13,7 +13,13 @@ model Student {
   firstName                  String
   lastName                   String
   email                      String                      @unique
+  /// E-mail personnel enregistré à l'inscription par le central.
+  personalEmail              String?
   passwordHash               String
+  /// Vrai quand un mot de passe provisoire doit être changé à la connexion.
+  mustChangePassword         Boolean                     @default(false)
+  /// Expiration du mot de passe provisoire (fixée par le central).
+  passwordExpiresAt          DateTime?
   program                    String
   level                      String
   /**
@@ -581,7 +587,13 @@ model Teacher {
   firstName          String
   lastName           String
   email              String                    @unique
+  /// E-mail personnel enregistré à l'inscription par le central.
+  personalEmail      String?
   passwordHash       String
+  /// Vrai quand un mot de passe provisoire doit être changé à la connexion.
+  mustChangePassword Boolean                   @default(false)
+  /// Expiration du mot de passe provisoire (fixée par le central).
+  passwordExpiresAt  DateTime?
   roleCode           String                    @default("ENSEIGNANT")
   gradeCode          String?
   accountStatus      String                    @default("ACTIF")
@@ -1165,6 +1177,82 @@ model PresenceSeanceDoctorant {
 }
 
 /// Configuration de l'établissement : marque, calendrier et règles (document JSON).
+/// Semaine pédagogique reçue du central (semestre, numéro, dates, affichée).
+model SemainePedagogique {
+  id        String   @id
+  semestre  String
+  numero    Int
+  dateDebut String
+  dateFin   String
+  affichee  Boolean  @default(true)
+  annule    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([semestre, numero])
+  @@index([semestre])
+}
+
+/// Période de surveillance activée par le central (bornes incluses).
+model PeriodeSurveillance {
+  id        String   @id
+  libelle   String   @default("")
+  du        String
+  au        String
+  active    Boolean  @default(false)
+  annule    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// File d'attente des demandes « mot de passe oublié » (le web ne réinitialise rien).
+model DemandeReinitialisationMotDePasse {
+  id               String    @id @default(cuid())
+  identifiant      String
+  nom              String
+  prenom           String
+  emailAcademique  String
+  emailPersonnel   String
+  acteurType       String?
+  acteurId         String?
+  /// en_attente | acceptee | refusee
+  statut           String    @default("en_attente")
+  /// Vrai si l'e-mail personnel saisi diffère de celui enregistré à l'inscription.
+  signalement      Boolean   @default(false)
+  signalementMotif String?
+  creeLe           DateTime  @default(now())
+  traiteeLe        DateTime?
+  traiteePar       String?
+
+  @@index([statut, creeLe])
+  @@index([identifiant, creeLe])
+}
+
+/// Session courte accordée uniquement pour changer un mot de passe provisoire.
+model SessionChangementMotDePasse {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  /// ETUDIANT | ENSEIGNANT
+  acteurType String
+  acteurId   String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([acteurType, acteurId])
+}
+
+/// Boîte d'envoi simulée du central en démonstration (jamais le mot de passe en clair
+/// n'est renvoyé à un écran web ; ce journal sert uniquement au central simulé).
+model EmailSimule {
+  id           String   @id @default(cuid())
+  destinataire String
+  objet        String
+  corps        String
+  /// mot_de_passe_provisoire | information
+  type         String
+  creeLe       DateTime @default(now())
+}
+
 model ConfigurationEtablissement {
   id        String   @id
   document  Json
