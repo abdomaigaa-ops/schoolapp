@@ -1,1 +1,234 @@
-PLACEHOLDER
+/* Overrides pour les points UI messagerie. */
+
+/* Point 1 : pied connexion en deux paragraphes centrés. */
+@media (min-width: 768px) {
+  .login-foot p {
+    display: block;
+  }
+}
+
+/* Point 4 : clavier ouvert (focus) sur rédaction. */
+@media (max-width: 699px) {
+  .phone[data-clavier="ouvert"] .mailComposeApp .mailFoot {
+    display: none;
+  }
+  .phone[data-clavier="ouvert"] .mailComposeApp .mailActionBar {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+  .phone[data-clavier="ouvert"] .mailComposeApp .mailEditorWrap {
+    min-height: 80px;
+  }
+}
+
+/* Point 3 : espacement meta + objet complet. */
+.mailMetaSpacer {
+  flex: 1 1 auto;
+}
+.mailSubjectFull {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #16202b;
+  word-break: break-word;
+}
+
+/* FAB « Nouveau message » : position harmonisée selon l'écran.
+   - Dossiers (conteneur inclut le pied) : 48 px pour dégager le pied.
+   - Listes (conteneur = zone de contenu, pied en dessous) : 16 px,
+     soit la même position visuelle que sur l'écran des dossiers.
+   L'élément porte les deux classes (mailFab + mailFabFolders/InContent),
+   la règle la plus spécifique (la dernière) l'emporte. */
+.mailFab,
+.mailFabInContent {
+  bottom: 16px !important;
+}
+.mailFab.mailFabFolders {
+  bottom: 48px !important;
+}
+
+/* Puces (Tailwind Preflight remet list-style:none). */
+.mailEditor ul,
+.mailMsgBody ul {
+  list-style: disc;
+  padding-left: 22px;
+  margin: 0 0 8px;
+}
+.mailEditor ol,
+.mailMsgBody ol {
+  list-style: decimal;
+  padding-left: 22px;
+  margin: 0 0 8px;
+}
+.mailEditor li,
+.mailMsgBody li {
+  display: list-item;
+}
+
+/* Pièces jointes reçues : grille responsive, marges égales. */
+.mailAttachGrid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mailAttachCard {
+  width: 100% !important;
+}
+
+/* Liens cliquables dans les messages. */
+.mailMsgBody a {
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (min-width: 700px) {
+  .mailAttachGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .mailAttachGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Pièces jointes : actions télécharger / enregistrer (Drive/Cloud). */
+:root {
+  --primary-blue: var(--bleu-principal, #1b4a8a);
+}
+.mailAttachAllWrap {
+  display: flex;
+  justify-content: flex-end;
+  position: relative;
+  margin-bottom: 6px;
+}
+.mailAttachAllBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--primary-blue);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.mailAttachAllBtn:hover {
+  color: #1e3a8a;
+  background: rgba(29, 78, 216, 0.06);
+}
+.mailAttachIconBtn,
+.mailAttachAllBtn,
+.mailAttachModalOption {
+  color: var(--primary-blue);
+}
+.mailAttachIconBtn {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+.mailAttachIconBtn:hover {
+  color: #1e3a8a;
+  background: rgba(29, 78, 216, 0.08);
+}
+.mailAttachSub {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mailAttachSize {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mailAttachBtns {
+  display: inline-flex;
+  gap: 8px;
+  flex: none;
+}
+.mailAttachModalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 49;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.mailAttachModal {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  width: max-content;
+  min-width: 245px;
+  max-width: 275px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mailAttachModalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.mailAttachModalTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #16202b;
+}
+.mailAttachModalClose {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  color: #64748b;
+  padding: 0 2px;
+}
+.mailAttachModalOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 8px 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.mailAttachModalOption:hover {
+  background: rgba(29, 78, 216, 0.06);
+}
+.mailAttachModalCancel {
+  margin-top: 4px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--bordure-fine, #d6dde6);
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 13px;
+  color: #16202b;
+}
+.mailAttachModalCancel:hover {
+  background: #f8fafc;
+}
