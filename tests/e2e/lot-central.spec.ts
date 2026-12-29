@@ -27,30 +27,38 @@ async function ouvrirMenu(page: Page) {
   }
 }
 
-test.describe("A2 — connexion : clavier ouvert, mention HAPDP à la suite du contenu", () => {
+test.describe("A2 — connexion : clavier ouvert, bandeau compact, champs et bouton visibles", () => {
   for (const largeur of [320, 375, 414]) {
-    test(`mention HAPDP dans la carte, non fixée, @ ${largeur}px`, async ({ page }) => {
-      await page.setViewportSize({ width: largeur, height: 420 });
+    test(`mention HAPDP hors de la vue au focus, bandeau compact, bouton visible @ ${largeur}px`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: 380 });
       await page.goto("/connexion");
       await page.waitForLoadState("networkidle");
       await page.locator("#identifiant").focus();
+      await expect(page.locator(".phone")).toHaveAttribute("data-clavier", "ouvert");
       const mention = page.getByText(/Loi n° 2022-59 relative à la protection des données/, { exact: false });
       await expect(mention).toHaveCount(1);
-      await mention.scrollIntoViewIfNeeded();
-      await expect(mention).toBeVisible();
       const infos = await mention.evaluate((el) => {
         const cs = window.getComputedStyle(el);
-        const card = el.closest(".login-card");
+        const pied = el.closest(".login-foot") as HTMLElement | null;
+        const r = pied ? pied.getBoundingClientRect() : el.getBoundingClientRect();
         return {
           position: cs.position,
-          dansCarte: Boolean(card),
-          bas: el.getBoundingClientRect().bottom,
+          dansPied: Boolean(pied),
+          haut: r.top,
           hauteur: window.innerHeight,
         };
       });
-      expect(infos.dansCarte).toBe(true);
+      expect(infos.dansPied).toBe(true);
       expect(infos.position).not.toBe("fixed");
-      expect(infos.bas).toBeLessThanOrEqual(infos.hauteur + 1);
+      expect(infos.position).not.toBe("sticky");
+      // La mention ne remonte pas : elle est sous la vue, on la retrouve en défilant.
+      expect(infos.haut).toBeGreaterThanOrEqual(infos.hauteur - 1);
+      await mention.scrollIntoViewIfNeeded();
+      await expect(mention).toBeVisible();
+
+      const bouton = await page.locator('button[type="submit"]').first().boundingBox();
+      expect(bouton).not.toBeNull();
+      expect(bouton!.y + bouton!.height).toBeLessThanOrEqual(380.5);
     });
   }
 });
