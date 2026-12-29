@@ -3,7 +3,7 @@
 | # | Point | Statut | Preuve |
 |---|---|---|---|
 | A1 | Feuille de notes doctorant : semestre en double → une seule fois, même en-tête que l'enseignant | Fait | commit 776230f2 |
-| A2 | Connexion, clavier ouvert : mention HAPDP à la suite du contenu | À faire | |
+| A2 | Connexion, clavier ouvert : mention HAPDP à la suite du contenu (plus fixée en bas) | Fait | commit bf90696f |
 | A3 | Emploi du temps, 3 espaces : sélecteur fermé affiche seulement « Semaine N » | À faire | |
 | B4 | Numérotation d'enseignement : 1 à N, recommence à chaque semestre | À faire | |
 | B5 | Démo : S3, 16 semaines, semaine 1 = lundi 5 octobre 2026 | À faire | |
