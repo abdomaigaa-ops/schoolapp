@@ -34,11 +34,16 @@
   word-break: break-word;
 }
 
-/* FAB « Nouveau message » : ne chevauche pas le pied de page. */
-.mailFab,
-.mailFabInContent,
+/* FAB « Nouveau message » : position harmonisée selon l'écran.
+   - Dossiers (conteneur inclut le pied) : 48 px pour dégager le pied.
+   - Listes (conteneur = zone de contenu, pied en dessous) : 16 px,
+     soit la même position visuelle que sur l'écran des dossiers. */
 .mailFabFolders {
   bottom: 48px;
+}
+.mailFab,
+.mailFabInContent {
+  bottom: 16px;
 }
 
 /* Puces (Tailwind Preflight remet list-style:none). */
