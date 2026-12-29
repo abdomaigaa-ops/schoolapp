@@ -1,0 +1,32 @@
+/* Overrides pour les points UI messagerie (pied connexion, clavier ouvert, meta message). */
+
+@media (min-width: 768px) {
+  .login-foot p {
+    display: block;
+  }
+}
+
+@media (max-width: 699px) {
+  .phone[data-clavier="ouvert"] .mailComposeApp .mailFoot {
+    display: none;
+  }
+  .phone[data-clavier="ouvert"] .mailComposeApp .mailActionBar {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+  .phone[data-clavier="ouvert"] .mailComposeApp .mailEditorWrap {
+    min-height: 80px;
+  }
+}
+
+.mailMetaSpacer {
+  flex: 1 1 auto;
+}
+.mailSubjectFull {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #16202b;
+  word-break: break-word;
+}
