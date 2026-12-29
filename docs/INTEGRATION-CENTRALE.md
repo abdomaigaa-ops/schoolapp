@@ -291,6 +291,11 @@ Contrôle de propriété côté web (même en mode `http`) :
 | Supports de cours | `/supports…`, `GET /fichiers/{id}/contenu` | support de cours |
 | Messagerie (correspondants, fils, messages, brouillons, envois programmés) | `/messages…`, `/conversations…` | messagerie enseignant/doctorant |
 | Présences et incidents de surveillance | `/surveillances/{id}/presences`, `/incidents` | surveillances, appel |
+| Semaines pédagogiques (semestre, numéro 1..N, début, fin, affichée ou non) | `POST /api/v1/central/sync` entité `semaine` | emploi du temps (sélecteur fermé « Semaine N », liste reçue) |
+| Période de surveillance (du, au, active) | `POST /api/v1/central/sync` entité `periodeSurveillance` | surveillances (menu et page) |
+| Campagne « Choix de filière » (ouverture, clôture, niveaux concernés, filières) | `POST /api/v1/central/sync` entité `campagne` | choix de filière |
+| Comptes enseignants (numéro, e-mail académique, e-mail personnel, provisoire) | `POST /api/v1/central/sync` entité `enseignant` | connexion, mot de passe |
+| Demandes « Mot de passe oublié ? » | `GET /api/v1/central/reinitialisations`, `POST /api/v1/central/reinitialisations/{id}/decision` | mot de passe oublié (formulaire), file d'attente centrale |
 
 ### 5.7 Écritures du web vers le central
 
@@ -303,6 +308,7 @@ Contrôle de propriété côté web (même en mode `http`) :
 | Demande de document, justificatif d'absence | `POST /etudiants/{id}/documents`, `POST /etudiants/{id}/absences/{id}/justificatifs` | validation par la scolarité centrale |
 | Message, brouillon, envoi programmé | `/messages…` | envoi confirmé par le central |
 | Lecture d'une notification / annonce | `POST …/lue` | compteur recalculé par le central |
+| Demande « Mot de passe oublié ? » | aucune écriture centrale depuis le web : la demande reste dans la file locale `DemandeReinitialisationMotDePasse`, lue par le central via `GET /api/v1/central/reinitialisations` | le web n'envoie et ne réinitialise rien ; aucun mot de passe n'est affiché ni envoyé à une adresse saisie |
 
 ## 6. Restes de démonstration à retirer (liste de suivi)
 
@@ -362,19 +368,23 @@ Contrôle de propriété côté web (même en mode `http`) :
 - Entités autorisées : `configuration`, `etudiant`, `compte`, `inscription`,
   `cours`, `affectation`, `emploiDuTemps`, `resultat`, `absence`,
   `convocation`, `sanction`, `annonce`, `note`, `appel`, `message`,
-  `signalement`. Les données sont validées selon l'entité (champs obligatoires,
-  types, notes entre 0 et 20, statuts d'appel, ordre des heures). Maximum 512
-  propriétés à la racine de `donnees`.
+  `signalement`, `affectationCentrale`, `surveillance`, `presence`, `incident`,
+  `semaine`, `periodeSurveillance`, `campagne`, `enseignant`. Les données sont validées selon l'entité (champs obligatoires,
+  types, notes entre 0 et 20, statuts d'appel, ordre des heures, semaine 1..60
+  avec dates cohérentes, période du ≤ au, campagne avec au moins une filière et
+  ouverture < clôture, e-mails valides, mot de passe provisoire de 10 caractères
+  minimum accompagné de son expiration). Maximum 512 propriétés à la racine de
+  `donnees`.
 - Annulations acceptées pour les entités actuellement annulables localement :
   `etudiant`, `compte`, `inscription`, `affectation`, `emploiDuTemps`,
-  `resultat`, `absence`, `convocation`, `sanction`, `annonce`. Une annulation
-  d'une autre entité est refusée (400), plutôt qu'accusée comme appliquée sans
-  effet métier.
+  `resultat`, `absence`, `convocation`, `sanction`, `annonce`, `semaine`,
+  `periodeSurveillance`, `campagne`. Une annulation d'une autre entité est
+  refusée (400), plutôt qu'accusée comme appliquée sans effet métier.
 - Réponses d'entrée : 400 pour JSON/données invalides, 401 pour clé invalide,
   413 au-delà de 1 Mio, 415 si le type de contenu n'est pas JSON.
 - Persistance : table `SyncEvenementEntrant` (déduplication par `idEvenement`, journal avec `dateReception`, `auteur`, `statut`).
 - Rejeu par entité/idCentral pour reconstruire l'état local sans doublon ni écrasement silencieux.
-- Entités reçues : configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement.
+- Entités reçues : configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant.
 - Dépendance manquante : l'événement est persisté avec le statut `en_attente` puis rejoué automatiquement quand la dépendance arrive (ex. resultat avant etudiant).
 - File sortante persistante : table `SyncFileSortante` (clé unique, statut `en_attente`/`envoye`/`acquitte`/`echec`, tentatives, erreur).
 - Reprise après coupure : `reinitialiserEnvoyeNonAcquittes` repasse les envoyés non acquittés en attente.
@@ -404,6 +414,64 @@ Contrôle de propriété côté web (même en mode `http`) :
   pas le système central et servent le SHA-256/Content-Length stockés.
 - Contrat OpenAPI : `docs/openapi-central.yaml`.
 
+### 9.2 Données reçues du central — point d'accès, écran, test (C10 / E)
+
+Chaque donnée a un point d'accès authentifié (clé centrale), une validation
+stricte (400 si invalide), une table locale, un CRUD par événements
+(créer/mettre à jour/annuler), la déduplication par `idEvenement`, la gestion
+du désordre (version obsolète conservée en journal, dépendance manquante mise
+en attente et rejouée) et un test base → écran.
+
+| Donnée | Point d'accès | Table locale | Écran | Test |
+|---|---|---|---|---|
+| Semaine pédagogique (semestre, numéro, début, fin, affichée) | `POST /api/v1/central/sync` — entité `semaine` | `SemainePedagogique` | Emploi du temps (3 espaces), sélecteur de semaines | `tests/lot-central.test.ts` (B4) + `tests/e2e/lot-central.spec.ts` |
+| Choix de filière (campagne, ouverture, clôture, niveaux, filières) | `POST /api/v1/central/sync` — entité `campagne` | `Campagne`, `Filiere` | Choix de filière (menu masqué si non concerné) | `tests/lot-central.test.ts` (C7/E) + e2e |
+| Période de surveillance (du, au, active) | `POST /api/v1/central/sync` — entité `periodeSurveillance` | `PeriodeSurveillance` | Surveillances (menu et page) | `tests/lot-central.test.ts` (C8) |
+| Surveillances | `POST /api/v1/central/sync` — entité `surveillance` | `Surveillance` (données centrales) | Surveillances enseignant / doctorant | `tests/sync-db.test.ts`, `tests/lot-central.test.ts` |
+| Affectations (enseignant, doctorant) | `POST /api/v1/central/sync` — entités `affectation`, `affectationCentrale` | `Affectation`, `AffectationCentrale` | Enseignements, notes/EDT/supports doctorant | `tests/sync-db.test.ts`, tests capacités |
+| Enseignant (numéro, e-mails, provisoire) | `POST /api/v1/central/sync` — entité `enseignant` | `Teacher` | Connexion, mot de passe | `tests/lot-central.test.ts` (F5) |
+| Demandes « Mot de passe oublié ? » | `GET /api/v1/central/reinitialisations`, `POST /api/v1/central/reinitialisations/{id}/decision` | `DemandeReinitialisationMotDePasse` | Mot de passe oublié, file d'attente centrale | `tests/lot-central.test.ts` (F3/F4/F8) |
+
+Sans donnée reçue, l'écran reste masqué : semaine non reçue → aucune semaine
+inventée ; période inactive ou absente → « Surveillances » masqué ; campagne
+absente ou étudiant non concerné → « Choix de filière » masqué (redirect
+`notFound()` côté serveur).
+
+### 9.3 Mots de passe (F1 à F8)
+
+- Comptes créés par le central : `POST /api/v1/central/sync` entités `compte`
+  (étudiant) et `enseignant` avec `motDePasseProvisoire` + `motDePasseExpireLe`
+  et `personalEmail`. Le mot de passe provisoire est haché dès réception,
+  jamais stocké en clair, jamais journalisé (le journal et les conflits sont
+  expurgés). `mustChangePassword` est activé et l'expiration est celle fixée par
+  le central.
+- Première connexion : session courte dédiée, seule la page
+  `/mot-de-passe/changer` est accessible ; le reste de l'application et les
+  API sont refusés. Nouveau mot de passe + confirmation, 10 caractères minimum,
+  différent du provisoire ; l'ancien est invalidé et toutes les sessions sont
+  fermées.
+- Synchro ordinaire : sans `motDePasseProvisoire`, une mise à jour de compte
+  n'écrase jamais le mot de passe choisi (même si `passwordHash` est présent).
+  Avec `motDePasseProvisoire`, la réinitialisation centrale s'applique : ancien
+  invalidé, sessions fermées, changement obligatoire.
+- « Mot de passe oublié ? » (`/mot-de-passe-oublie`) : nom, prénom, identifiant
+  ou matricule, e-mail académique, e-mail personnel. Réponse identique que le
+  compte existe ou non ; 5 demandes par heure au maximum ; le web n'envoie et
+  ne réinitialise rien. La demande est mise en file d'attente avec un
+  signalement si l'e-mail personnel saisi diffère de celui enregistré à
+  l'inscription (motif conservé, adresse enregistrée jamais affichée).
+- Central : `GET /api/v1/central/reinitialisations?statut=en_attente` lit la
+  file ; `POST /api/v1/central/reinitialisations/{id}/decision` accepte ou
+  refuse. Si accepté, le central génère un provisoire, l'envoie UNIQUEMENT à
+  l'e-mail personnel enregistré (jamais à l'adresse saisie ni à l'adresse
+  académique), prévient l'adresse académique (information sans mot de passe) et
+  le transmet par synchronisation (`motDePasseProvisoire` + expiration).
+- Démonstration : `POST /api/v1/central/reinitialisations/{id}/simuler`
+  (central simulé, refusé en mode `CENTRAL_CLIENT=http`, ne retourne jamais le
+  mot de passe, e-mails conservés dans `EmailSimule` sans le secret).
+- Hébergement web : les routes centrales sont authentifiées par
+  `CENTRAL_API_KEY`/`CENTRAL_SYNC_KEY` (Bearer ou `X-Central-Key`).
+
 ## 10. Tableau des sources
 
 | Donnée | Source de vérité | Le web peut saisir | Le central peut modifier la saisie web |
@@ -423,5 +491,10 @@ Contrôle de propriété côté web (même en mode `http`) :
 | Appels de présence | Web (saisie), central (validation) | Oui (saisie) | Oui après envoi (correction) |
 | Messages et signalements | Web (envoi), central (validation) | Oui | Oui |
 | Documents officiels et PDF | Central | Demande | Oui |
+| Semaines pédagogiques | Central | Non | Oui |
+| Période de surveillance | Central | Non | Oui |
+| Choix de filière (campagne, filières) | Web (sélection étudiant) | Oui (choix) | Oui |
+| Mots de passe (provisoire, expiration, e-mail personnel) | Central | Non | Oui (réinitialisation) |
+| Demandes « Mot de passe oublié ? » | Web (saisie) | Oui (demande) | Oui (décision) |
 
 Un envoi reçu avant sa dépendance (ex. résultat avant l'étudiant) est mis en attente puis rejoué automatiquement quand la dépendance arrive.
