@@ -29,6 +29,10 @@ const ENTITES = [
   "surveillance",
   "presence",
   "incident",
+  "semaine",
+  "periodeSurveillance",
+  "campagne",
+  "enseignant",
 ] as const;
 
 type Entite = (typeof ENTITES)[number];
@@ -55,6 +59,10 @@ const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   surveillance: ["intitule", "ue", "ueTitre", "date", "debut", "fin", "salle", "effectif", "surveillants", "consignes"],
   presence: ["surveillanceId", "etudiantId", "statut"],
   incident: ["surveillanceId", "texte", "creePar"],
+  semaine: ["semestre", "numero", "dateDebut", "dateFin"],
+  periodeSurveillance: ["du", "au"],
+  campagne: ["ouvertureLe", "clotureLe", "niveauxConcernes", "filieres"],
+  enseignant: ["teacherNumber", "firstName", "lastName", "email"],
 };
 
 const CHAMPS_ANNULATION_REQUIS: Partial<Record<Entite, readonly string[]>> = {
@@ -74,6 +82,9 @@ const ENTITES_ANNULABLES = new Set<Entite>([
   "convocation",
   "sanction",
   "annonce",
+  "semaine",
+  "periodeSurveillance",
+  "campagne",
 ]);
 
 const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
@@ -97,6 +108,10 @@ const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
   surveillance: ["studentId", "teacherId", "intitule", "ue", "ueTitre", "date", "debut", "fin", "salle", "consignes"],
   presence: ["surveillanceId", "etudiantId", "statut", "enregistrePar"],
   incident: ["surveillanceId", "texte", "pieceJointeId", "creePar"],
+  semaine: ["semestre"],
+  periodeSurveillance: ["libelle"],
+  campagne: [],
+  enseignant: ["teacherNumber", "firstName", "lastName", "email", "personalEmail", "roleCode", "gradeCode", "accountStatus", "profilDonnees", "etablissement", "faculte", "departement", "periode"],
 };
 
 const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
@@ -107,6 +122,10 @@ const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
   annonce: ["publishedAt"],
   appel: ["recordedAt"],
   message: ["creeLe"],
+  semaine: ["dateDebut", "dateFin"],
+  periodeSurveillance: ["du", "au"],
+  campagne: ["ouvertureLe", "clotureLe"],
+  enseignant: ["motDePasseExpireLe"],
 };
 
 const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
@@ -116,11 +135,14 @@ const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
   annonce: ["attachmentSize"],
   surveillance: ["effectif"],
   absence: [],
+  semaine: ["numero"],
 };
 
 const CHAMPS_BOOLEEN: Partial<Record<Entite, readonly string[]>> = {
   emploiDuTemps: ["cancelled", "modified"],
   absence: ["justified", "pending"],
+  semaine: ["affichee"],
+  periodeSurveillance: ["active"],
 };
 
 function estObjet(value: unknown): value is Record<string, unknown> {
@@ -280,8 +302,32 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
     if (key in donnees && typeof donnees[key] !== "boolean") return false;
   }
 
-  if (entite === "etudiant" || entite === "compte") {
+  if (!annulation && (entite === "etudiant" || entite === "compte" || entite === "enseignant")) {
     if (typeof donnees.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donnees.email)) return false;
+    if ("personalEmail" in donnees && donnees.personalEmail !== null && (typeof donnees.personalEmail !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donnees.personalEmail))) return false;
+    // Mot de passe provisoire : 10 caractères minimum et expiration fixée par le central.
+    if ("motDePasseProvisoire" in donnees && donnees.motDePasseProvisoire !== null) {
+      const mdp = donnees.motDePasseProvisoire;
+      if (typeof mdp !== "string" || mdp.length < 10 || mdp.length > 200) return false;
+      if (!("motDePasseExpireLe" in donnees) || !dateIsoValide(donnees.motDePasseExpireLe)) return false;
+    }
+  }
+  if (!annulation && entite === "semaine") {
+    const numero = donnees.numero;
+    if (typeof numero !== "number" || !Number.isInteger(numero) || numero < 1 || numero > 60) return false;
+    if (typeof donnees.semestre !== "string" || donnees.semestre.length > 20) return false;
+    if (String(donnees.dateDebut).slice(0, 10) > String(donnees.dateFin).slice(0, 10)) return false;
+  }
+  if (!annulation && entite === "periodeSurveillance") {
+    if (String(donnees.du).slice(0, 10) > String(donnees.au).slice(0, 10)) return false;
+  }
+  if (!annulation && entite === "campagne") {
+    if (Date.parse(String(donnees.ouvertureLe)) >= Date.parse(String(donnees.clotureLe))) return false;
+    const niveaux = donnees.niveauxConcernes;
+    if (!(typeof niveaux === "string" && niveaux.trim()) && !(Array.isArray(niveaux) && niveaux.length > 0 && niveaux.every((n) => typeof n === "string" && n.trim()))) return false;
+    const filieres = donnees.filieres;
+    if (!Array.isArray(filieres) || filieres.length === 0 || filieres.length > 100) return false;
+    if (filieres.some((f) => !estObjet(f) || typeof f.nom !== "string" || !f.nom.trim())) return false;
   }
   if (entite === "emploiDuTemps") {
     if (
