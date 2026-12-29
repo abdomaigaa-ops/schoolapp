@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { getBrand } from "@/lib/brand";
 import "./globals.css";
 import "./notes-cellules.css";
-import "./affichage-cibles.css";
 
 // Couleur fixe de U-connect : jamais remplacée par la configuration externe.
 // La marque consommée couvre seulement les noms, le logo et les textes.
