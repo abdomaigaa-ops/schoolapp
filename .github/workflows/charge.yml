@@ -49,19 +49,7 @@ jobs:
       - run: npm run build
       - name: Creer une session de test
         run: |
-          node -e "
-            const { PrismaClient } = require('@prisma/client');
-            const { createHash, randomBytes } = require('node:crypto');
-            const db = new PrismaClient();
-            (async () => {
-              const token = randomBytes(32).toString('base64url');
-              const hash = createHash('sha256').update(token).digest('hex');
-              const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
-              await db.studentSession.create({ data: { studentId: 'ETU2400001', tokenHash: hash, expiresAt } });
-              console.log(token);
-              await db.\$disconnect();
-            })();
-          " > /tmp/session_token.txt
+          node scripts/create-session.mjs > /tmp/session_token.txt
           echo "SESSION_TOKEN=$(cat /tmp/session_token.txt)" >> "$GITHUB_ENV"
       - name: Demarrer le serveur
         run: |
