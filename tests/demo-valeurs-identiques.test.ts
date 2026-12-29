@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DEMO_EVALUATIONS, DEMO_STUDENTS } from "@/app/enseignant/notes/demo-data";
 
-const seed = readFileSync(resolve(process.cwd(), "prisma/seed-uam.mjs"), "utf8");
+const seed =
+  readFileSync(resolve(process.cwd(), "prisma/seed-uam.mjs"), "utf8") +
+  readFileSync(resolve(process.cwd(), "prisma/seed-uam-comptes.mjs"), "utf8");
 
 const cours = new Map<string, string>();
 for (const m of seed.matchAll(/C\("([^"]+)","([^"]+)"/g)) cours.set(m[1], m[2]);
