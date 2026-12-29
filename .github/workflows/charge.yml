@@ -47,10 +47,6 @@ jobs:
       - name: Charger les donnees de demonstration
         run: node prisma/seed.mjs
       - run: npm run build
-      - name: Creer une session de test
-        run: |
-          node scripts/create-session.mjs > /tmp/session_token.txt
-          echo "SESSION_TOKEN=$(cat /tmp/session_token.txt)" >> "$GITHUB_ENV"
       - name: Demarrer le serveur
         run: |
           npm start > server.log 2>&1 &
@@ -69,21 +65,18 @@ jobs:
         run: |
           k6 run --vus 50 --duration 2m \
             -e BASE_URL=http://127.0.0.1:3000 \
-            -e SESSION_COOKIE="${{ env.SESSION_TOKEN }}" \
             tests/load/load-test.js || true
         continue-on-error: true
       - name: Mesure pic (200 utilisateurs)
         run: |
           k6 run --vus 200 --duration 2m \
             -e BASE_URL=http://127.0.0.1:3000 \
-            -e SESSION_COOKIE="${{ env.SESSION_TOKEN }}" \
             tests/load/load-test.js || true
         continue-on-error: true
       - name: Mesure rupture (500 utilisateurs)
         run: |
           k6 run --vus 500 --duration 2m \
             -e BASE_URL=http://127.0.0.1:3000 \
-            -e SESSION_COOKIE="${{ env.SESSION_TOKEN }}" \
             tests/load/load-test.js || true
         continue-on-error: true
       - uses: actions/upload-artifact@v4
