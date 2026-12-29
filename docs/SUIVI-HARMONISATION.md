@@ -26,11 +26,11 @@ Une ligne = un point. Mise Ã  jour aprÃ¨s chaque point. Si le travail s'arrÃªte,
 | 2.3 | Index et contraintes d'unicitÃ© | Fait | migration `20261226000300_indexes_unicite` ; contrÃ´le de dÃ©rive sans Ã©cart |
 | 3.1 | FrontiÃ¨res de modules dÃ©finies | Fait | `docs/ARCHITECTURE-MODULES.md` + `tests/frontieres-modules.test.ts` |
 | 3.2 | Pages sans lecture directe de la base (domaine par domaine) | Fait | dette `src/app` Ã  0 fichier, BASELINE vide ; services de domaine ; CI run 52032280276, captures 52032280323 |
-| 4.1 | Configuration, marque, calendrier, rÃ¨gles en base | Fait | table `ConfigurationEtablissement` + migration ; `configuration-locale.ts` ; `prisma/configuration-demo.mjs` appelÃ© par `seed.mjs` ; `getBrand` lit la base ; `brand-base.ts` ; `calendrier.ts` + `calendrier-server.ts` ; `teacher-schedule.ts` sans date en dur ; `encadrement-service.ts` charge le calendrier lui-mÃªme (conflits et salles) avec test d'appel direct sous un autre calendrier (`tests/encadrement-calendrier.test.ts`) ; `tests/configuration-locale.test.ts` (4 tests) ; CI run 52041328189, captures 52041328243 ; CI 52046839266 et captures 52046839236 vertes aprÃ¨s clÃ´ture |
-| 4.2 | Options, sÃ©ances, surveillances en base | Fait | options d'accueil dans `ConfigurationEtablissement.extra.optionsAccueil` lues par `optionsAccueilPour()` ; table `SeanceDoctorant` + migration `20261227000200_seance_doctorant` ; seed `prisma/seances-doctorant-demo.mjs` ; `getSeancesMoi` lit la base ; tests `tests/options-seances-doctorant.test.ts` (4) ; CI 52058142871, captures 52058142909 |
+| 4.1 | Configuration, marque, calendrier, rÃ¨gles en base | Fait | table `ConfigurationEtablissement` + migration ; `configuration-locale.ts` ; `prisma/configuration-demo.mjs` appelÃ© par `seed.mjs` ; `getBrand` lit la base ; `brand-base.ts` ; `calendrier.ts` + `calendrier-server.ts` ; `teacher-schedule.ts` sans date en dur ; `encadrement-service.ts` charge le calendrier lui-mÃªme (conflits et salles) avec test d'appel direct sous un autre calendrier (`tests/encadrement-calendrier.test.ts`) ; tests/configuration-locale.test.ts` (4 tests) ; CI run 52041328189, captures 52041328243 ; CI 52046839266 et captures 52046839236 vertes aprÃ¨s clÃ¨ture |
+| 4.2 | Options, sÃ©ances, surveillances en base | Fait | options d'accueil dans GConfigurationEtablissement.extra.optionsAccueil` lues/par `optionsAccueilPour()` ; table `SeanceDoctorant` + migration `20261227000200_seance_doctorant` ; seed `prisma/seances-doctorant-demo.mjs` ; getSeancesMoi lit la base ; tests `tests/options-seances-doctorant.test.ts` (4) ; CI 52058142871, captures 52058142909 |
 | 4.3 | Comptes en base (aucun compte en dur) | Fait | `src/app/enseignant/notes/demo-data.ts` alignÃ© sur les seeds ; test Â« aucun compte en dur Â» dans `tests/auth-actions.test.ts` ; commit `f099ab1` ; CI 52059442082 |
 | 4.4 | Valeurs identiques en dÃ©mo | Fait | codes MAT3014, INF302, INF-303-1, PHY-302-1 alignÃ©s sur `prisma/seed-uam.mjs` ; test `tests/demo-valeurs-identiques.test.ts` (2) ; commit `f099ab1` ; CI 52059442082 |
-| 5.1 | API entrante authentifiÃ©e | Fait | route `src/app/api/v1/central/sync/route.ts` (clÃ© Bearer/X-Central-Key) + service `src/features/synchronisation/server/sync-service.ts` ; tests `tests/sync-db.test.ts` (clÃ© invalide, POST acceptÃ©) |
+| 5.1 | API entrante authentifiÃ©e | Fait | troute `src/app/api/v1/central/sync/route.ts` (clÃ© Bearer/X-Relais-Key) + service `src/features/synchronisation/server/sync-service.ts` ; tests `tests/sync-db.test.ts` (clÃ© invalide, POST acceptÃ©) |
 | 5.2 | Identifiant central, version, date ; import sans doublon | Fait | table `SyncEvenementEntrant` + service `recevoirEvenement`/`lireEntite` ; dÃ©duplication par `idEvenement` ; tests `tests/sync-db.test.ts` (doublon, simultanÃ©) |
 | 5.3 | Annulations et ordre d'arrivÃ©e | Fait | service persistÃ© : obsolÃ¨te ignorÃ©, annulation persistÃ©e, mise Ã  jour tardive obsolÃ¨te ; tests `tests/sync-db.test.ts` |
 | 5.4 | Journal des synchronisations | Fait | table `SyncEvenementEntrant` (dateReception, auteur, statut) ; tests `tests/sync-db.test.ts` |
@@ -66,7 +66,7 @@ Une ligne = un point. Mise Ã  jour aprÃ¨s chaque point. Si le travail s'arrÃªte,
 | P1.1 | Lecture directe de la base hors services de domaine | Partiel | dette `src/app` Ã  0 ; restent les services partagÃ©s `src/lib/*` |
 | P1.2 | FrontiÃ¨re floue pages, `src/lib` et API interne | Non fait | â€” |
 | P2.1 | SQLite sans migrations versionnÃ©es | Fait | PostgreSQL + migrations (2.1, 2.2) |
-| P2.2 | Index et contraintes d'unicitÃ© manquants | Fait | Ã©tape 2.3 |
+| P2.2 | Index et contraintes d'unicitÃ© manquants | Fait | â€ 2.3 |
 | P2.3 | DonnÃ©es de dÃ©mo en dur hors base | Partiel | marque, calendrier, rÃ¨gles, options et sÃ©ances doctorant en base (4.1, 4.2) ; restent `moi.ts` et autres donnÃ©es de dÃ©mo |
 | P2.4 | Pas de tables pour configuration, calendrier, rÃ¨gles, options, sÃ©ances | Fait | `ConfigurationEtablissement` (marque, calendrier, rÃ¨gles, options) ; `SeanceDoctorant` ; `ScheduleSlot` ; `SurveillanceCentrale` |
 | P3.1 | `getConfigurationCentrale` sur toutes les pages (mode http) | Non fait | â€” |
@@ -80,10 +80,10 @@ Une ligne = un point. Mise Ã  jour aprÃ¨s chaque point. Si le travail s'arrÃªte,
 | P5.1 | Aucune file sortante | Fait | table `SyncFileSortante` + service |
 | P5.2 | Aucune reprise ni nouvelle tentative | Fait | `reinitialiserEnvoyeNonAcquittes` + `listerAReenvoyer` |
 | P5.3 | Aucune dÃ©duplication | Fait | dÃ©duplication par `idEvenement`/`cle` (contrainte unique) |
-| P5.4 | Aucune gestion de version, date ou conflit | Fait | service persistÃ© + tests dÃ©sordre/conflit |
+| P5.4 | Aucun gestion de version, date ou conflit | Fait | service persistÃ© + tests dÃ©sordre/conflit |
 | P5.5 | Aucun journal de synchronisation | Fait | table `SyncEvenementEntrant` (dateReception, auteur, statut) |
 | P5.6 | Aucune annulation synchronisÃ©e | Non fait | â€” |
-| P5.7 | Aucune API entrante authentifiÃ©e | Fait | route `/api/v1/central/sync` |
+| P5.7 | Aucune API entrante authentifiÃ©e | Fait | troute `/api/v1/central/sync` |
 | P6.1 | Cookie Ã©tudiant en clair | Fait | session opaque StudentSession |
 | P6.2 | Session enseignant : jeton opaque, empreinte, rÃ©vocation | Non fait | â€” |
 | P6.3 | Limite des tentatives en mÃ©moire | Fait | table LoginAttempt + repli mÃ©moire |
@@ -91,7 +91,7 @@ Une ligne = un point. Mise Ã  jour aprÃ¨s chaque point. Si le travail s'arrÃªte,
 | P6.5 | Aucun test d'accÃ¨s croisÃ© | Fait | tests/parcours-droits.test.ts |
 | P6.6 | Mots de passe de dÃ©mo dans seeds et historique | Fait | seeds via variables ; `docs/SECRETS-ROTATION.md` |
 | P7.1 | Tests central sur serveur simulÃ© | Non fait | â€” |
-| P7.2 | 4 tests en Ã©chec sur `main` | Fait | corrigÃ©s |
+| P7.2 | 4 tests en Ã©chec sur `main` | Fait | sorrigÃ©s |
 | P7.3 | Pas de tests de parcours et de droits | Fait | tests/parcours-droits.test.ts |
 | P7.4 | Pas de tests de coupure, doublon, double envoi, charge | Partiel | `tests/synchronisation.test.ts` (12) + `tests/sync-db.test.ts` (12, PostgreSQL rÃ©el) ; charge restante (10.3) |
 | P8.1 | Mots de passe en clair dans les seeds | Fait | variables d'environnement |
@@ -114,7 +114,7 @@ Une ligne = un point. Mise Ã  jour aprÃ¨s chaque point. Si le travail s'arrÃªte,
 | X1 | Empreinte SHA-256 ; `private, no-store` et `nosniff` | Fait | `relais.ts` + en-tÃªtes ; test integration-centrale |
 | X2 | Annulations synchronisÃ©es sans effacer l'historique | Non fait | â€” |
 | X3 | `schoolapp` seul dÃ©pÃ´t de rÃ©fÃ©rence | Non fait | â€” |
-| X4 | Limite des tentatives conservÃ©e aprÃ¨s redÃ©marrage | Fait | table LoginAttempt + repli mÃ©moire |
+| X4 | Limite des tentatives conservÃ©e aprÃ¨s retÃ©marrage | Fait | table LoginAttempt + repli mÃ©moire |
 
 ## D. Journal des lots (branche `harmonisation`)
 
@@ -147,15 +147,15 @@ Une ligne = un point. Mise Ã  jour aprÃ¨s chaque point. Si le travail s'arrÃªte,
 | R.25 | Moteur pur de synchronisation + tests (coupure, reprise, doublon, dÃ©sordre, annulation, concurrence) ; 12 tests verts ; tsc OK | Fait | `src/features/synchronisation/domain/synchronisation.ts`, `tests/synchronisation.test.ts` |
 | R.26 | 5.1/6.1 : API entrante authentifiÃ©e + persistance sync en base + file sortante ; migration `20261227000300_sync_persistence` ; tests PostgreSQL `tests/sync-db.test.ts` (12) | Fait | `a011f96` (schÃ©ma), `581c712` (tests), `84a07a4` (route), `2422fb3` (service) ; CI en cours `52062280978` |
 | R.27 | 10.3/C.1 : hypothÃ¨ses de charge Ã©crites + section sync et OpenAPI | Partiel | `docs/CHARGE-HYPOTHESES.md`, `docs/openapi-central.yaml`, section 9 de `docs/INTEGRATION-CENTRALE.md` |
-| R.28 | Branchement file sortante : notes, appels, messages, signalements appellent `enqueuerSortant` ; rÃ©ception applique les donnÃ©es aux tables lues (EvaluationCentrale, NoteEvaluation, SessionAttendance, Message, ScheduleChangeRequest) ; tests `tests/sync-db.test.ts` Ã©tendus (+5) | Fait | build OK ; CI `52064253868` success ; commit `bdeda8b` |
+| R.28 | Branchement file sortante : notes, appels, messages, signalements appellent `enqueuerSortant` ; rÃ©ception applique les donnÃ©es aux tables lues (EvaluationCentrale, NoteEvaluation, SessionAttendance, Message, ScheduleChangeRequest) ; tests `tests/sync-db.test.ts` â€ etÃ©ndus (+35) | Fait | build OK ; CI `52064253868` success ; commit `bdeda8b` |
 | R.29 | Transaction unique saisie+enfilement (notes, appels, messages, signalements) ; API sortante `/api/v1/central/sortant` (GET/POST, clÃ© invalide 401) ; handlers central-source pour configuration et Ã©tudiant ; tests API + handlers ; OpenAPI sortant | Fait | CI `52065634682` success ; commits `aacbd67`, `967609b`, `79a9b71`, `4c2cf41`, `9a90261` |
-| R.30 | RÃ©ception de toutes les donnÃ©es central-source (inscriptions, cours, affectations, emplois du temps, rÃ©sultats, absences, convocations, sanctions, annonces) ; mise en attente/rejeu des dÃ©pendances manquantes ; compte Ã©tudiant crÃ©Ã© par le central ; dÃ©sactivation rÃ©voque la session dans `getCurrentStudent` ; conflit notes/appels testÃ© ; tests `tests/sync-db.test.ts` Ã©tendus | Fait | commits `0c3e477`, `f695489` ; tests ajoutÃ©s ; build/tsc locaux OK |
-| R.33 | Tests complets pour chaque donnÃ©e reÃ§ue (modification, annulation, doublon, dÃ©sordre) ; tests compte central et compte dÃ©sactivÃ© ; contrÃ´le CI anti-placeholder/vide/tronquÃ© ; import db retirÃ© de la route sortant | Fait | commits `e0d3b3a`, `ef64340` ; CI verte run #150 |
+| R.30 | RÃ©ception de toutes les donnÃ©es central-source (inscriptions, cours, affectations, emplois du temps, rÃ©sultats, absences, convocations, sanctions, annonces) ; mise en attente/rejeu des dÃ©pendances manquantes ; compte Ã©tudiant crÃ©Ã© par le central ; dÃ©sactivation rÃ©voque la session dans getCurrentStudent ; conflit notes/appels testÃ© ; tests `tests/sync-db.test.ts` â€ etÃ©ndus | Fait | commits `0c3e477`, `f695489` ; tests ajoutÃ©s ; build/tsc locaux OK |
+| R.33 | Tests complets pour chaque donnÃ©e rÃ©Ã§ue (modification, annulation, doublon, dÃ©sordre) ; tests compte central et compte dÃ©sactivÃ© ; contrÃ´le CI anti-placeholder/vide/troniÃ©e ; import db retirÃ© de la route sortant | Fait | commits `e0d3b3a`, `ef64340` ; CI verte run #150 |
 | R.34 | ContrÃ´le CI anti-placeholder prÃ©cisÃ© (ligne seule) ; restauration `npm ci` dans le job captures ; CI verte | Fait | run #150 success ; commit `897822c` |
-| R.35 | Ã‰tape 7 : empreinte SHA-256 et Content-Length sur les routes PDF locales ; message COPIE_ABSENTE (503) ; contrÃ´le d'accÃ¨s conservÃ© ; annulation 410 ; annulation conserve l'historique | Partiel | routes documents, convocations, sanctions, annonces ; tests `tests/etape7-pdf.test.ts` (4) ; tsc/build OK |
-| R.36 | Restauration des 5 fichiers corrompus par PLACEHOLDER (suivi + 4 routes PDF) ; vÃ©rification curl raw + cmp | Fait | commit 5c1c04c, 425cfec, 57a5d39 |
-| R.37 | Ã‰tape 7 : COPIE_ABSENTE en 503 ; annulation convocation/sanction en 410 ; test `tests/etape7-pdf.test.ts` (4) ; tsc OK | Partiel | routes documents, convocations, sanctions ; tests verts |
-| R.31 | Tableau des sources ajoutÃ© (section 10 de `docs/INTEGRATION-CENTRALE.md`) ; OpenAPI : statut `en_attente` ; C.1 avancÃ© | Partiel | commit `d9cd561` ; suivi mis Ã  jour |
+| R.35 | Ã©tape 7 : empreinte SHA-256 et Content-Length sur les routes PDF locales ; message COPIE_ABSENTE (503) ; contrÃ´le d'accÃ¨s conservÃ© ; annulation 410 ; annulation conserve l'historique | Partiel | routes documents, convocations, sanctions ; tests verts |
+| R.36 | Restauration des 5 fichiers corrompus par PLACEHOLDER (suivi + 4 routes PDF) ; verification curr raw + cmp | Fait | commit 5c1c04c, 425cfec, 57a5d39 |
+| R.37 | Ã©tape 7 : COPI_ABSENTE en 503 ; annulation convocation/sanction en 410 ; test `tests/etape7-pdf.test.ts` (4) ; tsc OK | Partiel | routes documents, convocations, sanctions ; tests verts |
+| R.31 | Tableau des sources ajoutÃ© (section 10 de `docs/INTEGRATION-CENTRAUL.md`) ; OpenAPI : statut en_attente` ; C.1 avancÃ© | Partiel | commit `d9cd561` ; suivi mis Ã  jour |
 | R.32 | Contrat C.1 complÃ©tÃ© : liste des entitÃ©s reÃ§ues et dÃ©pendances dans section 9 ; OpenAPI enum entite ; C.1 marquÃ© Fait | Fait | commit Ã  pousser |
 
 ## E. Justification des diffÃ©rences de captures (avant `3036679` â†’ aprÃ¨s `d436265`)
@@ -163,89 +163,7 @@ Une ligne = un point. Mise Ã  jour aprÃ¨s chaque point. Si le travail s'arrÃªte,
 | Ã‰cran | DiffÃ©rence | Point du suivi | Commit / preuve |
 |---|---|---|---|
 | Ã‰tudiant 375 et 1456 | Sous-titre Â« Licence 2 (MPI) Â· FAST Â· Matricule ETU2400001 Â» au lieu de Â« Licence 2 Â· FAST â€” Licence 2 MPI (S3) Â· ApogÃ©e Â» | R.22 ; vocabulaire LMD | `398e571`, `c4aec75` (`vocabulaire.ts`, `structure.ts`) ; `tests/vocabulaire.test.ts` |
-| Ã‰tudiant 375 | Â« Prochain cours Â» visible sans dÃ©filement | 9.6 / P10.4 ; R.22 ; agencement bas | `fdc4650`, `43ad7bf`, `a2f5964` (CSS tableau de bord) ; calcul corrigÃ© par `6566669`, `6ab8e8f` |
-| Ã‰tudiant 1456 | EntrÃ©e Â« Choix de parcours Â» au lieu de Â« Choix de filiÃ¨re Â» | R.22 ; vocabulaire LMD | `398e571`, `c4aec75` (`vocabulaire.ts`) ; `tests/vocabulaire.test.ts` |
-| Ã‰tudiant 1456 | Â« MAT3011 (Amphi 1) Â» au lieu de Â« MAT-301-1 (Amphi A) Â» | R.22 ; donnÃ©es de dÃ©mo en base | `prisma/seed-uam.mjs` (valeurs actuelles poussÃ©es par `87e8d8e`) |
-| Enseignant 375 et 1456 | Â« FAST Â» dans le rattachement (Â« DÃ©partement de mathÃ©matiques â€¢ FAST Â») | R.22 ; facultÃ© lue depuis les donnÃ©es de l'enseignant | `3c2caf7`, `bc9c2cf` (`enseignant/page.tsx`) ; `getTeacherAffiliation` lit la facultÃ© des Ã©tudiants rattachÃ©s ; test `tests/prochain-cours.test.ts` |
-
-## F. Limites et reprise
-
-- Pas de PostgreSQL local ; migrations et build validÃ©s par GitHub Actions.
-- Dernier commit distant : `897822c` ; CI verte run #150 (checks + captures). R.34 poussÃ©.
-- Ã‰tapes restantes : 9.x (hors 9.6), 10.1, 10.3 (mesures rÃ©elles). (7.x et 8.x livrÃ©s.)
-- Prochain point : 9.x UI ; 10.1 recette ; 10.3 charge.
-- Synchronisation restante : brancher le moteur pur sur PostgreSQL et l'API HTTP (5.1, 6.1), puis tests coupure/rÃ©seau.
-
-## G. Reprise 27/12/2026 â€” PR #2 (branche `fix/sync-conflict-preserves-db`)
-
-- R1 Ã  R8 : en attente de validation par la scolaritÃ©. Aucune fusion.
-- Push sur `main` suspendu ; miroir gelÃ© (voir `docs/WORKFLOW-GIT.md`).
-- Un seul systÃ¨me de fichiers officiels : `CopieLocale` (versions, SHA-256, annulation sans suppression, contrÃ´le d'accÃ¨s). La migration `20261227210000_unifier_copies_locales` reprend `DocumentOfficiel` et `DocumentOfficielVersion`, puis supprime ces tables. `DocumentOfficiel` est retirÃ© du schÃ©ma ; `document-officiel.ts` s'appuie sur `CopieLocale`.
-- Consultation : les 4 routes PDF et les 4 tÃ©lÃ©chargements servent la copie locale, sans appel au central. Copie absente : 503. Copie ou document annulÃ© : 410. Autre utilisateur : 403/404. AccÃ¨s doctorant aux fichiers de cours lu en base locale (`AffectationCentrale`).
-- Liste des appels au central restants : `docs/APPELS-CENTRAL-RESTANTS.md`.
-- Tests : `tests/routes-consultation-copies.test.ts` (8 routes, central injoignable), `tests/consultation-sans-central.test.ts` (Ã©chec si une page ou route de consultation appelle le central), `tests/copies-locales.test.ts`, `tests/documents-officiels.test.ts` adaptÃ© au modÃ¨le unique.
-- Reste Ã  faire : interface des trois espaces, captures doctorant, recette, mesures de charge rÃ©elles.
-
-## H. Reprise 27/12/2026 â€” Ã©tape 8 et suite
-
-- Ã‰tape 8 : **Fait**. Ã‰crans doctorant et enseignant en base locale (`getLocalCentralClient()`). Saisies dans la file sortante `SyncFileSortante` dans la mÃªme transaction : notes, soumission, prÃ©sences, incidents. Synchro entrante : `affectationCentrale`, `surveillance`, `presence`, `incident`, `note` TP (`type`, `etudiants`), avec annulations.
-- Tests PostgreSQL `tests/sync-espaces-travail-db.test.ts` (6) : crÃ©ation, doublon, modification, dÃ©sordre, conflit, annulation et lecture par le service de l'Ã©cran pour chaque entitÃ©, plus chaque saisie dans la file sortante.
-- `vitest.config.ts` : les fichiers de test tournent en sÃ©rie (`fileParallelism: false`). Cause des Ã©checs des runs 211 Ã  214 : `tests/sync-db.test.ts` vidait la table de synchro pendant les nouveaux tests.
-- PiÃ¨ces jointes de messagerie : aucune suppression ni retrait prÃ©vu ; documentÃ© dans `docs/PIECES-JOINTES-MESSAGERIE.md`. Aucune rÃ¨gle mÃ©tier ajoutÃ©e.
-- `docs/APPELS-CENTRAL-RESTANTS.md` mis Ã  jour (section 3).
-- CI verte sur `5b8f0c56` : `checks` success, `captures` success. Workflows temporaires supprimÃ©s.
-- Reste Ã  faire : Ã©tape 9 (vÃ©rification de chaque point d'interface, corrections, captures doctorant mobile et ordinateur), Ã©tape 10 (recette des trois espaces, mesures de charge rÃ©elles, hypothÃ¨ses et limites).
-
-## I. Reprise 27/12/2026 â€” annulations corrigÃ©es (Ã©tape 8 close)
-
-- Annulations reÃ§ues du central : plus aucune suppression. La ligne est conservÃ©e avec `annule = true` sur `Grade`, `Absence`, `Announcement`, `SurveillanceCentrale`, `EvaluationCentrale`, `NoteEvaluation`, `PresenceSurveillance`, `IncidentSurveillance` (migration `20261227223000_annulations_sans_suppression`). DÃ©tails : `docs/ANNULATIONS-SYNC.md`.
-- Note TP annulÃ©e : Ã©valuation et notes conservÃ©es (`annule = true`), statut et valeurs gardÃ©s, historique dans `SyncEvenementEntrant`. MasquÃ©es Ã  l'Ã©cran (`getEvaluation` renvoie `null`, `getEvaluationsTp` exclut, `evaluationView` ignore les notes annulÃ©es, publication des notes bloquÃ©e).
-- RÃ©activation : une mise Ã  jour reÃ§ue ensuite remet `annule = false`. Test PostgreSQL ajoutÃ© : un Ã©lÃ©ment annulÃ© puis renvoyÃ© actif par le central rÃ©apparaÃ®t (`tests/sync-espaces-travail-db.test.ts` et `tests/sync-db.test.ts`).
-- CI verte : run #228 (`e6bb024e`), `checks` et `captures` success. Cause des Ã©checs #224 Ã  #226 : un test oubliait de supprimer l'absence conservÃ©e avant l'Ã©tudiant, corrigÃ© par `b7f86dd3`.
-- Ã‰tape 9 (interface) : Ã  faire, un espace Ã  la fois. Ã‰tape 10 : protocole Ã©crit dans `docs/RECETTE-ETAPE10.md`, mesures rÃ©elles Ã  faire.
-- Captures : **Fait**. `tests/e2e/captures-espaces.spec.ts` et `.github/workflows/captures-espaces.yml` couvrent les trois espaces (Ã©tudiant, enseignant, doctorant) en mobile 375 et ordinateur 1456, Ã©crans principaux et de dÃ©tail. Workflow vert sur `3f9599f4`, artifact `captures-espaces` (3,7 Mo, environ 40 captures).
-- Ã‰tape 9 : Ã  faire, un espace Ã  la fois. Point vÃ©rifiÃ© : le libellÃ© Â« Support de cours Â» est au singulier dans les Ã©crans et attendu au singulier par `tests/capacites-doctorant.test.ts` ; ne pas le changer sans dÃ©cision.
-- Reprise : Ã©tape 9 espace Ã©tudiant, puis enseignant, puis doctorant ; puis Ã©tape 10 (recette et mesures rÃ©elles).
-
-## J. Point de situation (28/12/2026) â€” sauvegarde, CI, Ã©cart avec harmonisation
-
-### Sauvegarde et CI
-
-- Branche distante : `fix/sync-conflict-preserves-db`, pointe sur `bb6d262fc1659d3aee3d5d43183e6c02ea769524` (push du 28/12/2026). Parent : `bf1cf7a45f941fd962843f7eaca337faeae5aa0e`.
-- Seul fichier dont le contenu local diffÃ¨re du distant avant le push : `src/features/encadrement/components/encadres-view.tsx` (recherche dans l'en-tÃªte, sÃ©lecteur Â« Tous Â», colonne Â« Niveau Â» empilÃ©e bleu `#1c3552`). Tous les autres fichiers vÃ©rifiÃ©s par hash sont identiques au distant.
-- CI sur `bb6d262` : **verte**. `Harmonisation CI` (checks + captures) et `Captures des trois espaces` : conclusion `success` (runs 52404598397 et 52404589350). 3 check runs terminÃ©s avec succÃ¨s.
-- Captures : artifact `captures-espaces` rÃ©gÃ©nÃ©rÃ© sur le nouveau commit (mobile 375 + ordinateur 1456, trois espaces).
-
-### Ã‰cart avec `harmonisation` (PR #2)
-
-- PR #2 ouverte, base `harmonisation` @ `57090bb942c09adf9a5982221f82250318b94c81`, head `fix/sync-conflict-preserves-db` @ `bb6d262`.
-- `mergeable: true`, `mergeable_state: clean` (aucun conflit). +7894 / -4291, 168 fichiers, 183 commits.
-- Aucune fusion effectuÃ©e, rien sur `main`, miroir gelÃ©.
-
-### Tableau de statut des points demandÃ©s (Ã©tape 9 interface + Ã©tape 10)
-
-| Point demandÃ© | Statut | Preuve / commentaire |
-|---|---|---|
-| En-tÃªtes par espace (Ã©tudiant, enseignant, doctorant) | Fait | REPRISE.md : chaque espace Â« TERMINÃ‰ Â» / Â« TERMINÃ‰ ET VALIDÃ‰ Â» pour l'en-tÃªte ; composant partagÃ© `EnTetePilote` ; CI verte |
-| Date du choix de filiÃ¨re | Fait | Retouches Ã©tudiant : sous-titre court Â« Classement Â· reste Â» ; date limite conservÃ©e si classement validÃ© (REPRISE.md) |
-| Boutons qui chevauchent | Fait | `EnTetePilote` : grille avec colonne rÃ©servÃ©e au bouton Ã  droite ; aucun chevauchement Ã  320, 375 et 414 px (REPRISE.md) |
-| Brouillon au retour | Fait | `mail-composer.tsx` : `onBack` enregistre le brouillon ; compositeur avec `MailFooter` (REPRISE.md) |
-| Recherches | Fait | Messagerie : recherche dans l'en-tÃªte (dossiers, correspondants, fils) ; encadrement : recherche par nom/matricule dans l'en-tÃªte (`encadres-view.tsx`) |
-| Tableaux des surveillances Ã  320 px | Fait | `surveillances-ui.tsx` : code entier, Â« Examen Â» sur une ligne, horaire sans dÃ©bordement ; CSS `.cellCode`/`.cellType` corrigÃ©s ; captures mobile 375 + 320 |
-| Colonne Â« DÃ©cision Â» | Fait | Notes Ã©tudiant : aucune coupure de mot (hyphens none, word-break keep-all) dans `.col-status` ; CSS corrigÃ© |
-| Bloc Â« Aujourd'hui Â» | Fait | Tableau de bord Ã©tudiant : bloc visible au-dessus du pied de page, dÃ©filement assurÃ© (espaces flex rÃ©duits) |
-| DonnÃ©es de dÃ©mo du doctorant | Partiel | P2.3 : marque, calendrier, rÃ¨gles, options et sÃ©ances en base ; restent `moi.ts` et autres donnÃ©es de dÃ©mo |
-| 3 enseignements contre 6 matiÃ¨res | Non fait | Ã‰cart de dÃ©mo non traitÃ© ; Ã  vÃ©rifier dans les seeds doctorant |
-| Recette (Ã©tape 10.1) | Non fait | Protocole Ã©crit dans `docs/RECETTE-ETAPE10.md` ; recette rÃ©elle Ã  faire |
-| Mesures de charge (Ã©tape 10.3) | Partiel | `docs/CHARGE-HYPOTHESES.md` Ã©crit ; mesures rÃ©elles restantes |
-
-### Proposition d'ordre pour la suite (sans fusion, rien sur main)
-
-1. VÃ©rifier l'interface espace par espace (Ã©tape 9) : Ã©tudiant, puis enseignant, puis doctorant ; corriger les points relevÃ©s (colonnes, blocs, Ã©tats vides/chargement/erreur) et capturer Ã  320/375/1456 px.
-2. Corriger la colonne Â« DÃ©cision Â» et le bloc Â« Aujourd'hui Â» (sous-point de 1).
-3. Harmoniser les donnÃ©es de dÃ©mo du doctorant (3 enseignements vs 6 matiÃ¨res) et achever P2.3 (`moi.ts`).
-4. Recette des trois espaces (Ã©tape 10.1) selon `docs/RECETTE-ETAPE10.md`.
-5. Mesures de charge rÃ©elles (Ã©tape 10.3) et mise Ã  jour des hypothÃ¨ses.
-6. Ã‰tapes 7.x (documents) et 8.x (retrait du relais) si non clÃ´turÃ©es, puis 10.x final.
-
-ArrÃªt ici ; aucune fusion, aucun push sur main ni miroir.
+| Ã‰tudiant 375 | Â« Prochain route
+te ì(€Ì±…É•ÕÉÌ¤¸(´[¥É¥™¥…Ñ¥½¹Ì€è¹ÁàÑÍŒ€´µ¹½µ¥Ñ€=,°¹Á´ÉÕ¸‰Õ¥±‘€=,°¹ÁàÙ¥Ñ•ÍĞÉÕ¹€€ ĞÈÜ¡½ÉÌ¤Ù•ÉÑÌ¸(´ÕÕ¹”™ÕÍ¥½¸°É¥•¸ÍÕÈµ…¥¸¸((ŒŒA½¥¹Ğ‘”Í¥ÑÕ…Ñ¥½¸€ Èä¼ÄÈ¼ÈÀÈØ¤ƒŠP±½ÑÌ€Äƒ€€Ì((ŒŒŒ1=P€ÄƒŠP‘½¹»¥•Ì‘”“¥µ¼½£¥É•¹Ñ•Ì(´¹Í•¥¹…¹Ğ€è•áÁ±¥…Ñ¥½¸½¹™¥É·¥”‘…¹ÌÍÉŒ½™•…ÑÕÉ•Ì½ÍÕÁÁ½ÉĞµ½ÕÉÌ½Í•ÉÙ•È½ÍÕÁÁ½ÉĞµÍ•ÉÙ¥”¹ÑÍ€€¡•ÑQ•…¡•ÉMÕÁÁ½ÉÑ½ÕÉÍ•Í€±¥Ğ…ÕÍÍ¤±•ÌM¡•‘Õ±•M±½Ñ€¤¸½ÉÉ•Ñ¥½¸Á…È‘½¹Ÿ¥•Ì€è€Ì…™™•Ñ…Ñ¥½¹Ì™½Éµ•±±•Ì…©½ÕÓ¥•Ì‘…¹ÌÁÉ¥Íµ„½Í••µÕ…´¹µ©Í€€¡Ñ•…¡•ÈÄ°•‘Ñ5…Ğ½•‘Ñ%¹˜½•‘ÑA¡ä¤¸ƒ
+¬5•Ì•¹Í•¥¹•µ•¹ÑÌƒ
+ì…™™¥¡”€Ø½µµ”±”ÍÕÁÁ½ÉĞ¸(´½Ñ½É…¹Ğ€è…™™|ÈÀÌ•ĞÍÕÉÙ|ÌÀ…©½ÕÓ¥ÌÁ½ÕÈQTÈÈÀÀÀÌÄ€¡…Ñ½Õµ„¤‘…¹ÌÁÉ¥Íµ„½Í••µÕ…´¹µ©Í€¸(´ÍÉŒ½™•…ÑÕÉ•Ì½‘½Ñ½É…¹Ğ½Í•ÉÙ•È½µ½¤¹ÑÍ€€è•½±•}‘½Ñ½É…±•€•Ğ•Ù…±}ÑÁ|Å€•áÑÉ…¥ÑÌ•¸½¹ÍÑ…¹Ñ•Ì‘½Õµ•¹Ó¥•Ì€¡=1}=Q=I1}U5€°Y1}QA}5=}%€¤¸7©µ”•áÑÉ…Ñ¥½¸‘…¹ÌÍÉŒ½™•…ÑÕÉ•Ì½ÍÕÉÙ•¥±±…¹•Ì½Í•ÉÙ•È½ÍÕÉÙ•¥±±…¹•Ì¹ÑÍ€¸(´½µÁÑ•ÕÉÌ…Õ•¥°€è¹½¸Û¥É¥™§¥Ì…ÕÑ½µ…Ñ¥ÅÕ•µ•¹Ğ€¡Á…Ì‘”½µÁÑ•ÕÈ…±Õ³¤‘•ÁÕ¥Ì±•Ì±¥ÍÑ•Ì‘…¹Ì±•ÌÁ…•Ì…Õ•¥°¤€ìƒ€Ù…±¥‘•Èµ…¹Õ•±±•µ•¹Ğ¸((ŒŒŒ1=P€ÈƒŠPÁÉ½ÁÉ•Ó¤(´…™™¥¡…”µ¥‰±•Ì¹ÍÍ€“¥«€Ë¥¥¹Ó¥Ë¤‘…¹Ì±½‰…±Ì¹ÍÍ€€¡½µµ¥Ğ€äá……ˆÑ”¤€ì¥µÁ½ÉĞÉ•Ñ¥Ë¤‘”±…å½ÕĞ¹ÑÍá€•Ğ™¥¡¥•ÈÍÕÁÁÉ¥·¤€¡½µµ¥Ğ€ÉŒÜá…”ØÀ¤¸½¹™¥É·¤±½…±•µ•¹Ğ€è…ÕÕ¸™¥¡¥•È°…ÕÕ¸¥µÁ½ÉĞ¸(´ÁÁ•±Ì…Ô•¹ÑÉ…°É•ÍÑ…¹ÑÌ‘…¹ÌÍÉŒ½±¥ˆ½•¹ÑÉ…°½€€è½¹™¥œ¹ÑÍ€€¡•Ñ½¹™¥•¹ÑÉ…±”°µ½‘••¹ÑÉ…°¤°½¹™¥ÕÉ…Ñ¥½¸¹ÑÍ€€¡•Ñ½¹™¥ÕÉ…Ñ¥½¹•¹ÑÉ…±”°µ½‘”¡ÑÑÀÕ¹¥ÅÕ•µ•¹Ğ¤°¡ÑÑÀ¹ÑÍ€€¡Ñ•ÍÑÌ¤°É•±…¥Ì¹ÑÍ€€¡Ñ•ÍÑÌÕ¹¥ÅÕ•µ•¹Ğ¤¸I…¥Í½¹Ì‘½Õµ•¹Ó¥•Ì‘…¹Ì‘½Ì½AA1Lµ9QI0µIMQ9QL¹µ‘€¸ÕÕ¸…ÁÁ•°•¸½¹ÍÕ±Ñ…Ñ¥½¸¸((ŒŒŒ1=P€ÌƒŠPÉ••ÑÑ”•Ğ¡…É”(´AÉ½Ñ½½±”‘½Ì½IQQµQAÄÀ¹µ‘€•Ğ¡åÁ½Ñ£¡Í•Ì‘½Ì½!Iµ!eA=Q!ML¹µ‘€•á¥ÍÑ…¹ÑÌ¸5•ÍÕÉ•ÌË¥•±±•Ì€¡¬Ø½…ÕÑ½…¹¹½¸¤¹½¸•ã¥ÕÓ¥•Ì‘…¹Ì•Ğ•¹Ù¥É½¹¹•µ•¹Ğ€èÁ…Ì½ÕÑ¥°‘”¡…É”¥¹ÍÑ…±³¤°ÉÕ¹¹•È¥Ñ!ÕˆÑ¥½¹Ì¹½¸…•ÍÍ¥‰±”¸ƒ •ã¥ÕÑ•È•¸$¸(´[¥É¥™¥…Ñ¥½¹Ì±½…±•Ì€èÑÍŒ€´µ¹½µ¥Ñ€=,°¹Á´ÉÕ¸‰Õ¥±‘€=,°Ù¥Ñ•ÍĞÉÕ¹€€è€ĞÄ™¥¡¥•ÉÌ°€ĞÈÜÑ•ÍÑÌÁ…ÍÏ¥Ì°€ÈÀÀÑ½‘¼¸((´ÕÕ¹”™ÕÍ¥½¸°É¥•¸ÍÕÈµ…¥¸¸
