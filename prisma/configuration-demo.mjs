@@ -21,9 +21,11 @@ export function documentConfigurationDemo(profil) {
     extra: {
       calendrier: {
         anneeScolaire: "2026/2027",
-        semestreDebut: "2026-09-28",
-        nombreSemaines: 14,
-        semaineCourante: 12,
+        // S3 : 16 semaines, semaine 1 = lundi 5 octobre 2026.
+        semestreDebut: "2026-10-05",
+        nombreSemaines: 16,
+        // La semaine du 14 au 20 décembre 2026 reste la semaine ouverte.
+        semaineCourante: 11,
         dateReference: "2026-12-17",
       },
       optionsAccueil: {
@@ -49,6 +51,24 @@ export function documentConfigurationDemo(profil) {
   };
 }
 
+/** Semaines pédagogiques de démonstration : S3, 16 semaines, semaine 1 = 5 oct. 2026. */
+export function semainesDemo() {
+  const debut = new Date(Date.UTC(2026, 9, 5, 12, 0, 0));
+  return Array.from({ length: 16 }, (_, i) => {
+    const numero = i + 1;
+    const d = new Date(debut.getTime() + (numero - 1) * 7 * 86400000);
+    const f = new Date(debut.getTime() + ((numero - 1) * 7 + 6) * 86400000);
+    return {
+      id: `sem-S3-${numero}`,
+      semestre: "S3",
+      numero,
+      dateDebut: d.toISOString().slice(0, 10),
+      dateFin: f.toISOString().slice(0, 10),
+      affichee: true,
+    };
+  });
+}
+
 export async function seedConfiguration(db, profil) {
   const document = documentConfigurationDemo(profil);
   await db.configurationEtablissement.upsert({
@@ -56,6 +76,9 @@ export async function seedConfiguration(db, profil) {
     create: { id: "default", document },
     update: { document },
   });
+  // Semaines reçues du central (démo) : la liste fait foi côté écrans.
+  await db.semainePedagogique.deleteMany();
+  await db.semainePedagogique.createMany({ data: semainesDemo() });
   // Séances hebdomadaires de démonstration de l'espace doctorant (profil UAM).
   if (profil === "UNIVERSITE_LMD") await seedSeancesDoctorantDemo(db);
   return document;

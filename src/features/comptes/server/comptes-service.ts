@@ -44,7 +44,7 @@ export async function chercherComptesConnexion(identifiant: string, key: string,
       where: {
         OR: [{ email: key }, { studentNumber: identifiant }, { studentNumber: keyUpper }],
       },
-      select: { id: true, passwordHash: true, enrollmentStatus: true, level: true },
+      select: { id: true, passwordHash: true, enrollmentStatus: true, level: true, mustChangePassword: true, passwordExpiresAt: true },
     }),
     db.teacher.findFirst({
       where: {
@@ -53,7 +53,7 @@ export async function chercherComptesConnexion(identifiant: string, key: string,
         roleCode: "ENSEIGNANT",
         accountStatus: "ACTIF",
       },
-      select: { id: true, teacherNumber: true, passwordHash: true },
+      select: { id: true, teacherNumber: true, passwordHash: true, mustChangePassword: true, passwordExpiresAt: true },
     }),
   ]);
 }

@@ -1,23 +1,35 @@
 # Suivi lot central — fix/sync-conflict-preserves-db
 
+Branche `fix/sync-conflict-preserves-db` (rien sur `main`).
+
 | # | Point | Statut | Preuve |
 |---|---|---|---|
-| A1 | Feuille de notes doctorant : semestre en double → une seule fois, même en-tête que l'enseignant | Fait | commit 776230f2 |
-| A2 | Connexion, clavier ouvert : mention HAPDP à la suite du contenu (plus fixée en bas) | Fait | commit bf90696f |
-| A3 | Emploi du temps, 3 espaces : sélecteur fermé affiche seulement « Semaine N » | À faire | |
-| B4 | Numérotation d'enseignement : 1 à N, recommence à chaque semestre | À faire | |
-| B5 | Démo : S3, 16 semaines, semaine 1 = lundi 5 octobre 2026 | À faire | |
-| C6 | REGLES-A-VALIDER.md : R1 à R8 confirmées | À faire | |
-| C7 | « Choix de filière » : visibilité conditionnelle | À faire | |
-| C8 | « Surveillances » : seulement si période activée ET personne a une surveillance | À faire | |
-| C9 | Doctorant : notes, EDT, supports seulement avec affectation correspondante | À faire | |
-| C10 | Indicateurs viennent du central ; tableau et test de chaque cas | À faire | |
-| E | API pour le central | À faire | |
-| F1 | Central crée le compte | À faire | |
-| F2 | Première connexion : changement obligatoire | À faire | |
-| F3 | « Mot de passe oublié ? » | À faire | |
-| F4 | Le web n'envoie et ne réinitialise rien | À faire | |
-| F5 | Si accepté : central génère un provisoire | À faire | |
-| F6 | Mot de passe haché dès réception | À faire | |
-| F7 | Points d'accès, OpenAPI, central simulé en démo, tests | À faire | |
-| F8 | Précision : e-mail personnel enregistré à l'inscription | À faire | |
+| A1 | Feuille de notes doctorant : semestre en double → une seule fois, même en-tête que l'enseignant | Fait | `doctorant-notes.tsx` (un seul `{options.semestre}`), test e2e `tests/e2e/lot-central.spec.ts` A1, `npx vitest run` 445 tests OK |
+| A2 | Connexion, clavier ouvert : mention HAPDP à la suite du contenu (plus fixée en bas) | Fait | HAPDP dans `.login-card` (`src/app/connexion/page.tsx`), test e2e A2 à 320/375/414 (non `fixed`, dans la carte) ; à confirmer sur iPhone |
+| A3 | Emploi du temps, 3 espaces : sélecteur fermé affiche seulement « Semaine N » | Fait | `displayLabel` dans `ui-select.tsx` + `emploi-du-temps-view.tsx`, `emploi-du-temps-view.tsx` complet (27 027 octets, restauré), `en-tete-pilote.tsx` inchangé ; test e2e A3 (3 espaces : fermé « Semaine N », liste ouverte avec « Semaine 1 · 5 – 11 oct. », 16 semaines) |
+| B4 | Numérotation d'enseignement : 1 à N, recommence à chaque semestre | Fait | `SemainePedagogique` (semestre, numero 1..60, dateDebut, dateFin, affichee), `src/lib/semaines.ts`, 3 pages EDT passent `semaines` ; aucun calcul figé côté web ; `tests/lot-central.test.ts` B4 (semaine reçue affichée/masquée, doublon naturel remplacé, annulation, validation 400) |
+| B5 | Démo : S3, 16 semaines, semaine 1 = lundi 5 octobre 2026 | Fait | `prisma/configuration-demo.mjs` (`semestreDebut=2026-10-05`, 16 semaines, `semainesDemo()`), `prisma/seed-uam.mjs`/`seed.mjs` (semaines -1) ; `tests/lot-central.test.ts` B5 : 16 semaines, dates semaine 11 = 14–20 déc. 2026 inchangées, tous les créneaux/absences/surveillances démo conservés |
+| C6 | REGLES-A-VALIDER.md : R1 à R8 confirmées | Fait | `docs/REGLES-A-VALIDER.md` : R1–R8 confirmées par le responsable (29/12/2026), contreseing scolarité à obtenir ; e-mail/numéros uniques générés par le central, barèmes/délais de la config, absence non justifiée à l'examen = 0 reçue explicitement ; écarts signalés (R3 rotation, R5/R8 mode démo, R1/R2/R4 génération central) |
+| C7 | « Choix de filière » : visibilité conditionnelle | Fait | `choixFiliereConcerne` (layout, nav-list, nav-drawer), `peutVoirChoixFiliere` + `notFound()` dans `choix-filiere/page.tsx` (restriction serveur) ; tests `lot-central.test.ts` C7 (non concerné, ouverture, validé, clôture, retrait) + e2e C7 |
+| C8 | « Surveillances » : seulement si période activée ET personne a une surveillance | Fait | `PeriodeSurveillance`, `filtrerSurveillancesPeriode`, `getSurveillancesEnseignant`/`getSurveillancesMoi` filtrés, page enseignant redirige si vide, menu conditionnel ; tests `lot-central.test.ts` C8 (sans période → rien ; dans/hors période) + e2e C8 |
+| C9 | Doctorant : notes, EDT, supports seulement avec affectation correspondante | Fait | Guards serveur `peut(seances.voir)` sur `doctorant/support-de-cours` et `[courseId]` ; tests capacités existants verts (`npx vitest run`), `tests/api-doctorant.test.ts` OK |
+| C10 | Indicateurs viennent du central ; tableau et test de chaque cas | Fait | `docs/INTEGRATION-CENTRALE.md` §9.2 (tableau donnée / point d'accès / table / écran / test), §9.3 ; `docs/openapi-central.yaml` (entités + exemples + chemins) ; `tests/lot-central.test.ts` E (doc + openapi + base→écran) |
+| E | API pour le central | Fait | `POST /api/v1/central/sync` : entités `semaine`, `periodeSurveillance`, `campagne`, `enseignant` + champs F ; validation stricte 400 (numéro 1..60, dates, filières, e-mails, mdp 10+), doublon `idEvenement`, doublon naturel semaine remplacé, annulation, désordre/dépendance ; handler `sync-service.ts`, journal expurgé ; `tests/lot-central.test.ts` + `tests/sync-db.test.ts` |
+| F1 | Central crée le compte | Fait | Entités `compte` (étudiant) et `enseignant` : identifiant, e-mail, `personalEmail`, matricule/numéro, `motDePasseProvisoire` ; test `lot-central.test.ts` F1/F5 |
+| F2 | Première connexion : changement obligatoire | Fait | Session courte `SessionChangementMotDePasse` + cookie dédié (`session-changement.ts`), `loginAction` redirige vers `/mot-de-passe/changer`, seul écran accessible, nouveau+confirmation ≥10 car. différent du provisoire ; tests F2 + e2e F1/F2 |
+| F3 | « Mot de passe oublié ? » | Fait | `/mot-de-passe-oublie` : nom, prénom, identifiant/matricule, e-mail académique, e-mail personnel ; réponse identique (compte ou non), 5/heure max, file d'attente, signalement si l'e-mail personnel diffère (adresse enregistrée jamais affichée) ; tests F3/F8 + e2e F3 |
+| F4 | Le web n'envoie et ne réinitialise rien | Fait | La demande reste dans `DemandeReinitialisationMotDePasse` ; lecture centrale `GET /api/v1/central/reinitialisations` (clé), décision `POST …/{id}/decision` ; test F4 (file, décision, double décision 409, 401 sans clé) |
+| F5 | Si accepté : central génère un provisoire | Fait | Central simulé `POST …/{id}/simuler` (refusé en mode HTTP, jamais de mdp dans la réponse) : provisoire aléatoire, haché, envoyé uniquement à l'e-mail personnel enregistré, information à l'académique, ancien invalidé, sessions fermées, changement obligatoire, expiration fixée par le central ; tests F4/F5/F7 |
+| F6 | Mot de passe haché dès réception | Fait | Hachage immédiat dans `sync-service.ts` (compte/enseignant) et `service.ts` ; journal et conflits expurgés (`sansSecrets`) ; synchro ordinaire n'écrase jamais le mdp choisi (`passwordHash` ignoré) ; test F6 (haché, jamais en clair dans journal, ordinaire vs réinitialisation, sessions fermées) |
+| F7 | Points d'accès, OpenAPI, central simulé en démo, tests | Fait | Routes centrales + `docs/openapi-central.yaml` (chemins, exemples, schémas), `docs/INTEGRATION-CENTRALE.md` §9.3, `tests/lot-central.test.ts` (base/DB/HTTP), `tests/e2e/lot-central.spec.ts` |
+| F8 | Précision : e-mail personnel enregistré à l'inscription | Fait | `personalEmail` stocké sur `Student`/`Teacher` par la synchro ; envoi UNIQUEMENT à cette adresse (jamais l'adresse saisie ni l'académique pour le secret) ; divergence signalée à l'administration ; l'adresse enregistrée n'est jamais affichée (test F4 : seule l'adresse saisie figure dans la file) |
+
+## Vérifications
+
+- `npx tsc --noEmit` : OK.
+- `npx vitest run` : OK (dont `tests/lot-central.test.ts`, `tests/incident-service.test.ts` mis à jour pour la période de surveillance, `tests/auth-actions.test.ts`).
+- `npm run build` : OK.
+- Vérification navigateur (preview, base seedée) : A1 (un seul « Semestre 3 » dans l'en-tête), A2 (HAPDP `position: static` dans `.login-card`), A3 (étudiant + doctorant : fermé « Semaine 11 », liste 16 semaines, « Semaine 1 · 5 – 11 oct. », « Semaine 11 · 14 – 20 déc. »), C7 (étudiant Licence 2 : « Choix de parcours » visible ; Master 2 : lien absent + page 404), F3 (message unique), F1/F2 (compte créé par sync → connexion provisoire → `/mot-de-passe/changer` → changement → tableau de bord).
+- Playwright local non exécutable dans ce bac à sable (bibliothèques système absentes : `libglib-2.0.so.0`) : le test `tests/e2e/lot-central.spec.ts` est commité pour la CI GitHub (projets iPhone/Chromium 375).
+- Migration : `prisma/migrations/20261229000000_lot_central`, diff CI vide.
+- CI GitHub : vérifiée verte avant lot (tip 821f0c96) ; à re-vérifier après poussée.
