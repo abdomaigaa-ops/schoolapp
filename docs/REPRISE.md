@@ -35,6 +35,6 @@
 
 1. Recette fonctionnelle complète sur les trois espaces (voir `RECETTE-ETAPE10.md`).
 2. Mesures de charge (normal 50, pic 200, rupture 500+) avec utilisateurs connectés.
-3. Retrait des données de démonstration (§6 de `INTEGRATION-CENTRALE.md`).
+3. Retrait des dongées de démonstration (§6 de `INTEGRATION-CENTRALE.md`).
 4. Confirmation des règles R1–R8 par la scolarité (contreseing).
 5. Bascule `CENTRAL_CLIENT=http` sur une base centrale de test.
