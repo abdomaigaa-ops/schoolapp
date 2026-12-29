@@ -31,6 +31,7 @@
 - messagerie : dossiers, correspondants, fils (recherche dans l'en-tÃªte), brouillons, composeur (`onBack` enregistre le brouillon), fil de messages (barre d'actions sous l'en-tÃªte), Â« Message introuvable Â»
 - support de cours : liste et vue cours (`rootBackHref="/enseignant/support-de-cours"`, `rootBackParent="Supports de cours"`)
 - profil
+- Retouches du composant partagÃ© : `EnTetePilote` et `BoutonRetour` acceptent `onBack` optionnel (retour personnalisÃ© tu composeur).
 - Reste : rien cÃ´tÃ© enseignant (accueil et connexion exclus).
 
 ### Espace doctorant â€” TERMINÃ‰
@@ -42,6 +43,7 @@
 - messagerie : dossiers, correspondants, fils (recherche dans l'en-tÃªte), brouillons, composeur, fil de messages, Â« Message introuvable Â»
   - `MailFoldersScreen` dÃ©duit la racine du retour de `basePath` (`/doctorant/messages` â†’ `/doctorant`, `/enseignant/messages` â†’ `/enseignant`).
 - notifications, profil
+- Retouches du composant partagÃ© : aucune de plus pour le doctorant.
 - Reste : rien cÃ´tÃ© doctorant (accueil et connexion exclus).
 
 ## Tests
@@ -55,8 +57,8 @@
 - Aucun contenu provisoire.
 
 ## Corrections messagerie et notes (2026-12-28)
-- `mail-folders-screen.tsx` : retour calculÃ© avec `basePath.replace(/\/messages\/?$/, "")` (plus de slash final).
-- `mail-composer.tsx` : mention Â« Brouillon enregistrÃ© Ã  â€¦ Â» retirÃ©e de l'en-tÃªte ; seule la ligne du corps reste.
+- `mail-folders-screen.tsx` : retour calculÃ© avec `basePath.replace(/\/messages\/?$/, "")` (plus uàslash final).
+- `mail-composer.tsx` : mention Â« Brouillon enregistrÃ© Â» Â« retirÃ© de l'en-tÃªte ; seule la ligne du corps reste.
 - `doctorant-note-sheet.tsx` et `teacher-note-sheet.tsx` : boÃ®tes sombres `bg-[#1e293b]` retirÃ©es ; modal Â« âœ“ Brouillon enregistrÃ© Â» retirÃ© ; alertes d'erreur conservÃ©es.
 - `globals.css` : rangÃ©e de recherche mobile rendue statique sous l'en-tÃªte (plus de position absolue).
 - `sync-service.ts` : `enqueuerSortant` rÃ©Ã©crit avec `upsert` pour Ã©viter l'annulation de transaction sur P2002.
@@ -82,9 +84,9 @@
 
 - Ã‰tapes 7 et 8 vÃ©rifiÃ©es livrÃ©es : `src/lib/relais.ts` supprimÃ©, consultation via base locale, copies locales, accÃ¨s aux PDF contrÃ´lÃ© (`tests/routes-consultation-copies.test.ts`, `tests/consultation-sans-central.test.ts`). Suivi mis Ã  jour (7.3, 7.4, 8.1, 8.2 â†’ Fait).
 - Affichage Ã  320/375/414 px corrigÃ© :
-  - Surveillances (enseignant et doctorant) : code entier (plus d'ellipse), Â« Examen Â» sur une ligne (`white-space: nowrap`), horaire sans dÃ©bordement.
-  - Notes Ã©tudiant, colonne Â« DÃ©cision Â» : aucune coupure de mot (`hyphens: none`, `word-break: keep-all`).
-  - Tableau de bord Ã©tudiant : bloc Â« Aujourd'hui Â» visible au-dessus du pied de page avec dÃ©filement (espaces flex rÃ©duits).
-- Tests ajoutÃ©s : `tests/e2e/affichage-cibles.spec.ts` (3 points Ã— 3 largeurs).
-- VÃ©rifications : `npx tsc --noEmit` OK, `npm run build` OK, `npx vitest run` (427 tests) verts.
-- Aucune fusion, rien sur main.
+  - Surveillances (enseignant et doctorant) : code entier (plus d'ellipse), sÂ« Examen Â» sur une ligne (`white-space: nowrap`), horaire sans dÃ©bordement.
+  - Notes etudiant, colonne Â« DÃ©cision Â» : aucune coupure de mot (`hyphens: none`, `word-break: keep-all`).
+  - Tableau de bord Ã©tudiant : bloc sÂ« Aujourd'hui Â» visible au-dessus du pied de page avec dÃ©filement (espaces flex rÃ©sduits).
+- Tests ajoutÃ©s : `tests/e2e/affichage-cibles.spec.ts` (3 points ì(€Ì±…É•ÕÉÌ¤¸(´[¥É¥™¥…Ñ¥½¹Ì€è¹ÁàÑÍŒ€´µ¹½µ¥Ñ€=,°¹Á´ÉÕ¸‰Õ¥±‘€=,°¹ÁàÙ¥Ñ•ÍĞÉÕ¹€€ ĞÈÜ¡½ÉÌ¤Ù•ÉÑÌ¸(´ÕÕ¹”™ÕÍ¥½¸°É¥•¸ÍÕÈµ…¥¸¸((ŒŒA½¥¹Ğ‘”Í¥ÑÕ…Ñ¥½¸€ Èä¼ÄÈ¼ÈÀÈØ¤ƒŠP±½ÑÌ€Äƒ€€Ì((ŒŒŒ1=P€ÄƒŠP‘½¹»¥•Ì‘”“¥µ¼½£¥É•¹Ñ•Ì(´¹Í•¥¹…¹Ğ€è•áÁ±¥…Ñ¥½¸½¹™¥É·¥”‘…¹ÌÍÉŒ½™•…ÑÕÉ•Ì½ÍÕÁÁ½ÉĞµ½ÕÉÌ½Í•ÉÙ•È½ÍÕÁÁ½ÉĞµÍ•ÉÙ¥”¹ÑÍ€€¡•ÑQ•…¡•ÉMÕÁÁ½ÉÑ½ÕÉÍ•Í€±¥Ğ…ÕÍÍ¤±•ÌM¡•‘Õ±•M±½Ñ€¤¸½ÉÉ•Ñ¥½¸Á…È‘½¹Ÿ¥•Ì€è€Ì…™™•Ñ…Ñ¥½¹Ì™½Éµ•±±•Ì…©½ÕÓ¥•Ì‘…¹ÌÁÉ¥Íµ„½Í••µÕ…´¹µ©Í€€¡Ñ•…¡•ÈÄ°•‘Ñ5…Ğ½•‘Ñ%¹˜½•‘ÑA¡ä¤¸ƒ
+¬5•Ì•¹Í•¥¹•µ•¹ÑÌƒ
+ì…™™¥¡”€Ø½µµ”±”ÍÕÁÁ½ÉĞ¸(´½Ñ½É…¹Ğ€è…™™|ÈÀÌ•ĞÍÕÉÙ|ÌÀ…©½ÕÓ¥ÌÁ½ÕÈQTÈÈÀÀÀÌÄ€¡…Ñ½Õµ„¤‘…¹ÌÁÉ¥Íµ„½Í••µÕ…´¹µ©Í€¸(´ÍÉŒ½™•…ÑÕÉ•Ì½‘½Ñ½É…¹Ğ½Í•ÉÙ•È½µ½¤¹ÑÍ€€è•½±•}‘½Ñ½É…±•€•Ğ•Ù…±}ÑÁ|Å€•áÑÉ…¥ÑÌ•¸½¹ÍÑ…¹Ñ•Ì‘½Õµ•¹Ó¥•Ì€¡=1}=Q=I1}U5€°Y1}QA}5=}%€¤¸7©µ”•áÑÉ…Ñ¥½¸‘…¹ÌÍÉŒ½™•…ÑÕÉ•Ì½ÍÕÉÙ•¥±±…¹•Ì½Í•ÉÙ•È½ÍÕÉÙ•¥±±…¹•Ì¹ÑÍ€¸(´½µÁÑ•ÕÉÌ…Õ•¥°€è¹½¸Û¥É¥™§¥Ì…ÕÑ½µ…Ñ¥ÅÕ•µ•¹Ğ€¡Á…Ì‘”½µÁÑ•ÕÈ…±Õ³¤‘•ÁÕ¥Ì±•Ì±¥ÍÑ•Ì‘…¹Ì±•ÌÁ…•Ì…Õ•¥°¤€ìƒ€Ù…±¥‘•Èµ…¹Õ•±±•µ•¹Ğ¸((ŒŒŒ1=P€ÈƒŠPÁÉ½ÁÉ•Ó¤(´…™™¥¡…”µ¥‰±•Ì¹ÍÍ€“¥«€Ë¥¥¹Ó¥Ë¤‘…¹Ì±½‰…±Ì¹ÍÍ€€¡½µµ¥Ğ€äá……ˆÑ”¤€ì¥µÁ½ÉĞÉ•Ñ¥Ë¤‘”±…å½ÕĞ¹ÑÍá€•Ğ™¥¡¥•ÈÍÕÁÁÉ¥·¤€¡½µµ¥Ğ€ÉŒÜá…”ØÀ¤¸½¹™¥É·¤±½…±•µ•¹Ğ€è…ÕÕ¸™¥¡¥•È°…ÕÕ¸¥µÁ½ÉĞ¸(´ÁÁ•±Ì…Ô•¹ÑÉ…°É•ÍÑ…¹ÑÌ‘…¹ÌÍÉŒ½±¥ˆ½•¹ÑÉ…°½€€è½¹™¥œ¹ÑÍ€€¡•Ñ½¹™¥•¹ÑÉ…±”°µ½‘••¹ÑÉ…°¤°½¹™¥ÕÉ…Ñ¥½¸¹ÑÍ€€¡•Ñ½¹™¥ÕÉ…Ñ¥½¹•¹ÑÉ…±”°µ½‘”¡ÑÑÀÕ¹¥ÅÕ•µ•¹Ğ¤°¡ÑÑÀ¹ÑÍ€€¡Ñ•ÍÑÌ¤°É•±…¥Ì¹ÑÍ€€¡Ñ•ÍÑÌÕ¹¥ÅÕ•µ•¹Ğ¤¸I…¥Í½¹Ì‘½Õµ•¹Ó¥•Ì‘…¹Ì‘½Ì½AA1Lµ9QI0µIMQ9QL¹µ‘€¸ÕÕ¸…ÁÁ•°•¸½¹ÍÕ±Ñ…Ñ¥½¸¸((ŒŒŒ1=P€ÌƒŠPÉ••ÑÑ”•Ğ¡…É”(´AÉ½Ñ½½±”‘½Ì½IQQµQAÄÀ¹µ‘€•Ğ¡åÁ½Ñ£¡Í•Ì‘½Ì½!Iµ!eA=Q!ML¹µ‘€•á¥ÍÑ…¹ÑÌ¸5•ÍÕÉ•ÌË¥•±±•Ì€¡¬Ø½…ÕÑ½…¹¹½¸¤¹½¸•ã¥ÕÓ¥•Ì‘…¹Ì•Ğ•¹Ù¥É½¹¹•µ•¹Ğ€èÁ…Ì½ÕÑ¥°‘”¡…É”¥¹ÍÑ…±³¤°ÉÕ¹¹•È¥Ñ!ÕˆÑ¥½¹Ì¹½¸…•ÍÍ¥‰±”¸ƒ •ã¥ÕÑ•È•¸$¸(´[¥É¥™¥…Ñ¥½¹Ì±½…±•Ì€èÑÍŒ€´µ¹½µ¥Ñ€=,°¹Á´ÉÕ¸‰Õ¥±‘€=,°Ù¥Ñ•ÍĞÉÕ¹€€è€ĞÄ™¥¡¥•ÉÌ°€ĞÈÜÑ•ÍÑÌÁ…ÍÏ¥Ì°€ÈÀÀÑ½‘¼¸((´ÕÕ¹”™ÕÍ¥½¸°É¥•¸ÍÕÈµ…¥¸¸
