@@ -21,6 +21,8 @@ import {
 } from "@/features/etudiants/server/etudiant-service";
 import { createTeacherSession, getCurrentTeacher, revokeCurrentTeacherSession } from "@/lib/teacher-session";
 import { verifyPassword } from "@/lib/password";
+import { creerSessionChangement } from "@/features/mot-de-passe/server/session-changement";
+import { provisoireValide } from "@/features/mot-de-passe/server/service";
 import { adapter, type CourseStats } from "@/lib/adapter";
 import { cached } from "@/lib/cache";
 import {
@@ -78,8 +80,21 @@ export async function loginAction(
   }
 
   // Portail unique : on cherche le compte étudiant et le compte enseignant.
-  let student: { id: string; passwordHash: string; enrollmentStatus: string; level: string } | null = null;
-  let teacher: { id: string; teacherNumber: string; passwordHash: string } | null = null;
+  let student: {
+    id: string;
+    passwordHash: string;
+    enrollmentStatus: string;
+    level: string;
+    mustChangePassword?: boolean;
+    passwordExpiresAt?: Date | null;
+  } | null = null;
+  let teacher: {
+    id: string;
+    teacherNumber: string;
+    passwordHash: string;
+    mustChangePassword?: boolean;
+    passwordExpiresAt?: Date | null;
+  } | null = null;
   try {
     [student, teacher] = await chercherComptesConnexion(identifiant, key, keyUpper);
   } catch (error) {
@@ -119,6 +134,28 @@ export async function loginAction(
 
   if (isTeacher && teacher) {
     await effacerTentativeConnexion(key);
+    // F2/F5 : mot de passe provisoire → changement obligatoire avant toute session complète.
+    if (teacher.mustChangePassword) {
+      if (!provisoireValide(teacher.passwordExpiresAt ?? null)) {
+        return {
+          error: "Votre mot de passe provisoire a expiré. Utilisez « Mot de passe oublié ? » pour demander une réinitialisation.",
+          field: null,
+        };
+      }
+      try {
+        await revokeCurrentStudentSession();
+        await revokeCurrentTeacherSession();
+        await creerSessionChangement("ENSEIGNANT", teacher.id);
+      } catch (error) {
+        console.error("loginAction: erreur de session de changement", error);
+        return {
+          error: "Le service de connexion est momentanément indisponible. Réessayez dans un instant.",
+          field: null,
+          retry: true,
+        };
+      }
+      redirect("/mot-de-passe/changer");
+    }
     try {
       await revokeCurrentStudentSession();
       await createTeacherSession(teacher.id, remember);
@@ -142,6 +179,30 @@ export async function loginAction(
       error: "Votre compte est en attente de validation par la scolarité. Contactez le service des inscriptions.",
       field: null,
     };
+  }
+
+  // F2/F5 : mot de passe provisoire → changement obligatoire avant toute session complète.
+  if (student.mustChangePassword) {
+    if (!provisoireValide(student.passwordExpiresAt ?? null)) {
+      return {
+        error: "Votre mot de passe provisoire a expiré. Utilisez « Mot de passe oublié ? » pour demander une réinitialisation.",
+        field: null,
+      };
+    }
+    await effacerTentativeConnexion(key);
+    try {
+      await revokeCurrentTeacherSession();
+      await revokeCurrentStudentSession();
+      await creerSessionChangement("ETUDIANT", student.id);
+    } catch (error) {
+      console.error("loginAction: erreur de session de changement", error);
+      return {
+        error: "Le service de connexion est momentanément indisponible. Réessayez dans un instant.",
+        field: null,
+        retry: true,
+      };
+    }
+    redirect("/mot-de-passe/changer");
   }
 
   await effacerTentativeConnexion(key);
