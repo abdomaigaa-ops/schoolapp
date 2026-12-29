@@ -35,3 +35,4 @@ export default function () {
   p95Trend.add(res.timings.duration);
   sleep(1);
 }
+// CI trigger
