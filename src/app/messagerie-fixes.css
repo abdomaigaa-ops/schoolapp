@@ -38,12 +38,12 @@
    - Dossiers (conteneur inclut le pied) : 48 px pour dégager le pied.
    - Listes (conteneur = zone de contenu, pied en dessous) : 16 px,
      soit la même position visuelle que sur l'écran des dossiers. */
-.mailFabFolders {
-  bottom: 48px;
-}
 .mailFab,
 .mailFabInContent {
-  bottom: 16px;
+  bottom: 16px !important;
+}
+.mailFab.mailFabFolders {
+  bottom: 48px !important;
 }
 
 /* Puces (Tailwind Preflight remet list-style:none). */
