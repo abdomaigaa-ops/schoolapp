@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   EDT_DAYS,
-  dateOfSlot,
-  daySectionLabel,
-  isSlotToday,
+  longDayDate,
+  longDayDateCapitalized,
   mondayOfWeek,
   roleLabel,
   shortDayName,
+  weeklyRangeLabel,
   weekOptionLabel,
 } from "@/lib/teacher-schedule";
-import { getCalendrierActif } from "@/lib/calendrier";
+import { dateDepuisIso, getCalendrierActif, todayFrom } from "@/lib/calendrier";
+import type { SemainePedagogiqueView } from "@/lib/semaines"
 import {
   CRENEAU_HEIGHT,
   HOURS_COLUMN_WIDTH,
@@ -148,6 +149,7 @@ export function EmploiDuTempsView({
   loginHref,
   backHref,
   backParent,
+  semaines,
 }: {
   variant: "enseignant" | "etudiant";
   apiBase: string;
@@ -156,21 +158,57 @@ export function EmploiDuTempsView({
   loginHref: string;
   backHref?: string;
   backParent?: string;
+  /** Semaines reçues du central (affichées seulement). Vide : repli calendrier. */
+  semaines?: SemainePedagogiqueView[];
 }) {
   const calendrier = getCalendrierActif();
-  const currentWeek = calendrier.semaineCourante;
+  // B4 : la liste des semaines vient du central. On n'affiche que les
+  // semaines reçues comme affichées ; le numéro est celui reçu (1 à N).
   const weeks = useMemo(
     () =>
-      Array.from({ length: calendrier.nombreSemaines }, (_, i) => {
-        const value = i + 1;
-        return { value, label: weekOptionLabel(value, calendrier), displayLabel: `Semaine ${value}` };
-      }),
-    [calendrier],
+      semaines && semaines.length > 0
+        ? semaines.map((s) => ({
+            value: s.numero,
+            label: `Semaine ${s.numero} · ${weeklyRangeLabel(s.dateDebut, s.dateFin)}`,
+            displayLabel: `Semaine ${s.numero}`,
+            dateDebut: s.dateDebut,
+          }))
+        : Array.from({ length: calendrier.nombreSemaines }, (_, i) => {
+            const value = i + 1;
+            return { value, label: weekOptionLabel(value, calendrier), displayLabel: `Semaine ${value}` };
+          }),
+    [semaines, calendrier],
   );
+  const mondayFor = useCallback(
+    (numero: number): Date => {
+      const recue = semaines?.find((s) => s.numero === numero);
+      if (recue) return dateDepuisIso(recue.dateDebut);
+      const option = weeks.find((w) => w.value === numero);
+      if (option && "dateDebut" in option && option.dateDebut) return dateDepuisIso(option.dateDebut as string);
+      return mondayOfWeek(numero, calendrier);
+    },
+    [semaines, weeks, calendrier],
+  );
+  const currentWeek = useMemo(() => {
+    if (semaines && semaines.length > 0) {
+      const ref = todayFrom(calendrier).getTime();
+      const trouvee = semaines.find((s) => {
+        const d = dateDepuisIso(s.dateDebut).getTime();
+        const f = dateDepuisIso(s.dateFin).getTime();
+        return ref >= d && ref <= f + 86399000;
+      });
+      return trouvee?.numero ?? semaines[0].numero;
+    }
+    return calendrier.semaineCourante;
+  }, [semaines, calendrier]);
   const [week, setWeek] = useState(currentWeek);
+  const sameDayDate = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const today = EDT_DAYS.find((day) => isSlotToday(currentWeek, day.day));
-    return today?.day ?? 1;
+    const today = todayFrom(calendrier);
+    const lundi = mondayFor(currentWeek);
+    const jour = EDT_DAYS.find((day) => sameDayDate(addDays(lundi, day.day - 1), today));
+    return jour?.day ?? 1;
   });
 
   const [grille, setGrille] = useState<GrilleResponse | null>(null);
@@ -185,7 +223,7 @@ export function EmploiDuTempsView({
 
   const loadData = useCallback(async (targetWeek: number, options?: { silent?: boolean; forceGrid?: boolean }) => {
     const silent = Boolean(options?.silent);
-    const monday = mondayOfWeek(targetWeek);
+    const monday = mondayFor(targetWeek);
     const date = toIsoDate(monday);
     const semaine = isoWeekKey(monday);
     const requestId = ++requestIdRef.current;
@@ -259,16 +297,18 @@ export function EmploiDuTempsView({
       setLoading(false);
       setError(caught instanceof EdtLoadError ? caught.kind : "invalid");
     }
-  }, [apiBase, loginHref]);
+  }, [apiBase, loginHref, mondayFor]);
 
   useEffect(() => {
     void loadData(week);
   }, [week, loadData]);
 
   useEffect(() => {
-    const today = EDT_DAYS.find((d) => isSlotToday(week, d.day));
-    setSelectedDay(today?.day ?? 1);
-  }, [week]);
+    const today = todayFrom(calendrier);
+    const lundi = mondayFor(week);
+    const jour = EDT_DAYS.find((d) => sameDayDate(addDays(lundi, d.day - 1), today));
+    setSelectedDay(jour?.day ?? 1);
+  }, [week, mondayFor, calendrier]);
 
   useEffect(() => {
     const revalidate = () => void loadData(week, { silent: true });
@@ -302,7 +342,16 @@ export function EmploiDuTempsView({
 
   const layout = useMemo(() => (grille ? layoutGrille(grille.elements) : null), [grille]);
 
-  const monday = useMemo(() => mondayOfWeek(week), [week]);
+  const monday = useMemo(() => mondayFor(week), [week, mondayFor]);
+  const sectionLabel = (day: number): string => {
+    const date = addDays(monday, day - 1);
+    const today = todayFrom(calendrier);
+    if (sameDayDate(date, today)) return `Aujourd'hui · ${longDayDate(date)}`;
+    const demain = new Date(today);
+    demain.setDate(demain.getDate() + 1);
+    if (sameDayDate(date, demain)) return `Demain · ${longDayDate(date)}`;
+    return longDayDateCapitalized(date);
+  };
 
   const mobileSeances = useMemo(() => {
     if (!layout) return [];
@@ -516,7 +565,7 @@ export function EmploiDuTempsView({
 
       <div className={styles.dayTabs} role="tablist" aria-label="Jours de la semaine">
           {EDT_DAYS.map((day) => {
-            const date = dateOfSlot(week, day.day);
+            const date = addDays(monday, day.day - 1);
             const active = selectedDay === day.day;
             return (
               <button
@@ -554,8 +603,8 @@ export function EmploiDuTempsView({
           </p>
         ) : (
           <>
-            <section id={`edt-jour-${selectedDay}`} aria-label={daySectionLabel(week, selectedDay)}>
-              <h2 className={styles.daySectionTitle}>{daySectionLabel(week, selectedDay)}</h2>
+            <section id={`edt-jour-${selectedDay}`} aria-label={sectionLabel(selectedDay)}>
+              <h2 className={styles.daySectionTitle}>{sectionLabel(selectedDay)}</h2>
               <ul className={styles.sessionList}>
                 {mobileSeances.map((seance) => {
                   const time = layout ? timeOfSeance(seance, layout.byId) : { debut: seance.horaire?.debut ?? "", fin: seance.horaire?.fin ?? "", ordre: 0 };
