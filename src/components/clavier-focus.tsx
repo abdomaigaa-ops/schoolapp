@@ -8,6 +8,10 @@ import { useEffect } from "react";
  * viewport quand le clavier s'ouvre. Pose data-clavier="ouvert" sur la
  * coquille .phone quand un champ de saisie a le focus, l'enlève quand le
  * focus quitte tous les champs. Le CSS mobile s'appuie sur cet attribut.
+ *
+ * Le clavier reste ouvert quand le focus passe sur un bouton ou un lien de
+ * la page : sinon la mise en page changerait entre l'appui et le relâché du
+ * doigt, et le bouton « Se connecter » ne recevrait pas le clic.
  */
 function estChampSaisie(cible: EventTarget | null): boolean {
   if (!(cible instanceof HTMLElement)) return false;
@@ -16,6 +20,11 @@ function estChampSaisie(cible: EventTarget | null): boolean {
     return !["checkbox", "radio", "button", "submit", "reset", "file"].includes(cible.type);
   }
   return cible.isContentEditable;
+}
+
+function estCommande(cible: EventTarget | null): boolean {
+  if (!(cible instanceof HTMLElement)) return false;
+  return cible.closest("button, a, label") !== null;
 }
 
 function coquille(): HTMLElement | null {
@@ -30,7 +39,7 @@ export function ClavierFocus() {
     };
     const surBlur = (e: FocusEvent) => {
       const suivant = e.relatedTarget;
-      if (estChampSaisie(suivant)) return;
+      if (estChampSaisie(suivant) || estCommande(suivant)) return;
       coquille()?.removeAttribute("data-clavier");
     };
     document.addEventListener("focusin", surFocus);
