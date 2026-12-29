@@ -1,0 +1,107 @@
+name: Mesures de charge
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+
+jobs:
+  charge:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: schoolapp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public
+      PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+          cache: npm
+      - run: npm ci
+      - name: Generer les mots de passe de test ephemeres
+        run: |
+          student_password="$(openssl rand -hex 24)"
+          teacher_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$student_password"
+          echo "::add-mask::$teacher_password"
+          {
+            echo "DEMO_PASSWORD=$student_password"
+            echo "DEMO_TEACHER_PASSWORD=$teacher_password"
+          } >> "$GITHUB_ENV"
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - name: Charger les donnees de demonstration
+        run: node prisma/seed.mjs
+      - run: npm run build
+      - name: Creer une session de test
+        run: |
+          node -e "
+            const { PrismaClient } = require('@prisma/client');
+            const { createHash, randomBytes } = require('node:crypto');
+            const db = new PrismaClient();
+            (async () => {
+              const token = randomBytes(32).toString('base64url');
+              const hash = createHash('sha256').update(token).digest('hex');
+              const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+              await db.studentSession.create({ data: { studentId: 'ETU2400001', tokenHash: hash, expiresAt } });
+              console.log(token);
+              await db.\$disconnect();
+            })();
+          " > /tmp/session_token.txt
+          echo "SESSION_TOKEN=$(cat /tmp/session_token.txt)" >> "$GITHUB_ENV"
+      - name: Demarrer le serveur
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3000/connexion >/dev/null; then echo "serveur pret"; break; fi
+            sleep 2
+          done
+      - name: Installer k6
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6
+      - name: Mesure normale (50 utilisateurs)
+        run: |
+          k6 run --vus 50 --duration 2m \
+            -e BASE_URL=http://127.0.0.1:3000 \
+            -e SESSION_COOKIE="${{ env.SESSION_TOKEN }}" \
+            tests/load/load-test.js || true
+        continue-on-error: true
+      - name: Mesure pic (200 utilisateurs)
+        run: |
+          k6 run --vus 200 --duration 2m \
+            -e BASE_URL=http://127.0.0.1:3000 \
+            -e SESSION_COOKIE="${{ env.SESSION_TOKEN }}" \
+            tests/load/load-test.js || true
+        continue-on-error: true
+      - name: Mesure rupture (500 utilisateurs)
+        run: |
+          k6 run --vus 500 --duration 2m \
+            -e BASE_URL=http://127.0.0.1:3000 \
+            -e SESSION_COOKIE="${{ env.SESSION_TOKEN }}" \
+            tests/load/load-test.js || true
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesures-charge
+          path: |
+            *.json
+            server.log
