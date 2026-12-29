@@ -3,6 +3,7 @@ import { ErreurApi } from "@/features/encadrement/server/http";
 import { getLocalCentralClient, type IncidentView } from "@/features/doctorant/server/central-client";
 import { typeFichierDocument } from "@/features/encadrement/server/documents-service";
 import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
+import { filtrerParPeriodeActive } from "./periodes";
 
 const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
 
@@ -10,8 +11,11 @@ const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
 // pour l'appel des surveillances (données seed-uam.mjs : eval_tp_1).
 const EVAL_TP_DEMO_ID = "eval_tp_1";
 
-export function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
-  return getLocalCentralClient().getSurveillancesEnseignant(teacherId);
+export async function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
+  const liste = await getLocalCentralClient().getSurveillancesEnseignant(teacherId);
+  // Visibilité : période de surveillance activée par le central +
+  // au moins une surveillance de cette personne dans la période.
+  return filtrerParPeriodeActive(liste);
 }
 
 async function survAutorisee(teacherId: string, surveillanceId: string): Promise<SurveillanceView> {

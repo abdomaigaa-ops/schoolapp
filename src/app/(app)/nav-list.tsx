@@ -14,6 +14,8 @@ type Props = {
   semester: string;
   /** Vrai quand la campagne est ouverte ou le classement validé. */
   choixFiliereActif: boolean;
+  /** Vrai quand l'étudiant est concerné par la campagne de choix de filière. */
+  choixFiliereConcerne?: boolean;
   /** "drawer" : tiroir mobile ; "sidebar" : menu latéral permanent. */
   variant: "drawer" | "sidebar";
   /** Appelé au clic sur une entrée (fermeture du tiroir). */
@@ -31,6 +33,7 @@ export function NavList({
   program,
   semester,
   choixFiliereActif,
+  choixFiliereConcerne = false,
   variant,
   onNavigate,
   onClose,
@@ -92,7 +95,7 @@ export function NavList({
         style={{ overflowY: "auto", overscrollBehavior: "none" }}
       >
         <ul className="flex w-full flex-col justify-evenly" style={{ flex: "1 0 auto" }}>
-          {ENTREES_MENU.filter((e) => e.id !== "choix-filiere" || vocNav.orientationEntree !== null).map((entree) => {
+          {ENTREES_MENU.filter((e) => e.id !== "choix-filiere" || (vocNav.orientationEntree !== null && choixFiliereConcerne)).map((entree) => {
             const active = pathname === entree.route || pathname.startsWith(`${entree.route}/`);
             const inactive = entreeInactive(entree, choixFiliereActif);
             const Icone = entree.Icone;

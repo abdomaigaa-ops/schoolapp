@@ -119,6 +119,16 @@ function monthShort(date: Date): string {
   return date.toLocaleDateString("fr-FR", { month: "short" });
 }
 
+/** Plage de dates reçues du central : « 14 – 20 déc. » ou « 28 sept. – 4 oct. ». */
+export function weeklyRangeLabel(dateDebutIso: string, dateFinIso: string): string {
+  const start = dateDepuisIso(dateDebutIso);
+  const end = dateDepuisIso(dateFinIso);
+  if (start.getMonth() === end.getMonth()) {
+    return `${start.getDate()} – ${end.getDate()} ${monthShort(start)}`;
+  }
+  return `${start.getDate()} ${monthShort(start)} – ${end.getDate()} ${monthShort(end)}`;
+}
+
 /** Plage de la semaine : « 14 – 20 déc. » ou « 28 sept. – 4 oct. ». */
 export function weekRangeLabel(week: number, calendrier: CalendrierPedagogique = getCalendrierActif()): string {
   const start = mondayOfWeek(week, calendrier);

@@ -33,11 +33,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // État de l'entrée « Choix de filière » : étudiant concerné et campagne ouverte.
   const etudiant = await etudiantCourant();
   const campagne = await campagneActive();
-  const choixFiliereActif =
+  const choixFiliereConcerne =
     etudiant !== null &&
     campagne !== null &&
-    estConcerne(etudiant, campagne) &&
-    estOuverte(campagne, new Date());
+    estConcerne(etudiant, campagne);
+  const choixFiliereActif =
+    choixFiliereConcerne &&
+    estOuverte(campagne!, new Date());
 
   const initials = `${student.firstName.charAt(0)}${student.lastName.charAt(0)}`.toUpperCase();
   const fullName = `${student.firstName} ${student.lastName}`;
@@ -68,6 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           program={enteteMenuLayout}
           semester="S3"
           choixFiliereActif={choixFiliereActif}
+          choixFiliereConcerne={choixFiliereConcerne}
           variant="sidebar"
         />
       </aside>
@@ -77,6 +80,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             program={enteteMenuLayout}
             semester="S3"
             choixFiliereActif={choixFiliereActif}
+            choixFiliereConcerne={choixFiliereConcerne}
           />
           <SidebarToggle />
         </div>
