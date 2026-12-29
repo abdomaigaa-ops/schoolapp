@@ -39,6 +39,151 @@ paths:
           description: Type de contenu différent de application/json
         '500':
           description: Erreur serveur
+  /api/v1/central/reinitialisations:
+    get:
+      summary: File d'attente « mot de passe oublié » (lue par le central)
+      description: Authentifiée par clé centrale. Retourne les demandes saisies dans le web, avec l'e-mail personnel SAISI (jamais celui enregistré à l'inscription).
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: statut
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [en_attente, acceptee, refusee]
+      responses:
+        '200':
+          description: Demandes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [demandes]
+                properties:
+                  demandes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DemandeReinitialisation'
+              example:
+                demandes:
+                  - id: dem_1
+                    identifiant: MAT-2026-001
+                    nom: Diallo
+                    prenom: Awa
+                    emailAcademique: awa.diallo@uam.test
+                    emailPersonnel: awa.perso@mail.test
+                    statut: en_attente
+                    signalement: true
+                    signalementMotif: e-mail personnel saisi différent de celui enregistré
+                    creeLe: '2026-12-29T09:00:00.000Z'
+                    traiteeLe: null
+        '401':
+          description: Clé invalide
+  /api/v1/central/reinitialisations/{id}/decision:
+    post:
+      summary: Décision du central sur une demande de réinitialisation
+      description: Le central vérifie l'identité. En cas d'acceptation, il génère lui-même le mot de passe provisoire, l'envoie uniquement à l'e-mail personnel enregistré et le transmet par synchronisation (entité compte ou enseignant, champs motDePasseProvisoire et motDePasseExpireLe). La réponse ne contient jamais de mot de passe.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [accepter, refuser]
+                traiteePar:
+                  type: string
+                  maxLength: 160
+            example:
+              decision: accepter
+              traiteePar: scolarite
+      responses:
+        '200':
+          description: Décision enregistrée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  demande:
+                    $ref: '#/components/schemas/DemandeReinitialisation'
+        '400':
+          description: Corps ou décision invalide
+        '401':
+          description: Clé invalide
+        '404':
+          description: Demande introuvable
+        '409':
+          description: Demande déjà traitée
+        '415':
+          description: Type de contenu différent de application/json
+  /api/v1/central/reinitialisations/{id}/simuler:
+    post:
+      summary: Central simulé (démonstration uniquement)
+      description: Refusé (403) en mode central HTTP. Accepte ou refuse une demande ; en cas d'acceptation, génère un mot de passe provisoire en mémoire, l'applique haché et simule l'envoi vers l'e-mail personnel enregistré. La réponse ne contient jamais le mot de passe.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [accepter, refuser]
+            example:
+              decision: accepter
+      responses:
+        '200':
+          description: Décision simulée (sans secret)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statut:
+                    type: string
+                    enum: [acceptee, refusee]
+                  emailEnvoye:
+                    type: boolean
+        '400':
+          description: Corps invalide
+        '401':
+          description: Clé invalide
+        '403':
+          description: Indisponible en mode central HTTP
+        '404':
+          description: Demande introuvable
+        '409':
+          description: Demande déjà traitée
+        '415':
+          description: Type de contenu différent de application/json
   /api/v1/central/documents:
     post:
       summary: Recevoir une version de document officiel
@@ -228,7 +373,7 @@ components:
           maxLength: 200
         entite:
           type: string
-          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement]
+          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant]
         idCentral:
           type: string
           minLength: 1
@@ -267,7 +412,52 @@ components:
             appel: [slotId, teacherId, entries]
             message: [conversationId, texte]
             signalement: [slotId, teacherId, type, motif]
-          x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce]
+            affectationCentrale: [studentId, ue, ueTitre, type, groupes, responsableId, responsableNom, du, au, statut]
+            surveillance: [intitule, ue, ueTitre, date, debut, fin, salle, effectif, surveillants, consignes]
+            presence: [surveillanceId, etudiantId, statut]
+            incident: [surveillanceId, texte, creePar]
+            semaine: [semestre, numero, dateDebut, dateFin]
+            periodeSurveillance: [du, au]
+            campagne: [ouvertureLe, clotureLe, niveauxConcernes, filieres]
+            enseignant: [teacherNumber, firstName, lastName, email]
+          x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, semaine, periodeSurveillance, campagne]
+          x-entityConstraints:
+            semaine: 'numero entier 1..60, semestre non vide, dateDebut <= dateFin, affichee booleen'
+            periodeSurveillance: 'du <= au, active booleen, libelle facultatif'
+            campagne: 'ouvertureLe < clotureLe, niveauxConcernes texte ou liste non vide, filieres liste non vide de {nom, position}'
+            compte/enseignant: 'email valide, personalEmail valide ou null, motDePasseProvisoire (10..200 caracteres) accompagne de motDePasseExpireLe ISO; un mot de passe provisoire recu est hache immediatement et n apparait jamais dans le journal'
+          x-entityExamples:
+            semaine:
+              semestre: S3
+              numero: 1
+              dateDebut: '2026-10-05'
+              dateFin: '2026-10-11'
+              affichee: true
+            periodeSurveillance:
+              libelle: Examens S3
+              du: '2026-12-01'
+              au: '2027-02-28'
+              active: true
+            campagne:
+              ouvertureLe: '2026-12-08T08:00:00Z'
+              clotureLe: '2026-12-31T23:59:00Z'
+              niveauxConcernes: [Licence 2]
+              filieres:
+                - nom: Informatique
+                  position: 1
+            compte:
+              studentNumber: MAT-2026-001
+              firstName: Awa
+              lastName: Diallo
+              email: awa.diallo@uam.test
+              personalEmail: awa.perso@mail.test
+              program: FAST - Licence 2 MPI
+              level: Licence 2
+              group: MPI-2
+              startYear: 2026/2027
+              enrollmentStatus: INSCRIT
+              motDePasseProvisoire: 'Exemple-Provisoire-2026'
+              motDePasseExpireLe: '2027-01-05T10:00:00Z'
           x-maxTextFieldLength: 100000
           description: >-
             Les champs requis sont listés par entité dans x-requiredFieldsByEntity;
@@ -284,6 +474,39 @@ components:
         annule:
           type: boolean
           description: Doit correspondre à operation=annuler.
+    DemandeReinitialisation:
+      type: object
+      properties:
+        id:
+          type: string
+        identifiant:
+          type: string
+        nom:
+          type: string
+        prenom:
+          type: string
+        emailAcademique:
+          type: string
+          format: email
+        emailPersonnel:
+          type: string
+          format: email
+          description: Adresse saisie dans le formulaire (jamais celle enregistrée à l'inscription).
+        statut:
+          type: string
+          enum: [en_attente, acceptee, refusee]
+        signalement:
+          type: boolean
+        signalementMotif:
+          type: string
+          nullable: true
+        creeLe:
+          type: string
+          format: date-time
+        traiteeLe:
+          type: string
+          format: date-time
+          nullable: true
     ResultatReception:
       type: object
       properties:
