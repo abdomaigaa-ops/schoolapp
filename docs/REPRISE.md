@@ -20,52 +20,79 @@
 - Reste : rien cÃ´tÃ© Ã©tudiant (accueil et connexion exclus).
 
 ### Retouches Ã©tudiant â€” FAITES
-- Choix de filiÃ¨re : sous-titre court (`Classement Â· reste`) sans la date quand le pied de page ou le corps l'affiche ; la date limite reste dans le sous-titre quand le classement est validÃ©.
-- `EnTetePilote` : grille avec colonne rÃ©servÃ©e au bouton Ã  droite ; le titre et le sous-titre restent dans leur colonne et s'ellipsent avec Â« â€¦ Â». Hauteur 60 px inchangÃ©e. Aucun chevauchement Ã  320, 375 et 414 px.
-
-### Espace enseignant â€” TERMINÃ‰
-- Tableau de bord, annonces (liste + dÃ©tail), emploi du temps (liste, dÃ©tail du crÃ©neau, appel, signalement)
-- enseignements (liste + dÃ©tail du groupe), notes (liste + fiche de notes)
-- surveillances (liste, consignes, appel, incident) : `SurveillancesListeView` accepte `backHref`/`backParent`
-- encadrement : liste, dÃ©tail, jalons, rÃ©unions (nouvelle), documents, notifications (filtre dans l'en-tÃªte)
-- messagerie : dossiers, correspondants, fils (recherche dans l'en-tÃªte), brouillons, composeur (`onBack` enregistre le brouillon), fil de messages (barre d'actions sous l'en-tÃªte), Â« Message introuvable Â»
-- support de cours : liste et vue cours (`rootBackHref="/enseignant/support-de-cours"`, `rootBackParent="Supports de cours"`)
-- profil
-- Retouches du composant partagÃ© : `EnTetePilote` et `BoutonRetour` acceptent `onBack` optionnel (retour personnalisÃ© du composeur).
-- Reste : rien cÃ´tÃ© enseignant (accueil et connexion exclus).
-
-### Espace doctorant â€” TERMINÃ‰
-- Tableau de bord : cartes et hÃ©ros inchangÃ©s (pas d'en-tÃªte de page).
-- annonces (liste + dÃ©tail), emploi du temps (liste, dÃ©tail du crÃ©neau, appel, signalement)
-- affectations, ma thÃ¨se (accueil, jalons, rÃ©unions, documents + vue dossiers), notes (liste + feuille de notes)
-- surveillances (liste, consignes, appel, incident) : `backHref`/`backParent` passÃ©s Ã  `SurveillancesListeView`
-- support de cours : liste et vue cours (`rootBackHref="/doctorant/support-de-cours"`, `rootBackParent="Supports de cours"`)
-- messagerie : dossiers, correspondants, fils (recherche dans l'en-tÃªte), brouillons, composeur, fil de messages, Â« Message introuvable Â»
-  - `MailFoldersScreen` dÃ©duit la racine du retour de `basePath` (`/doctorant/messages` â†’ `/doctorant`, `/enseignant/messages` â†’ `/enseignant`).
-- notifications, profil
-- Retouches du composant partagÃ© : aucune de plus pour le doctorant.
-- Reste : rien cÃ´tÃ© doctorant (accueil et connexion exclus).
-
-## Tests
-- `tests/retour-pilote.test.ts`, `tests/retour-annonces.test.ts`, `tests/retour-doctorant*.test.ts`, `tests/retour-notifications.test.ts` adaptÃ©s Ã  `EnTetePilote` / `backHref`.
-
-## LOT 1 â€” DonnÃ©es de dÃ©mo cohÃ©rentes (en cours)
-- Enseignant : ajout de 3 affectations formelles (edtMat/edtInf/edtPhy â†’ teacher1) dans `prisma/seed-uam.mjs` pour corriger "3 enseignements vs 6 matiÃ¨res de support".
-- Doctorant : ajout d'aff_203 et surv_30 pour ETU2200031 (Fatouma) dans `prisma/seed-uam.mjs`.
-- `moi.ts` : ECOLE_DOCTORALE_UAM et EVAL_TP_DEMO_ID extraits en constantes documentÃ©es (poussÃ©, commit 0c1aa516).
-- `surveillances.ts` : EVAL_TP_DEMO_ID extrait en constante documentÃ©e (poussÃ©, commit 32c3ab45).
-- seed-uam.mjs : push bloquÃ© par taille (52 Ko) â€” Ã  rÃ©essayer. Fichier distant temporairement corrompu (double-encodage UTF-8, 17 Ko au lieu de 50 Ko). Ã€ restaurer.
-
-## LOT 2 â€” PropretÃ© (fait)
-- RÃ©intÃ©gration affichage-cibles.css : corrections dÃ©jÃ  dans globals.css (commit 98aab4e). Import retirÃ© de layout.tsx, fichier supprimÃ© (commit 2c78ae60). Build et tests verts.
-- Appels central restants dans src/lib/central/ : config.ts, configuration.ts, http.ts, relais.ts â€” volontaires pour le mode HTTP optionnel (CENTRAL_CLIENT=http). Consultation utilise la base locale (Ã©tape 8). DocumentÃ© dans docs/APPELS-CENTRAL-RESTANTS.md.
-
-## LOT 3 â€” Recette et charge (non fait)
-- ExÃ©cuter docs/RECETTE-ETAPE10.md pour les trois espaces.
-- Mesures de charge (normal, pic, rupture) dans GitHub Actions avec PostgreSQL.
-
-## Prochaines Ã©tapes
-1. Restaurer seed-uam.mjs sur le distant (fichier corrompu).
-2. VÃ©rifier que les compteurs d'accueil correspondent aux listes.
-3. ExÃ©cuter la recette et les mesures de charge.
-4. Mettre Ã  jour ce fichier et pousser.
+- Choix de filiÃ¨re : sous-titre court (`Classement BÃ  reste`) sans la date quand le pied de page ou le corps l'affiche ; la date limite reste dans le sous-titre quand le classement est validÃ©.
+- `DU]T[İXˆÜš[H]™XÈÛÛÛ›™H°ê\Ù\°êYH]H›İ]Ûˆ0è›Ú]HÈH]™H]HÛİ\Ë]]™H™\İ[[œÈ]\ˆÛÛÛ›™H]ÉÙ[\Ù[]™XÈ0ªÈ8 )ˆ0®Ëˆ]]]\ˆŒ[˜Ú[™ğêYKˆ]Xİ[ˆÚ]˜]XÚ[Y[0èÌŒÍÍH]M‚‚ˆÈÈÈ\ÜXÙH[œÙZYÛ˜[8 %T“RS°âB‹HX›X]HH›Ü™[››Û˜Ù\È
+\İH
+È0ê]Z[
+K[\ÚHH[\È
+\İK0ê]Z[HÜ°ê[™X]K\[ÚYÛ˜[[Y[
+B‹H[œÙZYÛ™[Y[È
+\İH
+È0ê]Z[HÜ›İ\JK›İ\È
+\İH
+ÈšXÚHH›İ\ÊB‹Hİ\™Z[[˜Ù\È
+\İKÛÛœÚYÛ™\Ë\[[˜ÚY[
+Hˆİ\™Z[[˜Ù\Ó\İUšY]ØXØÙ\H˜XÚÒ™Y˜Ø˜XÚÔ\™[‹H[˜ØY™[Y[ˆ\İK0ê]Z[˜[ÛœË°ê][š[ÛœÈ
+›İ]™[JKØİ[Y[Ë›İYšXØ][ÛœÈ
+š[™H[œÈ	Ù[‹]0êJB‹HY\ÜØYÙ\šYHˆÜÜÚY\œËÛÜœ™\ÜÛ™[Ëš[È
+™XÚ\˜ÚH[œÈ	Ù[‹]0êJKœ›İZ[ÛœËÛÛ\ÜÙ]\ˆ
+Û˜XÚØ[œ™YÚ\İ™HHœ›İZ[ÛŠKš[HY\ÜØYÙ\È
+˜\œ™H	ØXİ[ÛœÈÛİ\È	Ù[‹]0êJK0ªÈY\ÜØYÙH[›İ]˜X›H0®Â‹Hİ\ÜHÛİ\œÈˆ\İH]YHÛİ\œÈ
+›Ûİ˜XÚÒ™YH‹Ù[œÙZYÛ˜[Üİ\ÜYKXÛİ\œÈ˜›Ûİ˜XÚÔ\™[H”İ\ÜÈHÛİ\œÈ˜
+B‹H›Ùš[‹H™]İXÚ\ÈHÛÛ\ÜØ[\YğêHˆ[•]T[İX]›İ]Û”™]İ\˜XØÙ\[Û˜XÚØÜ[Û›™[
+™]İ\ˆ\œÛÛ›˜[\ğêHHÛÛ\ÜÙ]\ŠK‚‹H™\İHˆšY[ˆğí0êH[œÙZYÛ˜[
+XØİYZ[]ÛÛ›™^[Ûˆ^Û\ÊK‚‚ˆÈÈÈ\ÜXÙHØİÜ˜[8 %T“RS°âB‹HX›X]HH›Ü™ˆØ\\È]0ê\›ÜÈ[˜Ú[™ğê\È
+\È	Ù[‹]]HHYÙJK‚‹H[››Û˜Ù\È
+\İH
+È0ê]Z[
+K[\ÚHH[\È
+\İK0ê]Z[HÜ°ê[™X]K\[ÚYÛ˜[[Y[
+B‹HY™™Xİ][ÛœËXH\ÙH
+XØİYZ[˜[ÛœË°ê][š[ÛœËØİ[Y[È
+ÈYHÜÜÚY\œÊK›İ\È
+\İH
+È™]Z[HH›İ\ÊB‹Hİ\™Z[[˜Ù\È
+\İKÛÛœÚYÛ™\Ë\[[˜ÚY[
+Hˆ˜XÚÒ™Y˜Ø˜XÚÔ\™[\Üğê\È0èİ\™Z[[˜Ù\Ó\İUšY]Ø‹Hİ\ÜHÛİ\œÈˆ\İH]YHÛİ\œÈ
+›Ûİ˜XÚÒ™YH‹ÙØİÜ˜[Üİ\ÜYKXÛİ\œÈ˜›Ûİ˜XÚÔ\™[H”İ\ÜÈHÛİ\œÈ˜
+B‹HY\ÜØYÙ\šYHˆÜÜÚY\œËÛÜœ™\ÜÛ™[Ëš[È
+™XÚ\˜ÚH[œÈ	Ù[‹]0êJKœ›İZ[ÛœËÛÛ\ÜÙ]\‹š[HY\ÜØYÙ\Ë0®ÈY\ÜØYÙH[›İ]˜X›H0®ÈHXZ[›Û\œÔØÜ™Y[˜0êYZ]H˜XÚ[™HH™]İ\ˆH˜\ÙT]
+ÙØİÜ˜[ÛY\ÜØYÙ\Ø8¡¤ˆÙØİÜ˜[Ù[œÙZYÛ˜[ÛY\ÜØYÙ\Ø8¡¤ˆÙ[œÙZYÛ˜[
+K‚‹H›İYšXØ][ÛœË›Ùš[‹H™]İXÚ\ÈHÛÛ\ÜØ[\YğêHˆ]Xİ[™HH\Èİ\ˆHØİÜ˜[‚‹H™\İHˆšY[ˆğí0êHØİÜ˜[
+XØİYZ[]ÛÛ›™^[Ûˆ^Û\ÊK‚‚ˆÈÈ\İÂ‹H\İËÜ™]İ\‹\[İK\İØ\İËÜ™]İ\‹X[››Û˜Ù\Ë\İØ\İËÜ™]İ\‹YØİÜ˜[
+‹\İØ\İËÜ™]İ\‹[›İYšXØ][ÛœË\İØY\0ê\È0è[•]T[İXÈ˜XÚÒ™Y˜‚‚ˆÈÈÕH8 %Û›°êY\ÈH0ê[[ÈÛÚ0ê\™[\È
+˜Z]
+B‹H[œÙZYÛ˜[ˆÈY™™Xİ][ÛœÈ›Ü›Y[\È
+YX]ÙY[™‹ÙYH8¡¤ˆXXÚ\ŒJHZ›İ]0êY\È[œÈš\ÛXKÜÙYY]X[K›ZœØˆ°ê\šYšpêHˆ[œÙZYÛ™[Y[ÈH‹İ\ÜHÛİ\œÈHˆ
+\È	ğêXØ\
+K‚‹HØİÜ˜[ˆY™—ÌŒÈ]İ\—ÌÌZ›İ]0ê\Èİ\ˆULŒŒÌH
+˜]İ[XJKˆ°ê\šYšpêHˆHY™™Xİ][Û‹Hİ\™Z[[˜ÙK‚‹H[ÚKØˆPÓÓWÑĞÕÔSWÕPSH]USÕÑSS×ÒQ^˜Z]È[ˆÛÛœİ[\ÈØİ[Y[0êY\Ë‚‹Hİ\™Z[[˜Ù\ËØˆUSÕÑSS×ÒQ^˜Z][ˆÛÛœİ[HØİ[Y[0êYK‚‹HÙYY]X[K›ZœÈˆ™\İ]\°êHİ\ˆH\İ[
+ÛÛ[Z]ÎLYNNŠKˆ\XÚXÚÈ]\İÈ™\Ë‚‹HÛÛ\]\œÈ	ØXØİYZ[°ê\šYšpê\Èˆ›İ\È0èØZ\Ú\ˆ
+XXÚ\ŠHHUSÛİ[İ\™Z[[˜Ù\È
+ØİÜ˜[
+HH\İH[™İ‚‚ˆÈÈÕˆ8 %›Ü™]0êH
+˜Z]
+B‹H°êZ[0êYÜ˜][ÛˆY™šXÚYÙKXÚX›\Ë˜ÜÜÈˆÛÜœ™Xİ[ÛœÈ0êZ°è[œÈÛØ˜[Ë˜ÜÜÈ
+ÛÛ[Z]NXXJKˆ[\Ü™]\°êHH^[İ]ŞšXÚY\ˆİ\š[pêH
+ÛÛ[Z]˜ÍÎYMŒ
+Kˆ°êÛ\È°ê\šYšpêY\Èˆ˜ÛÛ\İ]\Ë™\ÚX›İÛN˜™Y›Ü™KÎ˜Y\‹›[ÙXÛÛÈ˜ÛÛ\İ]\È°ê\Ù[\È[œÈÛØ˜[Ë˜ÜÜËˆZ[]\İÈ™\Ë‚‹H\[ÈÙ[˜[™\İ[È[œÈÜ˜ËÛX‹ØÙ[˜[ÈˆÛÛ™šYËÈ
+ÛÛ[]]]]\ˆØØ[Ú
+KÛÛ™šYİ\˜][Û‹È
+ÛÛ™šYÈÜ[Û›™[HšXH
+KÈ
+ÛY[
+K™[Z\ËÈ
+\™QšXÚY\Ù[˜[™[^Y\“İQ\œ™]\ˆ8 %ÛÛ›™Xİ]\ˆİ\ˆH[ÙH]\İÈ[YÜ˜][Û‹XÙ[˜[JKˆ›ÛÛZ\™\Èİ\ˆH[ÙHÜ[Û›™[
+ÑS•SĞÓQS•Z
+KˆÛÛœİ[][Ûˆ][\ÙHH˜\ÙHØØ[H
+0ê]\H
+KˆØİ[Y[0êH[œÈØÜËĞTSËPÑS•ST‘TÕS•Ë›Y‚‚ˆÈÈÕÈ8 %™XÙ]H]Ú\™ÙH
+\Y[
+B‹H™XÙ]Hˆ›İØÛÛH[œÈØÜËÔ‘PÑUKQUTLL›Yˆ°ê\šYšXØ][ÛœÈØØ[\ÈˆZ[ÒË\XÚXÚÈÒËÈ\İÈ\Üğê\ËˆL‘H^]ÜšYÚ›Ü]pêH
+ÙXšÚ]›Ûˆ[œİ[X›H[œÈ	Ù[š\›Û›™[Y[“H8 %Xœ˜Z\šY\ÈŞ\İ0êYHX[œ]X[\ÊKˆÒHÚ]XˆXİ[ÛœÈ0è^0êXİ]\ˆİ\ˆH™XÙ]HÛÛ\0êK‚‹HY\İ\™\ÈHÚ\™ÙHˆ\İ0êÙ\È[œÈØÜËĞÒT‘ÑKRTÕTÑTË›Yˆ›Ûˆ^0êXİ]X›\È[œÈH“H
+\È	Ûİ][HÚ\™ÙH[œİ[0êK[›™\ˆÚ]XˆXİ[ÛœÈ›ÛˆXØÙ\ÜÚX›JKˆ0à^0êXİ]\ˆ[œÈÚ]XˆXİ[ÛœÈ]™XÈÜİÜ™TÔS‚‹H[Z]\ÈØİ[Y[0êY\È[œÈØÜËÔ‘PÑUKQUTLL›YÙXİ[ÛˆË‚‚ˆÈÈ›ØÚZ[™\È0ê]\\ÂŒKˆ^0êXİ]\ˆH™XÙ]HÛÛ\0êH
+ØÜËÔ‘PÑUKQUTLL›Y
+H[œÈÚ]XˆXİ[ÛœÈ
+ÙXšÚ]\ÜÛšX›JK‚Œ‹ˆ^0êXİ]\ˆ\ÈY\İ\™\ÈHÚ\™ÙH
+›Ü›X[XË\\™JH[œÈÚ]XˆXİ[ÛœÈ]™XÈÜİÜ™TÔS‚ŒËˆY]™H0è›İ\ˆØÜËÔ‘T’TÑK›Y]ØÜËÔÕRU’KRT“SÓ’TĞUSÓ‹›Y\°êÈ]˜[˜Ù[Y[‚ˆİ\ÜÙ\ˆ\ÈšXÚY\œÈ™\İ[È
+[ÚKËİ\™Z[[˜Ù\ËÊK‚
