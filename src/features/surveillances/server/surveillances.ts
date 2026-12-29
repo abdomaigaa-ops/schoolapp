@@ -7,7 +7,7 @@ import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
 const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
 
 // Évaluation TP de démonstration dont la liste d'étudiants sert de registre
-// pour l'appel des surveillances (dongées seed-uam.mjs : eval_tp_1).
+// pour l'appel des surveillances (données seed-uam.mjs : eval_tp_1).
 const EVAL_TP_DEMO_ID = "eval_tp_1";
 
 export function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
