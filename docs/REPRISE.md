@@ -1,98 +1,12 @@
-# Reprise â€” Harmonisation des en-tÃªtes U-Connect
+# Reprise Ã¢â‚¬â€ Harmonisation des en-tÃƒÂªtes U-Connect
 
-## Ã‰tat
+## Ãƒâ€°tat
 - Branche de travail : `fix/sync-conflict-preserves-db`. Jamais de push sur main ni miroir.
-- CI verte (typecheck, build, tests) vÃ©rifiÃ©e sur le commit de report et les lots.
-- Composant partagÃ© `EnTetePilote` (`src/components/en-tete-pilote.tsx`) avec prop `backHref`.
-- `retourHref` renommÃ© en `backHref` partout.
-- FlÃ¨che : icÃ´ne 24 px, trait 2,25, visible Ã  12 px du bord gauche, titre Ã  30 px.
-- En-tÃªte : 60 px, box-sizing border-box, padding 8 px 16 px 4 px.
-- Emploi du temps : un seul trait sous l'en-tÃªte, sans espace en double.
-- `surveillances-ui.tsx` : vÃ©rifiÃ© complet par rapport Ã  sa derniÃ¨re version complÃ¨te de la branche (32b80c62) ; seul l'en-tÃªte change.
+- CI verte (typecheck, build, tests) vÃƒÂ©rifiÃƒÂ©e sur le commit de report et les lots.
 
-## GÃ©nÃ©ralisation de l'en-tÃªte
-
-### Espace Ã©tudiant â€” TERMINÃ‰ ET VALIDÃ‰
-- annonces (liste + dÃ©tail), documents, emploi du temps (liste + dÃ©tail du crÃ©neau)
-- notes, historique, cours
-- absences (Ã©cole + LMD), notifications
-- profil, sanctions (liste + dÃ©tail), support de cours (liste + vue), choix de filiÃ¨re
-- Reste : rien cÃ´tÃ© Ã©tudiant (accueil et connexion exclus).
-
-### Retouches Ã©tudiant â€” FAITES
-- Choix de filiÃ¨re : sous-titre court (`Classement BÃ  reste`) sans la date quand le pied de page ou le corps l'affiche ; la date limite reste dans le sous-titre quand le classement est validÃ©.
-- `DU]T[İXˆÜš[H]™XÈÛÛÛ›™H°ê\Ù\°êYH]H›İ]Ûˆ0è›Ú]HÈH]™H]HÛİ\Ë]]™H™\İ[[œÈ]\ˆÛÛÛ›™H]ÉÙ[\Ù[]™XÈ0ªÈ8 )ˆ0®Ëˆ]]]\ˆŒ[˜Ú[™ğêYKˆ]Xİ[ˆÚ]˜]XÚ[Y[0èÌŒÍÍH]M‚‚ˆÈÈÈ\ÜXÙH[œÙZYÛ˜[8 %T“RS°âB‹HX›X]HH›Ü™[››Û˜Ù\È
-\İH
-È0ê]Z[
-K[\ÚHH[\È
-\İK0ê]Z[HÜ°ê[™X]K\[ÚYÛ˜[[Y[
-B‹H[œÙZYÛ™[Y[È
-\İH
-È0ê]Z[HÜ›İ\JK›İ\È
-\İH
-ÈšXÚHH›İ\ÊB‹Hİ\™Z[[˜Ù\È
-\İKÛÛœÚYÛ™\Ë\[[˜ÚY[
-Hˆİ\™Z[[˜Ù\Ó\İUšY]ØXØÙ\H˜XÚÒ™Y˜Ø˜XÚÔ\™[‹H[˜ØY™[Y[ˆ\İK0ê]Z[˜[ÛœË°ê][š[ÛœÈ
-›İ]™[JKØİ[Y[Ë›İYšXØ][ÛœÈ
-š[™H[œÈ	Ù[‹]0êJB‹HY\ÜØYÙ\šYHˆÜÜÚY\œËÛÜœ™\ÜÛ™[Ëš[È
-™XÚ\˜ÚH[œÈ	Ù[‹]0êJKœ›İZ[ÛœËÛÛ\ÜÙ]\ˆ
-Û˜XÚØ[œ™YÚ\İ™HHœ›İZ[ÛŠKš[HY\ÜØYÙ\È
-˜\œ™H	ØXİ[ÛœÈÛİ\È	Ù[‹]0êJK0ªÈY\ÜØYÙH[›İ]˜X›H0®Â‹Hİ\ÜHÛİ\œÈˆ\İH]YHÛİ\œÈ
-›Ûİ˜XÚÒ™YH‹Ù[œÙZYÛ˜[Üİ\ÜYKXÛİ\œÈ˜›Ûİ˜XÚÔ\™[H”İ\ÜÈHÛİ\œÈ˜
-B‹H›Ùš[‹H™]İXÚ\ÈHÛÛ\ÜØ[\YğêHˆ[•]T[İX]›İ]Û”™]İ\˜XØÙ\[Û˜XÚØÜ[Û›™[
-™]İ\ˆ\œÛÛ›˜[\ğêHHÛÛ\ÜÙ]\ŠK‚‹H™\İHˆšY[ˆğí0êH[œÙZYÛ˜[
-XØİYZ[]ÛÛ›™^[Ûˆ^Û\ÊK‚‚ˆÈÈÈ\ÜXÙHØİÜ˜[8 %T“RS°âB‹HX›X]HH›Ü™ˆØ\\È]0ê\›ÜÈ[˜Ú[™ğê\È
-\È	Ù[‹]]HHYÙJK‚‹H[››Û˜Ù\È
-\İH
-È0ê]Z[
-K[\ÚHH[\È
-\İK0ê]Z[HÜ°ê[™X]K\[ÚYÛ˜[[Y[
-B‹HY™™Xİ][ÛœËXH\ÙH
-XØİYZ[˜[ÛœË°ê][š[ÛœËØİ[Y[È
-ÈYHÜÜÚY\œÊK›İ\È
-\İH
-È™]Z[HH›İ\ÊB‹Hİ\™Z[[˜Ù\È
-\İKÛÛœÚYÛ™\Ë\[[˜ÚY[
-Hˆ˜XÚÒ™Y˜Ø˜XÚÔ\™[\Üğê\È0èİ\™Z[[˜Ù\Ó\İUšY]Ø‹Hİ\ÜHÛİ\œÈˆ\İH]YHÛİ\œÈ
-›Ûİ˜XÚÒ™YH‹ÙØİÜ˜[Üİ\ÜYKXÛİ\œÈ˜›Ûİ˜XÚÔ\™[H”İ\ÜÈHÛİ\œÈ˜
-B‹HY\ÜØYÙ\šYHˆÜÜÚY\œËÛÜœ™\ÜÛ™[Ëš[È
-™XÚ\˜ÚH[œÈ	Ù[‹]0êJKœ›İZ[ÛœËÛÛ\ÜÙ]\‹š[HY\ÜØYÙ\Ë0®ÈY\ÜØYÙH[›İ]˜X›H0®ÈHXZ[›Û\œÔØÜ™Y[˜0êYZ]H˜XÚ[™HH™]İ\ˆH˜\ÙT]
-ÙØİÜ˜[ÛY\ÜØYÙ\Ø8¡¤ˆÙØİÜ˜[Ù[œÙZYÛ˜[ÛY\ÜØYÙ\Ø8¡¤ˆÙ[œÙZYÛ˜[
-K‚‹H›İYšXØ][ÛœË›Ùš[‹H™]İXÚ\ÈHÛÛ\ÜØ[\YğêHˆ]Xİ[™HH\Èİ\ˆHØİÜ˜[‚‹H™\İHˆšY[ˆğí0êHØİÜ˜[
-XØİYZ[]ÛÛ›™^[Ûˆ^Û\ÊK‚‚ˆÈÈ\İÂ‹H\İËÜ™]İ\‹\[İK\İØ\İËÜ™]İ\‹X[››Û˜Ù\Ë\İØ\İËÜ™]İ\‹YØİÜ˜[
-‹\İØ\İËÜ™]İ\‹[›İYšXØ][ÛœË\İØY\0ê\È0è[•]T[İXÈ˜XÚÒ™Y˜‚‚ˆÈÈÕH8 %Û›°êY\ÈH0ê[[ÈÛÚ0ê\™[\È
-˜Z]
-B‹H[œÙZYÛ˜[ˆÈY™™Xİ][ÛœÈ›Ü›Y[\È
-YX]ÙY[™‹ÙYH8¡¤ˆXXÚ\ŒJHZ›İ]0êY\È[œÈš\ÛXKÜÙYY]X[K›ZœØˆ°ê\šYšpêHˆ[œÙZYÛ™[Y[ÈH‹İ\ÜHÛİ\œÈHˆ
-\È	ğêXØ\
-K‚‹HØİÜ˜[ˆY™—ÌŒÈ]İ\—ÌÌZ›İ]0ê\Èİ\ˆULŒŒÌH
-˜]İ[XJKˆ°ê\šYšpêHˆHY™™Xİ][Û‹Hİ\™Z[[˜ÙK‚‹H[ÚKØˆPÓÓWÑĞÕÔSWÕPSH]USÕÑSS×ÒQ^˜Z]È[ˆÛÛœİ[\ÈØİ[Y[0êY\Ë‚‹Hİ\™Z[[˜Ù\ËØˆUSÕÑSS×ÒQ^˜Z][ˆÛÛœİ[HØİ[Y[0êYK‚‹HÙYY]X[K›ZœÈˆ™\İ]\°êHİ\ˆH\İ[
-ÛÛ[Z]ÎLYNNŠKˆ\XÚXÚÈ]\İÈ™\Ë‚‹HÛÛ\]\œÈ	ØXØİYZ[°ê\šYšpê\Èˆ›İ\È0èØZ\Ú\ˆ
-XXÚ\ŠHHUSÛİ[İ\™Z[[˜Ù\È
-ØİÜ˜[
-HH\İH[™İ‚‚ˆÈÈÕˆ8 %›Ü™]0êH
-˜Z]
-B‹H°êZ[0êYÜ˜][ÛˆY™šXÚYÙKXÚX›\Ë˜ÜÜÈˆÛÜœ™Xİ[ÛœÈ0êZ°è[œÈÛØ˜[Ë˜ÜÜÈ
-ÛÛ[Z]NXXJKˆ[\Ü™]\°êHH^[İ]ŞšXÚY\ˆİ\š[pêH
-ÛÛ[Z]˜ÍÎYMŒ
-Kˆ°êÛ\È°ê\šYšpêY\Èˆ˜ÛÛ\İ]\Ë™\ÚX›İÛN˜™Y›Ü™KÎ˜Y\‹›[ÙXÛÛÈ˜ÛÛ\İ]\È°ê\Ù[\È[œÈÛØ˜[Ë˜ÜÜËˆZ[]\İÈ™\Ë‚‹H\[ÈÙ[˜[™\İ[È[œÈÜ˜ËÛX‹ØÙ[˜[ÈˆÛÛ™šYËÈ
-ÛÛ[]]]]\ˆØØ[Ú
-KÛÛ™šYİ\˜][Û‹È
-ÛÛ™šYÈÜ[Û›™[HšXH
-KÈ
-ÛY[
-K™[Z\ËÈ
-\™QšXÚY\Ù[˜[™[^Y\“İQ\œ™]\ˆ8 %ÛÛ›™Xİ]\ˆİ\ˆH[ÙH]\İÈ[YÜ˜][Û‹XÙ[˜[JKˆ›ÛÛZ\™\Èİ\ˆH[ÙHÜ[Û›™[
-ÑS•SĞÓQS•Z
-KˆÛÛœİ[][Ûˆ][\ÙHH˜\ÙHØØ[H
-0ê]\H
-KˆØİ[Y[0êH[œÈØÜËĞTSËPÑS•ST‘TÕS•Ë›Y‚‚ˆÈÈÕÈ8 %™XÙ]H]Ú\™ÙH
-\Y[
-B‹H™XÙ]Hˆ›İØÛÛH[œÈØÜËÔ‘PÑUKQUTLL›Yˆ°ê\šYšXØ][ÛœÈØØ[\ÈˆZ[ÒË\XÚXÚÈÒËÈ\İÈ\Üğê\ËˆL‘H^]ÜšYÚ›Ü]pêH
-ÙXšÚ]›Ûˆ[œİ[X›H[œÈ	Ù[š\›Û›™[Y[“H8 %Xœ˜Z\šY\ÈŞ\İ0êYHX[œ]X[\ÊKˆÒHÚ]XˆXİ[ÛœÈ0è^0êXİ]\ˆİ\ˆH™XÙ]HÛÛ\0êK‚‹HY\İ\™\ÈHÚ\™ÙHˆ\İ0êÙ\È[œÈØÜËĞÒT‘ÑKRTÕTÑTË›Yˆ›Ûˆ^0êXİ]X›\È[œÈH“H
-\È	Ûİ][HÚ\™ÙH[œİ[0êK[›™\ˆÚ]XˆXİ[ÛœÈ›ÛˆXØÙ\ÜÚX›JKˆ0à^0êXİ]\ˆ[œÈÚ]XˆXİ[ÛœÈ]™XÈÜİÜ™TÔS‚‹H[Z]\ÈØİ[Y[0êY\È[œÈØÜËÔ‘PÑUKQUTLL›YÙXİ[ÛˆË‚‚ˆÈÈ›ØÚZ[™\È0ê]\\ÂŒKˆ^0êXİ]\ˆH™XÙ]HÛÛ\0êH
-ØÜËÔ‘PÑUKQUTLL›Y
-H[œÈÚ]XˆXİ[ÛœÈ
-ÙXšÚ]\ÜÛšX›JK‚Œ‹ˆ^0êXİ]\ˆ\ÈY\İ\™\ÈHÚ\™ÙH
-›Ü›X[XË\\™JH[œÈÚ]XˆXİ[ÛœÈ]™XÈÜİÜ™TÔS‚ŒËˆY]™H0è›İ\ˆØÜËÔ‘T’TÑK›Y]ØÜËÔÕRU’KRT“SÓ’TĞUSÓ‹›Y\°êÈ]˜[˜Ù[Y[‚ˆİ\ÜÙ\ˆ\ÈšXÚY\œÈ™\İ[È
-[ÚKËİ\™Z[[˜Ù\ËÊK‚
+## Workflows CI (etape 10)
+- Recette des trois espaces (webkit) : vert (run 52440294088)
+- Captures des trois espaces : vert (run 52440294168)
+- Harmonisation CI : vert (run 52440299318)
+- Mesures de charge k6 : vert (run 52440294183)
+- Commit : e5f0e44a
