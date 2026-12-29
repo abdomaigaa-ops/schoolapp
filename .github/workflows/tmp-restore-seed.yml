@@ -1,0 +1,150 @@
+name: tmp-restore-seed
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: schoolapp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public
+      PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/sync-conflict-preserves-db
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+          cache: npm
+
+      - name: Restaurer seed-uam.mjs depuis le commit vert
+        run: |
+          git fetch origin 32c3ab45039181d8088b66a1637132c0ede52e08
+          git checkout 32c3ab45039181d8088b66a1637132c0ede52e08 -- prisma/seed-uam.mjs
+          echo "seed-uam.mjs restaure ($(wc -c < prisma/seed-uam.mjs) bytes)"
+
+      - name: Restaurer globals.css depuis le commit vert
+        run: |
+          git checkout 32c3ab45039181d8088b66a1637132c0ede52e08 -- src/app/globals.css
+          echo "globals.css restaure ($(wc -c < src/app/globals.css) bytes)"
+
+      - name: Appliquer les modifications seed-uam.mjs
+        run: |
+          python3 - <<'PYEOF'
+          import sys
+          p = "prisma/seed-uam.mjs"
+          s = open(p, encoding="utf-8").read()
+
+          # 1. Ajouter 3 affectations enseignant (edtMat, edtInf, edtPhy) a teacher1
+          anchor1 = '{teacherId:teacher3.id,courseId:mat4.id,groupCode:"Groupe MPI-2",modality:"TP",responsibility:"ENSEIGNANT_TP",academicYear:YEAR,semester:"S3",permissionCodes:\'[\"ASSIGNMENT_READ\",\"STUDENT_LIST_READ\"]\',evaluationScopes:\'[]\'},'
+          if anchor1 not in s:
+              print("ERREUR: ancre enseignant introuvable")
+              sys.exit(1)
+          addition1 = anchor1 + '''
+          {teacherId:teacher1.id,courseId:edtMat.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+          {teacherId:teacher1.id,courseId:edtInf.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+          {teacherId:teacher1.id,courseId:edtPhy.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},'''
+          s = s.replace(anchor1, addition1, 1)
+
+          # 2. Ajouter aff_203 pour etuFatouma
+          anchor2 = '{id:"aff_204",studentId:etuHassane.id'
+          if anchor2 not in s:
+              print("ERREUR: ancre aff_204 introuvable")
+              sys.exit(1)
+          addition2 = '{id:"aff_203",studentId:etuFatouma.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupes:JSON.stringify(["1"]),responsableId:"ens_17",responsableNom:"Pr Issoufou Amadou",du:"2026-09-14",au:"2027-01-30",statut:"active"},\n'
+          s = s.replace(anchor2, addition2 + anchor2, 1)
+
+          # 3. Ajouter surv_30 pour etuFatouma
+          anchor3 = '{id:"surv_31",studentId:etuHassane.id'
+          if anchor3 not in s:
+              print("ERREUR: ancre surv_31 introuvable")
+              sys.exit(1)
+          addition3 = '{id:"surv_30",studentId:etuFatouma.id,intitule:"Examen semestriel — Programmation",ue:"INF-303-1",ueTitre:"Programmation et structures de données",date:"2027-01-10",debut:"08:00",fin:"10:00",salle:"Salle A201",effectif:120,surveillants:JSON.stringify(["Pr Issoufou Amadou","Fatouma Boubacar"]),consignes:"Vérifiez l\'identité de chaque candidat avant la distribution des sujets."},\n'
+          s = s.replace(anchor3, addition3 + anchor3, 1)
+
+          open(p, "w", encoding="utf-8").write(s)
+          print("Modifications appliquees avec succes")
+          PYEOF
+
+      - name: Appliquer les corrections CSS
+        run: |
+          python3 - <<'PYEOF'
+          import sys
+          p = "src/app/globals.css"
+          s = open(p, encoding="utf-8").read()
+
+          # 1. flex: 1 1 6px -> flex: 0 0 6px
+          old1 = "  flex: 1 1 6px;\n  min-height: 4px;"
+          new1 = "  flex: 0 0 6px;\n  min-height: 4px;"
+          if old1 not in s:
+              print("ERREUR: ancre flex introuvable")
+              sys.exit(1)
+          s = s.replace(old1, new1, 1)
+
+          # 2. .mod-cols .col-status : ajouter hyphens et overflow-wrap
+          old2 = ".mod-cols .col-status {\n  white-space: normal;\n}"
+          new2 = ".mod-cols .col-status {\n  white-space: normal;\n  hyphens: none;\n  -webkit-hyphens: none;\n  word-break: keep-all;\n  overflow-wrap: break-word;\n}"
+          if old2 not in s:
+              print("ERREUR: ancre mod-cols col-status introuvable")
+              sys.exit(1)
+          s = s.replace(old2, new2, 1)
+
+          open(p, "w", encoding="utf-8").write(s)
+          print("Corrections CSS appliquees avec succes")
+          PYEOF
+
+      - name: Verifier moi.ts et surveillances.ts
+        run: |
+          echo "=== Diff moi.ts (vert vs actuel) ==="
+          git diff 32c3ab45039181d8088b66a1637132c0ede52e08 -- src/features/doctorant/server/moi.ts || true
+          echo "=== Diff surveillances.ts (vert vs actuel) ==="
+          git diff 32c3ab45039181d8088b66a1637132c0ede52e08 -- src/features/surveillances/server/surveillances.ts || true
+          echo "=== Verification terminee ==="
+
+      - name: Installer les dependances
+        run: npm ci
+
+      - name: Generer Prisma
+        run: npx prisma generate
+
+      - name: Migrer la base
+        run: npx prisma migrate deploy
+
+      - name: Executer le seed (test)
+        run: |
+          DEMO_PASSWORD=demo DEMO_TEACHER_PASSWORD=demo PROFIL_ETABLISSEMENT=UNIVERSITE_LMD node prisma/seed.mjs
+          echo "Seed execute avec succes"
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Tests unitaires
+        run: npx vitest run
+
+      - name: Commit et push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add prisma/seed-uam.mjs src/app/globals.css
+          git commit -m "fix: restaurer seed-uam.mjs et globals.css depuis le commit vert (tmp workflow)"
+          git push origin fix/sync-conflict-preserves-db
