@@ -1851,7 +1851,7 @@ th.entete-v {
 .dash-bottom::before,
 .dash-bottom::after {
   content: "";
-  flex: 1 1 6px;
+  flex: 0 0 6px;
   min-height: 4px;
 }
 .dash-bottom-list {
@@ -3079,6 +3079,10 @@ th.entete-v {
    se coupe sur la ligne suivante au lieu de déborder. */
 .mod-cols .col-status {
   white-space: normal;
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 .mod-def-bloc,
 .mod-def-motif,

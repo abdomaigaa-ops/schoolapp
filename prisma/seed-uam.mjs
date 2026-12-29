@@ -73,32 +73,366 @@ export async function seedUAM(db){
     {teacherNumber:"ENS240001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"PROFESSEUR_TITULAIRE",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",etablissement:"UAM",faculte:"FAST",departement:"MATH",periode:"2026-S3"},
     {teacherNumber:"ENS240002",firstName:"A√Øssata",lastName:"Mahamadou",email:"aissata.mahamadou@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
     {teacherNumber:"ENS240003",firstName:"Oumarou",lastName:"Seyni",email:"oumarou.seyni@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
-    {teacherNumber:"ENS240004",firstName:"Halima",lastName:"Ousmane",email:"halima.ousmane@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"MAIWRE_CONFERENCES",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"},
-    {teacherNumber:"ENS240005",firstName:"Souley",lastName:"Issaka",email:"souley.issaka@uam.test",passwordhash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"MAITVE_ASSIMANT",accountStatus:"ACTIF",profileDonnees:"school",departement:"MATH"},
-   ]});
-  const teachers=await db.teacher.findMany({where:{profileDonnees:"UNIVERSITE_LMD"}});
-  const teacher1=teachers.find(t=>t.teacherNumber==="ENS240001");
-  const teacher2=teachers.find(t=>t.teacherNumber==="ENS240002");
-  const teacher3=teachers.find(t=>t.teacherNumber==="ENS240003");
-  const teacher4=teachers.find(t=>t.teacherNumber==="ENS240004");
-  const teacher5=teachers.find(t=>t.teacherNumber==="ENS240005");
-  // Liste des √©tudiants de d√©mo d√©j√† pr√©sents dans la second partie du script.
-  // (le script suite avec les cours de d√©mo)
-  // Cours de d√©mo d√©j√† pr√©sents.
-  const mat1=await db.course.create({data:{code:"MAT30111",title:"Alg√®bre lin√©aire",credits:6,coefficient:2,"semester:"2026-S3",school:{connect:{id:1.}}});
-  const mat2=await db.course.create({data:{code:"MAVÃÃLàã]Nàê[ò[\ŸH∞ÍY[Hã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃ __JN¬à€€ú›X]œX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàìPUÃL»ã]NàîõÿòXö[]0Í\»ã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\àéàååçãTÃ __JN¬à€€ú›X]X]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàìPUÃMã]NàëÍ[€pÍ]öYHã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃ __JN¬à€€ú›⁄[LOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàê“LÃLHã]Nàê⁄[ZYH‹ôÿ[ö\]YHã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃ __JN¬à€€ú›LOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàîLÃLHã]Nàî\⁄\]YH]X[ù\]YHã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃ»ãÿ⁄€€ûÿ€€õôX›û⁄YåKü__JN¬à€€ú›[ôåOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàíSëåÃàã]NàîõŸ‹ò[[X][€à]›ùX›\ô\»H€õ∞ÍY\»ã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃ»ãÿ⁄€€ûÿ€€õôX›û⁄YåKü__JN¬à€€ú›[ôÃOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàêSëÃÃHã]Nàê[ô€Z\»ã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\àéàååçãTÃ __JN¬à€€ú››LOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàî’LÃHã]Nàî›]\›\]Y\»ã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃ __JN¬àÀ»€›\ú»H0Í[[»0ÍZ∞Ë∞Í\Ÿ[ù»[ú»HŸX€€ôH\ùYHHÿ‹ô\Çà€€ú›X]LOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàìPUåLLHã]NàìX]0Í[X]\]Y\»
-JHã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃÃàü_JN¬à€€ú›X]åOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàìPUåLHã]Nàê[ò[\ŸH
-äHã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃÃàü_JN¬à€€ú›X]åèX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàìPUåLLàã]Nàê[ÍúôH
-äHã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃÃàü_JN¬à€€ú›YX]X]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàìPULÃKLHã]NàìX]:[X]\]Y\»]›]\›\]Y\»ã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\àéàååçãTÃ»ü_JN¬à€€ú›Y[ôèX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàíSëãLÃÀLHã]NàîõŸ‹ò[[X][€à]›ùX›\ô\»H€ôÍY\»ã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\àéàååçãTÃ»ü_JN¬à€€ú›YOX]ÿZ]ãò€›\úŸKò‹ôX]JŸ]Nûÿ€ŸNàîKLÃãLHã]Nàî\⁄\]YH
-ÃäHã‹ôY]Œçã€ŸYôöX⁄Y[ùåãúŸ[Y\›\éàååçãTÃ»ãÿ⁄€€ûÿ€€õôX›û⁄YåKü__JN¬à€€ú››OX]ÿZ]ãú›Y[ùò‹ôX]JŸ]Nû‹›Y[ùù[Xô\éàëULçHãö\ú›ò[YNàê[Z[ò]Hã\›ò[YNàë[‹ã[XZ[àò[Z[ò]Kô[‹X[KôYKõôHã\‹›€‹ô\⁄ö\⁄\‹›€‹ô
-õÿŸ\‹Àô[ùãëSS◊‘T‘’”‘ë
-Kõ€P€ŸNàëUQPSïã‹òYP€ŸNàìP—Sê—WÃàãXÿ€›[ù›]\ŒàêP’QàãõŸö[Q€õôY\Œàúÿ⁄€€ã]Xõ\‹Ÿ[Y[ùàïPSHãòX›[NàëêT’ã\\ù[Y[ùàìPUãú\ö[ŸHéàååçãTÃ»ü_JN¬à€€ú››Y[ù—[[œVﬁ»›Y[ùù[Xô\éàëULçàãö\ú›ò[YNàí\‹ÿ[ôHã\›ò[YNàíYö\‹ÿHàK»›Y[ùù[Xô\éàëULç»ãö\ú›ò[YNàëò][XHã\›ò[YNàì›[X\õ›HàK»›Y[ùù[Xô\éàëULçãö\ú›ò[YNàì[›\‹ÿHã\›ò[YNàê[HàKHõX\
-[[»Oà
-»ããô[[À[XZ[ò[[Àú›Y[ùù[Xô\ãù”›Ÿ\êÿ\ŸJ
-_PX[Kù\›‹\‹›€‹ô\⁄ö\⁄\‹›€‹ô
-õÿŸ\‹Àô[ùãëSS◊‘T‘’”‘ë
-Kõ€P€ŸNàëUQPSïã‹òYP€ŸNàìP—Sê—WÃàãXÿ€›[ù›]\ŒàêP’QàãõŸö[Q€õôY\Œàúÿ⁄€€ã]Xõ\‹Ÿ[Y[ùàïPSI»ãôòX›[HéàëêT’ã\\ù[Y[ùàìPUãú\ö[ŸHéàååçãTÃ»àJJN¬àõ‹ä€€ú›Ÿà›Y[ù—[[ H]ÿZ]ãú›Y[ùò‹ôX]JŸ]NôJN¬à€€ú›]YX[ù’OVﬁ⁄YàôLHãX]öX›[NàëULçåLHãõ€Nàê]ÿHX[»üK⁄YàôLàãX]öX›[NàëULçåLàãõ€Nàì[›\‹ÿH[HüK⁄YàôL»ãX]öX›[NàëULçåL»ãõ€Nàëò]H›[X\õ›HüWN¬à]ÿZ]ãô]ò[X][€êŸ[ùò[Kò‹ôX]SX[ûJŸ]Nñ¬à⁄Yàô]ò[›ÃHãô\‹€úÿXõRYùXX⁄\åKöYYNàíSëãLÃÀLHãYU]ôNàîõŸ‹ò[[X][€à]›ùX›\ô\»H€õ∞ÍY\»ã\Nàïã‹õ›\NàåHã[ù][NàïH8†%›ùX›\ô\»H€ôÍY\»ã]YX[ùŒíî””ãú›ö[ô⁄YûJ]YX[ù’JK›]]àòW‹ÿZ\⁄\àüKà⁄Yàô]ò[›Ãàãô\‹€úÿXõRYùXX⁄\åKöYYNàíSëãLÃÀLHãYU]ôNàîõŸ‹ò[[X][€à]›ùX›\ô\»H€õ∞ÍY\»ã\Nàïã‹õ›\NàåHã[ù][Nàïà8†%[€‹ö]Y\»HöHã]YX[ùŒíî””ãú›ö[ô⁄YûJ]YX[ù’JK›]]àòW‹ÿZ\⁄\àüKà⁄Yàô]ò[Ÿ]óÃHãô\‹€úÿXõRYùXX⁄\åKöYYNàìPUåÃKLHãYU]ôNàê[ÍúôH[∞ÍXZ\ôHã\NàëUêSã‹õ›\Nàë‹õ›\HTKLàã[ù][Nàë^[Y[àö[ò[ã]YX[ùŒíî””ãú›ö[ô⁄YûJ]YX[ù’JK›]]àòW‹ÿZ\⁄\àüKà_JN¬à€€ú›€€\]\ú—[[œVﬁ»›Y[ùYà›KöYXúŸ[òŸ\Œå»KÀ»[Z[ò]Bà»›Y[ùYà
-]ÿZ]ãú›Y[ùôö[ôö\ú›
-»⁄\ôNà»›Y[ùù[Xô\éàëULçààHJJKô]YX[ùYõ€Nàí\‹ÿ[ôHYö\‹ÿHãXúŸ[òŸ\ŒààKà»›Y[ùù[Xô\éàëULç»ãõ€Nàëò][XH›[X\õ›HãXúŸ[òŸ\ŒàHKà»›Y[ùù[Xô\éàëULçãõ€Nàì[›\‹ÿH[HãXúŸ[òŸ\ŒàKàN¬àõ‹ä€€ú›»Ÿà€€\]\ú—[[ﬂH]ÿZ]ãò€€\]\êXúŸ[òŸKò‹ôX]JŸ]Nû‹›Y[ùYòÀô]YX[ùYÀú›Y[ùYXúŸ[òŸ\ŒòÀòXúŸ[òŸ\ﬂJN¬àÀ»ﬁ\›0ÍYHŸ[ùò[ÿÿ[
-\‹XŸHÿ›‹ò[ù
-HàYôôX›][€úÀ›\ùôZ[[òŸ\À0Í]ò[X][€ú»Çà]ÿZ]ãòYôôX›][€êŸ[ùò[Kò‹ôX]SX[ûJŸ]Nñ¬à⁄YàòYôóÃå»ã›Y[ùYô]Qò]›[XKöYYNàíSëãLÃÀLHãYU]ôNàîõŸ‹ò[[X][€à]›ùX›\ô\»H€õ∞ÍY\»ã\Nàïã‹õ›\\Œíî””ãú›ö[ô⁄YûJ»åHóJKô\‹€úÿXõRYàô[ú◊ÃMàãô\‹€úÿXõSõ€Nàîà[›\‹ÿHÿ\òòHãNàååçãLKLMã]NàååçÀLKLÃã›]]àòX›]ôHüKà⁄YàòYôóÃåã›Y[ùYô]R\‹ÿ[ôKöYYNàíSëãLÃÀLHãYU]ôNàîõŸ‹ò[[X][€à]›ùX›\ô\»H€ôÍY\»ã\Nàïã‹õ›\\Œíî””ãú›ö[ô⁄YûJ»åHóJKô\‹€úÿXõRYàô[ú◊ÃM»ãô\‹€úÿXõSõ€Nàîà\‹€›Yõ›H[XY›HãNàååçãLKLMã]NàååçÀLKLÃã›]]àòX›]ôHüKà⁄YàòYôóÃåHã›Y[ùYô]TòXö[›KöYYNàìPULÃLHãYU]ôNàê[ò[\ŸH∞ÍY[Hã\Nàïã‹õ›\\Œíî””ãú›ö[ô⁄YûJ»êHóJKô\‹€úÿXõRYàô[ú◊ÃNãô\‹€úÿXõSõ€Nàîà[ZY›H€›[^HãNàååçãLKLMã]NàååçÀLKLÃã›]]àòX›]ôHüKà_JN¬à]ÿZ]ãú›\ùôZ[[òŸPŸ[ùò[Kò‹ôX]SX[ûJŸ]Nñ¬à⁄Yàú›\ùóÃÃã›Y[ùYô]Qò]›[XKöY[ù][Nàë^[Y[àŸ[Y\›öY[8†%õŸ‹ò[[X][€àãYNàíSëãLÃÀLHãYU]ôNàîõŸ‹ò[[X][€à]›ùX›\ô\»H€õ∞ÍY\»ã]NàååçÀLKLLãXù]àååãö[éàåLåãúÿ[Héàîÿ[HåLãYôôX›YééL›\ùôZ[[ùŒíî””ãú›ö[ô⁄YûJ»îà[›\‹ÿHÿ\òòHãëò]›[XHõ›XòXÿ\àóJK€€ú⁄Y€ô\Œàï∞Í\öYöY^à	⁄Y[ù]0ÍHH⁄\]YHÿ[ôY]]ò[ùH\›öXù][€à\»›Zô]Àà⁄Y€ò[^à›][ò⁄Y[ù\Z\»Hô]Z[HH0Í\Ÿ[òŸKàüKà⁄Yàú›\ùóÃÃHã›Y[ùYô]R\‹ÿ[ôKöY[ù][Nàë^[Y[àŸ[Y\›öY[8†%õŸ‹ò[[X][€àãYNàíSëãLÃÀLHãYU]ôNàîõŸ‹ò[[X][€à]›ùX›\ô\»H€õ∞ÍY\»ã]NàååçÀLKLLàãXù]àååãö[éàåLåãÿ[Nàîÿ[HLåHãYôôX›YéåLå›\ùôZ[[ùŒíî””ãú›ö[ô⁄YûJ»îà\‹€›Yõ›H[XY›Hãí\‹ÿ[ôHYö\‹ÿHóJK€€ú⁄Y€ô\Œàï∞Í\öYöY^à	⁄Y[ù]0ÍHH⁄\]YHÿ[ôY]]ò[ùH\›öXù][€à\»›Zô]Àà⁄Y€ò[^à›][ò⁄Y[ù\Z\»Hô]Z[HH∞Í\Ÿ[òŸKàüKà⁄Yàú›\ùóÃÃàã›Y[ùYô]TòXö[›KöY[ù][Nàê€€ù∞ÌH€€ù[ùH8†%[ò[\ŸH∞ÍY[HãYNàìPULÃKLHãYU]ôNàê[ò[\ŸH∞ÍY[Hã]NàååçÀLKLãXù]àåMåãö[éàåMéåãÿ[Nàê[\HåHãYôôX›YéååL›\ùôZ[[ùŒíî””ãú›ö[ô⁄YûJ»îà[ZY›H€›[^HãîòXö[›HX[X[ôHóJK€€ú⁄Y€ô\Œàî›\ùôZ[[òŸH[àöYÌYKàô[]ô^à\»ô]\ô»]\»€‹ùY\»›\àHô]Z[HH∞Í\Ÿ[òŸKàüKà⁄Yàú›\ùóÃÃ»ã›Y[ùYààãXX⁄\íYùXX⁄\åKöY[ù][Nàë^[Y[àö[ò[8†%[ÍúôH[∞ÍXZ\ôHãYNàìPUåÃKLHãYU]ôNàê[ÍúôH[∞ÍXZ\ôHã]NàååçÀLKLMHãXù]àååãö[éàåLåãÿ[Nàê[\HHãYôôX›YéåML›\ùôZ[[ùŒíî””ãú›ö[ô⁄YûJ»ì[›\‹ÿHÿ\òòHãí[[XH›\€X[ôHóJK€€ú⁄Y€ô\Œàî›\ùôZ[[òŸH[úŸZY€ò[ùàô[]ô^à\»∞Í\Ÿ[òŸ\»]⁄Y€ò[^à›][ò⁄Y[ù]ôX»[ôHpÍŸHõ⁄[ùH⁄Hô\€⁄[ãàüKà⁄Yàú›\ùóÃÃãú›Y[ùYéô]Qò]›[XKöYö[ù][Héàë^[Y[àŸ[Y\›öY[8†%õŸ‹ò[[X][€àãùYHéàíSëãLÃÀLHãùYU]ôHéàîõŸ‹ò[[X][€à]›ùX›\ô\»H€ôÍY\»ãô]HéàååçÀLKLLãôXù]éàååãôö[àéàåLåãúÿ[Héàîÿ[HLãôYôôX›YàééLú›\ùôZ[[ù»éñ÷»îà[›\‹ÿHÿ\òòHãëò]›[XHõ›XòXÿ\àóKò€€ú⁄Y€ô\»éàï∞Í\öYöY^à	⁄Y[ù]0ÍHH⁄\]YHÿ[ôY]]ò[ùH\›öXù][€à\»›Zô]Àà⁄Y€ò[^à›][ò⁄Y[ù\Z\»Hô]Z[HH∞Í\Ÿ[òŸKàüKàJN¬à€€ú€€KõŸ îŸYYPSH“»ã›Kú›Y[ùù[Xô\äN¬àô]\õà›N¬üB
+    {teacherNumber:"ENS240004",firstName:"Halima",lastName:"Ousmane",email:"halima.ousmane@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_CONFERENCES",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"},
+    {teacherNumber:"ENS240005",firstName:"Souley",lastName:"Issaka",email:"souley.issaka@uam.test",passwordHash:hashPassword(process.env.DEMO_TEACHER_PASSWORD || process.env.DEMO_PASSWORD),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_ASSISTANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"}
+  ]});
+  const teacher1=await db.teacher.findUnique({where:{teacherNumber:"ENS240001"}});
+  const teacher2=await db.teacher.findUnique({where:{teacherNumber:"ENS240002"}});
+  const teacher3=await db.teacher.findUnique({where:{teacherNumber:"ENS240003"}});
+  const teacher4=await db.teacher.findUnique({where:{teacherNumber:"ENS240004"}});
+  const teacher5=await db.teacher.findUnique({where:{teacherNumber:"ENS240005"}});
+  const nomEns=(t)=>`${t.firstName} ${t.lastName}`;
+  // Groupe MPI-2 : huit etudiants de demonstration (__NOUVEAU__) ‚Äî noms composes
+  // sur deux ou trois mots (retour a la ligne dans Nom/Prenom), prenoms longs
+  // composes, pour eprouver les tableaux enseignants. 2403101 : le nom est
+  // ¬´ Hamid Garba ¬ª, le prenom ¬´ Aminata ¬ª.
+  const groupeMPI2=[
+    {studentNumber:"ETU2400001",firstName:"Aminata",lastName:"Hamid Garba"},
+    {studentNumber:"ETU2400002",firstName:"Mariamou",lastName:"B√¢chir Souleymane"},
+    {studentNumber:"ETU2400003",firstName:"Abdou Razack",lastName:"Ma√Øga"},
+    {studentNumber:"ETU2400004",firstName:"Fatimata Zahra",lastName:"Alzouma Garba"},
+    {studentNumber:"ETU2400005",firstName:"Issoufou",lastName:"Hamidou Garba Souleymane"},
+    {studentNumber:"ETU2400006",firstName:"Aminatou Ramatou",lastName:"Diop"},
+    {studentNumber:"ETU2400007",firstName:"Segga",lastName:"Ousseini Abdoulaye"},
+    {studentNumber:"ETU2400008",firstName:"Rahila",lastName:"Garba Chatta"},
+  ];
+  let stu=null;
+  for(const demo of groupeMPI2){
+    const cree=await db.student.create({data:{
+      studentNumber:demo.studentNumber, firstName:demo.firstName, lastName:demo.lastName,
+      email:demo.studentNumber==="ETU2400001"?"aminata.diop@uam.edu.ne":`${demo.studentNumber.toLowerCase()}@uam.test`, passwordHash:hashPassword(process.env.DEMO_PASSWORD),
+      program:"FAST ‚Äî Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2",
+      enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
+    }});
+    if(!stu) stu=cree;
+  }
+  const stu2=await db.student.create({data:{
+    studentNumber:"ETU2400009", firstName:"Ibrahim", lastName:"Issoufou",
+    email:"ibrahim.issoufou@uam.test", passwordHash:hashPassword(process.env.DEMO_PASSWORD),
+    program:"FAST ‚Äî Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2B",
+    enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
+  }});
+  // -------------------------------------------------------------------------
+  // Espace encadrement & messagerie de d√©monstration (enseignant Moussa Garba)
+  // -------------------------------------------------------------------------
+  const NOW=new Date();
+  // Horodatage de d√©mo : jamais dans le futur. Si le seed tourne avant la fin du
+  // cr√©neau ¬´ du jour ¬ª (09:00‚Äì09:45), le bloc est replac√© juste avant NOW en
+  // conservant l'ordre des messages et les libell√©s ¬´ Aujourd'hui ¬ª.
+  const FIN_BLOC_JOUR=9*60+45;
+  const ilYa=(jours,h,m)=>{let d=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()-jours,h,m,0,0);if(jours===0&&d>NOW){d=new Date(NOW.getTime()-(2+(FIN_BLOC_JOUR-(h*60+m)))*60000);}return d;};
+  const jourSuivant=(base,jours)=>{const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+jours,12,0,0);return d;};
+  const isoJour=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  // Co-encadrement : le directeur et les co-encadrants sont des comptes enseignants
+  // normaux. Le r√¥le est port√© par la relation (Encadrement.teacherId / EncadrementMembre).
+  // Double r√¥le : Halima Ousmane est directrice de Rabiou et co-encadrante de Fatouma et Hassane.
+  const encadresDemo=[
+    {studentNumber:"ETU2200031",firstName:"Fatouma",lastName:"Boubacar",niveau:"doctorat",annee:"D2",niveauLong:"Doctorat 2",sujet:"Mod√©lisation des √©coulements en milieu poreux",statut:"rapport_a_relire",directeur:teacher1,co:[teacher4,teacher5]},
+    {studentNumber:"ETU2200032",firstName:"Ibrahim",lastName:"Moussa",niveau:"master",annee:"M2",niveauLong:"Master 2",sujet:"M√©thodes spectrales pour les EDP",statut:"en_cours",directeur:teacher1,co:[teacher2]},
+    {studentNumber:"ETU2200033",firstName:"A√Øcha",lastName:"Saley",niveau:"licence",annee:"L3",niveauLong:"Licence 3",sujet:"EDO num√©riques",statut:"sujet_a_valider",directeur:teacher1,co:[teacher3]},
+    {studentNumber:"ETU2200034",firstName:"Rabiou",lastName:"Mamane",niveau:"doctorat",annee:"D3",niveauLong:"Doctorat 3",sujet:"Optimisation stochastique des r√©seaux",statut:"soutenance_prevue",directeur:teacher4,co:[teacher5]},
+    {studentNumber:"ETU2200035",firstName:"Hassane",lastName:"Idrissa",niveau:"doctorat",annee:"D1",niveauLong:"Doctorat 1",sujet:"Apprentissage automatique pour la pr√©vision climatique au Sahel",statut:"en_cours",directeur:teacher1,co:[teacher4,teacher5]},
+  ];
+  const encadres={};
+  for(const e of encadresDemo){
+    const etu=await db.student.create({data:{
+      studentNumber:e.studentNumber,firstName:e.firstName,lastName:e.lastName,
+      email:`${e.studentNumber.toLowerCase()}@uam.test`,passwordHash:hashPassword(process.env.DEMO_PASSWORD),
+      program:"FAST ‚Äî Math√©matiques",level:e.niveauLong,group:"Encadrement",
+      enrollmentStatus:"INSCRIT",startYear:"2024",profilDonnees:"UNIVERSITE_LMD",
+    }});
+    const coJson=e.co.map(t=>({id:t.id,nom:nomEns(t)}));
+    const enc=await db.encadrement.create({data:{teacherId:e.directeur.id,studentId:etu.id,niveau:e.niveau,annee:e.annee,sujet:e.sujet,statut:e.statut,coEncadrants:JSON.stringify(coJson)}});
+    if(e.co.length) await db.encadrementMembre.createMany({data:e.co.map(t=>({encadrementId:enc.id,teacherId:t.id,role:"co_encadrant"}))});
+    encadres[e.studentNumber]={etu,enc};
+  }
+  const {etu: etuFatouma, enc: encFatouma}=encadres.ETU2200031;
+  const {etu: etuIbrahim, enc: encIbrahim}=encadres.ETU2200032;
+  const {etu: etuAicha, enc: encAicha}=encadres.ETU2200033;
+  const {etu: etuRabiou, enc: encRabiou}=encadres.ETU2200034;
+  const {etu: etuHassane, enc: encHassane}=encadres.ETU2200035;
+  const dateRef=NOW;
+  const j=(jours)=>isoJour(jourSuivant(dateRef,jours));
+  await db.encadrementJalon.createMany({data:[
+    {encadrementId:encFatouma.id,intitule:"Rapport annuel",echeance:new Date(`${j(27)}T10:00:00Z`),libelleDate:"15 janv.",ordre:1},
+    {encadrementId:encFatouma.id,intitule:"Comit√© de suivi",echeance:null,libelleDate:"Mars",ordre:2},
+    {encadrementId:encFatouma.id,intitule:"Pr√©-soutenance",echeance:new Date("2027-04-20T10:00:00Z"),libelleDate:"20 avr.",ordre:3},
+    {encadrementId:encFatouma.id,intitule:"Soutenance",echeance:new Date("2027-06-30T10:00:00Z"),libelleDate:"30 juin",ordre:4},
+    {encadrementId:encIbrahim.id,intitule:"Rapport interm√©diaire",echeance:new Date(`${j(53)}T10:00:00Z`),libelleDate:"10 f√©vr.",ordre:1},
+    {encadrementId:encIbrahim.id,intitule:"D√©p√¥t et soutenance",echeance:new Date("2027-06-15T10:00:00Z"),libelleDate:"15 juin",ordre:2},
+    {encadrementId:encAicha.id,intitule:"Proposition de sujet",echeance:new Date(`${j(22)}T10:00:00Z`),libelleDate:"10 janv.",ordre:1},
+    {encadrementId:encAicha.id,intitule:"D√©p√¥t et soutenance",echeance:new Date("2027-05-30T10:00:00Z"),libelleDate:"30 mai",ordre:2},
+    {encadrementId:encRabiou.id,intitule:"D√©p√¥t du manuscrit",echeance:new Date(`${j(9)}T10:00:00Z`),libelleDate:"28 d√©c.",ordre:1},
+    {encadrementId:encRabiou.id,intitule:"Soutenance",echeance:new Date(`${j(32)}T10:00:00Z`),libelleDate:"20 janv.",ordre:2},
+    {encadrementId:encHassane.id,intitule:"Comit√© de suivi",echeance:null,libelleDate:"Mars",ordre:1},
+    {encadrementId:encHassane.id,intitule:"Rapport annuel",echeance:new Date(`${j(27)}T10:00:00Z`),libelleDate:"15 janv.",ordre:2},
+  ]});
+  // R√©unions : une en attente pour Fatouma (maquette), une confirm√©e pour Ibrahim (visible dans l'emploi du temps).
+  await db.reunionEncadrement.createMany({data:[
+    {encadrementId:encFatouma.id,teacherId:teacher1.id,date:j(3),debut:"10:00",fin:"11:00",lieuType:"salle",lieuLibelle:"Salle de r√©union du laboratoire",ordreDuJour:"Relecture du chapitre 2 et plan du chapitre 3.",statut:"proposee",participants:JSON.stringify([teacher4.id,teacher5.id])},
+    {encadrementId:encIbrahim.id,teacherId:teacher1.id,date:j(-3),debut:"10:30",fin:"12:30",lieuType:"salle",lieuLibelle:"Salle de r√©union du laboratoire",ordreDuJour:"Plan du chapitre 1 et bibliographie.",statut:"confirmee",participants:JSON.stringify([teacher2.id]),reponses:JSON.stringify({[teacher2.id]:"confirmee"})},
+    {encadrementId:encRabiou.id,teacherId:teacher4.id,date:j(4),debut:"14:00",fin:"15:00",lieuType:"visio",lieuLibelle:"Visioconf√©rence",ordreDuJour:"Pr√©paration de la soutenance.",statut:"proposee",participants:JSON.stringify([teacher5.id])},
+    {encadrementId:encHassane.id,teacherId:teacher1.id,date:j(2),debut:"11:00",fin:"12:00",lieuType:"salle",lieuLibelle:"Salle de r√©union du laboratoire",ordreDuJour:"Comit√© de suivi : m√©thodologie de pr√©vision climatique.",statut:"proposee",participants:JSON.stringify([teacher4.id,teacher5.id])},
+    {encadrementId:encAicha.id,teacherId:teacher1.id,date:j(5),debut:"09:00",fin:"10:00",lieuType:"salle",lieuLibelle:"Salle de r√©union du laboratoire",ordreDuJour:"Validation du sujet et plan de travail.",statut:"proposee",participants:JSON.stringify([teacher3.id])},
+  ]});
+  // Pi√®ce jointe de d√©monstration (Chapitre2_v3.pdf ¬∑ v3).
+  const fichierDemo=await db.fichierMessage.create({data:{nom:"Chapitre2_v3.pdf",type:"PDF",taille:1843200,version:"v3",content:Buffer.from("%PDF-1.4\n% D\u00e9monstration U-Connect\n"),uploadedPar:`etudiant:${etuFatouma.id}`}});
+  const pieceDemo=JSON.stringify([{id:fichierDemo.id,nom:fichierDemo.nom,type:fichierDemo.type,taille:fichierDemo.taille,version:fichierDemo.version}]);
+  // Conversations de d√©monstration.
+  const convFatouma=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuFatouma.id,encadrementId:encFatouma.id,teacherLastReadAt:ilYa(0,9,0),studentLastReadAt:ilYa(0,9,45),lastMessageAt:ilYa(0,9,44)}});
+  await db.message.createMany({data:[
+    {conversationId:convFatouma.id,auteurRole:"encadre",auteurId:etuFatouma.id,texte:"Bonjour Professeur, j'ai d√©pos√© la version 3 du chapitre 2.",piecesJointes:pieceDemo,statut:"envoye",creeLe:ilYa(0,9,12)},
+    {conversationId:convFatouma.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Merci. Je le relis avant notre r√©union de mardi.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(0,9,40)},
+    {conversationId:convFatouma.id,auteurRole:"encadre",auteurId:etuFatouma.id,texte:"Parfait. J'ai ajout√© les r√©sultats num√©riques en annexe.",piecesJointes:"[]",statut:"envoye",creeLe:ilYa(0,9,44)},
+  ]});
+  const convRabiou=await db.conversation.create({data:{type:"encadre",teacherId:teacher4.id,studentId:etuRabiou.id,encadrementId:encRabiou.id,teacherLastReadAt:ilYa(2,8,0),studentLastReadAt:ilYa(1,17,31),lastMessageAt:ilYa(1,17,30)}});
+  await db.message.createMany({data:[
+    {conversationId:convRabiou.id,auteurRole:"enseignant",auteurId:teacher4.id,texte:"Merci d'avoir envoy√© le manuscrit. Je vous fais un retour avant la soutenance.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(2,8,10)},
+    {conversationId:convRabiou.id,auteurRole:"encadre",auteurId:etuRabiou.id,texte:"Version finale envoy√©e.",piecesJointes:"[]",statut:"envoye",creeLe:ilYa(1,17,30)},
+  ]});
+  const convAdmin=await db.conversation.create({data:{type:"administration",teacherId:teacher1.id,adminLabel:"Administration ¬∑ D√©partement",teacherLastReadAt:ilYa(1,12,0),lastMessageAt:ilYa(1,11,10)}});
+  await db.message.createMany({data:[
+    {conversationId:convAdmin.id,auteurRole:"administration",auteurId:null,texte:"Validation du comit√© de suivi",piecesJointes:"[]",statut:"lu",creeLe:ilYa(1,11,10)},
+  ]});
+  const convIbrahim=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuIbrahim.id,encadrementId:encIbrahim.id,teacherLastReadAt:ilYa(5,15,0),studentLastReadAt:ilYa(5,16,0),lastMessageAt:ilYa(5,14,20)}});
+  await db.message.createMany({data:[
+    {conversationId:convIbrahim.id,auteurRole:"encadre",auteurId:etuIbrahim.id,texte:"Voici le plan du chapitre 1.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(5,14,20)},
+    {conversationId:convIbrahim.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Bien re√ßu. Nous en parlons mercredi.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(5,15,0)},
+  ]});
+  const convAicha=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuAicha.id,encadrementId:encAicha.id,teacherLastReadAt:ilYa(4,11,0),studentLastReadAt:ilYa(4,10,20),lastMessageAt:ilYa(4,10,15)}});
+  await db.message.createMany({data:[
+    {conversationId:convAicha.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Votre proposition de sujet est √† valider avant les vacances.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(4,9,50)},
+    {conversationId:convAicha.id,auteurRole:"encadre",auteurId:etuAicha.id,texte:"Merci Professeur.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(4,10,15)},
+  ]});
+  // Doctorant de v√©rification (ETU2200035 ¬∑ Hassane Idrissa) : fil d√©di√© dans la R√©ception du titulaire.
+  const convHassane=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuHassane.id,encadrementId:encHassane.id,objet:"Pr√©paration du comit√© de suivi",teacherFolder:"reception",studentFolder:"reception",teacherLastReadAt:ilYa(1,10,0),studentLastReadAt:ilYa(0,8,0),lastMessageAt:ilYa(0,8,15)}});
+  await db.message.createMany({data:[
+    {conversationId:convHassane.id,auteurRole:"enseignant",auteurId:teacher1.id,objet:"Pr√©paration du comit√© de suivi",texte:"Bonjour Hassane, merci de pr√©parer le r√©sum√© de vos travaux pour le comit√© de suivi.",corpsHtml:"<p>Bonjour Hassane,</p><p>Merci de pr√©parer le r√©sum√© de vos travaux pour le comit√© de suivi.</p>",destinataires:JSON.stringify([{id:etuHassane.id,nom:"Hassane Idrissa",initiales:"HI",role:"encadre"}]),piecesJointes:"[]",statut:"lu",creeLe:ilYa(1,10,5)},
+    {conversationId:convHassane.id,auteurRole:"encadre",auteurId:etuHassane.id,objet:"Re : Pr√©paration du comit√© de suivi",texte:"Bonjour Professeur, le r√©sum√© est pr√™t. Je vous le transmets avant la r√©union.",corpsHtml:"<p>Bonjour Professeur,</p><p>Le r√©sum√© est pr√™t. Je vous le transmets avant la r√©union.</p>",destinataires:JSON.stringify([{id:teacher1.id,nom:"Moussa Garba",initiales:"MG",role:"enseignant"}]),piecesJointes:"[]",statut:"envoye",creeLe:ilYa(0,8,15)},
+  ]});
+  // Documents de l'encadr√© Fatouma (dossiers, versions, statuts de relecture).
+  const dossiersDemo=await Promise.all(["Bibliographie","Chapitres","Donn√©es","Articles","Comptes rendus"].map((nom)=>db.encadrementDossier.create({data:{encadrementId:encFatouma.id,nom,createdById:teacher1.id}})));
+  const dossierParNom=Object.fromEntries(dossiersDemo.map((d)=>[d.nom,d.id]));
+  const ajouterDoc=async(dossier,nom,type,statut,versions,commentaires=[])=>{
+    const doc=await db.encadrementDocument.create({data:{dossierId:dossierParNom[dossier],nom,type,statut,currentVersion:versions.length,createdById:teacher1.id,noteVersion:versions[versions.length-1].note||null}});
+    for(let i=0;i<versions.length;i++){
+      const v=versions[i];
+      await db.encadrementDocumentVersion.create({data:{documentId:doc.id,numero:i+1,nomFichier:v.fichier||`${nom.replace(/[^A-Za-z0-9]+/g,"_")}_v${i+1}.${type.toLowerCase()}`,type,taille:120000+i*40000,noteVersion:v.note||null,content:Buffer.from(`D√©mo U-Connect ‚Äî ${nom} v${i+1}\n`),deposePar:v.par||"enseignant",deposeParId:v.par==="encadre"?etuFatouma.id:teacher1.id,createdAt:ilYa(20-i,10,0)}});
+    }
+    for(const c of commentaires){
+      await db.encadrementDocumentCommentaire.create({data:{documentId:doc.id,auteur:c.auteur||"Moussa Garba",auteurRole:c.role||"enseignant",texte:c.texte,createdAt:ilYa(3,16,0)}});
+    }
+    return doc;
+  };
+  await ajouterDoc("Bibliographie","Revue de litt√©rature ‚Äî √©coulements poreux","PDF","valide",[{note:"Premi√®re version"},{note:"Bibliographie compl√©t√©e"}]);
+  await ajouterDoc("Chapitres","Chapitre 1 ‚Äî Cadre th√©orique","PDF","valide",[{note:"Premi√®re version"},{note:"Corrections mineures"}]);
+  await ajouterDoc("Chapitres","Chapitre 2 ‚Äî Mod√©lisation","PDF","a_relire",[{note:"Premi√®re version"},{note:"Ajout des √©quations"},{fichier:"Chapitre2_v3.pdf",note:"Ajout des r√©sultats num√©riques en annexe"}],[{auteur:"Moussa Garba",role:"enseignant",texte:"D√©veloppez la partie 2.4 sur les conditions aux limites."}]);
+  await ajouterDoc("Chapitres","Plan du chapitre 3","DOCX","commente",[{note:"Proposition de plan"}],[{auteur:"Moussa Garba",role:"enseignant",texte:"Ajoutez une section sur la validation exp√©rimentale."}]);
+  await ajouterDoc("Donn√©es","R√©sultats num√©riques ‚Äî annexe","XLSX","commente",[{note:"Jeu de donn√©es v1"}],[{auteur:"Moussa Garba",role:"enseignant",texte:"V√©rifiez les unit√©s du tableau 2."}]);
+  await ajouterDoc("Articles","Article ‚Äî M√©thodes spectrales","PDF","a_relire",[{par:"encadre",note:"Soumission pr√©vue en janvier"}]);
+  await ajouterDoc("Comptes rendus","CR r√©union du 12 novembre","PDF","valide",[{par:"encadre",note:"Compte rendu valid√©"}]);
+  // Documents de d√©monstration pour les autres encadrements (un dossier, un document, une version).
+  for(const [num, entree] of Object.entries(encadres)){
+    if(entree.enc.studentId===encFatouma.studentId) continue;
+    const nomDossier=entree.enc.id===encRabiou.id?"Annexes":"Chapitres";
+    const dossier=await db.encadrementDossier.create({data:{encadrementId:entree.enc.id,nom:nomDossier,createdById:entree.enc.teacherId}});
+    const doc=await db.encadrementDocument.create({data:{dossierId:dossier.id,nom:"Manuscrit ‚Äî version de travail",type:"PDF",statut:"a_relire",noteVersion:"Premi√®re version",currentVersion:1,createdById:entree.enc.teacherId}});
+    await db.encadrementDocumentVersion.create({data:{documentId:doc.id,numero:1,nomFichier:"Manuscrit_v1.pdf",type:"PDF",taille:150000,noteVersion:"Premi√®re version",content:Buffer.from(`D√©mo U-Connect ‚Äî ${num} v1\n`),deposePar:"enseignant",deposeParId:entree.enc.teacherId,createdAt:ilYa(10,10,0)}});
+  }
+  // Notifications de l'enseignant : 3 non lues sur 5.
+  await db.teacherNotification.createMany({data:[
+    {teacherId:teacher1.id,type:"MESSAGE",title:"Nouveau message de Fatouma Boubacar",body:"Parfait. J'ai ajout√© les r√©sultats num√©riques en annexe.",link:`/enseignant/messages/fil/${convFatouma.id}`,dedupeKey:"uam-demo:teacher:msg:fatouma",createdAt:ilYa(0,9,44)},
+    {teacherId:teacher1.id,type:"DOCUMENT",title:"Document d√©pos√© ‚Äî Chapitre 2 ‚Äî Mod√©lisation",body:"Fatouma Boubacar a d√©pos√© la version v3 de ¬´ Chapitre 2 ‚Äî Mod√©lisation ¬ª : ajout des r√©sultats num√©riques en annexe.",link:`/enseignant/encadres/${encFatouma.id}/documents`,dedupeKey:"uam-demo:teacher:doc:chapitre2-v3",createdAt:ilYa(0,9,12)},
+    {teacherId:teacher1.id,type:"JALON",title:"Jalon proche : Rapport annuel",body:"Le jalon ¬´ Rapport annuel ¬ª de Fatouma Boubacar arrive √† √©ch√©ance le 15 janvier.",link:`/enseignant/encadres/${encFatouma.id}`,dedupeKey:"uam-demo:teacher:jalon:rapport-annuel",createdAt:ilYa(1,8,0)},
+    {teacherId:teacher1.id,type:"REUNION",title:"R√©union confirm√©e ‚Äî Ibrahim Moussa",body:"R√©union du mercredi 16 d√©cembre de 10:30 √† 12:30 ¬∑ Salle de r√©union du laboratoire.",link:`/enseignant/encadres/${encIbrahim.id}`,readAt:ilYa(3,9,0),dedupeKey:"uam-demo:teacher:reunion:ibrahim",createdAt:ilYa(3,8,45)},
+    {teacherId:teacher4.id,type:"MESSAGE",title:"Nouveau message de Rabiou Mamane",body:"Version finale envoy√©e.",link:`/enseignant/messages/fil/${convRabiou.id}`,readAt:ilYa(2,8,0),dedupeKey:"uam-demo:teacher:msg:rabiou",createdAt:ilYa(1,17,30)},
+  ]});
+  await db.teacher.update({where:{id:teacher1.id},data:{unreadNotifs:3}});
+  const C=(code,title,credits,desc)=>db.course.create({data:{code,title,teacher:"√âquipe p√©dagogique",credits,semester:"S3",year:YEAR,description:desc||title}});
+  const mat1=await C("MAT3011","Suites et s√©ries",3,"Limites, s√©ries num√©riques.");
+  const mat2=await C("MAT3012","Int√©grales g√©n√©ralis√©es",3,"Int√©grales multiples.");
+  const mat3=await C("MAT3013","S√©ries de fonctions",3,"Convergence uniforme.");
+  // Mati√®re partag√©e pour l'exemple ¬´ Support de cours ¬ª : trois enseignants
+  // (CM, TD, TP) sur une seule racine, groupe MPI-2 (√©tudiants inscrits).
+  const mat4=await C("MAT3014","Alg√®bre lin√©aire",3,"Espaces vectoriels, applications lin√©aires et matrices.");
+  const chm=await C("CHM3011","Chimie organique",5,"Liaisons et m√©canismes.");
+  const phy=await C("PHY3011","M√©canique du point",6,"Cin√©matique et dynamique.");
+  const inf=await C("INF302","Algorithmique et programmation",6,"Algorithmique, structures de donn√©es.");
+  const geo=await C("ANG301","Anglais scientifique",3,"Lecture et r√©daction scientifique.");
+  const att=await C("STA3011","Statistiques descriptives",3,"En attente de publication (NORMAL).");
+  // S√©ances de d√©monstration de l'espace enseignant (emploi du temps).
+  const edtMat=await C("MAT-301-1","Alg√®bre lin√©aire",3,"Espaces vectoriels, applications lin√©aires et matrices.");
+  const edtInf=await C("INF-303-1","Algorithmique",3,"Structures de donn√©es et complexit√©.");
+  const edtPhy=await C("PHY-302-1","M√©canique quantique",3,"Fondements et applications.");
+  // Ann√©e ant√©rieure (2025/2026) : historique de d√©monstration (semestres S1 et S2).
+  const Cpast=(code,title,credits,semester,desc)=>db.course.create({data:{code,title,teacher:"√âquipe p√©dagogique",credits,semester,year:"2025/2026",description:desc||title}});
+  const p1=await Cpast("MAT1011","Analyse √©l√©mentaire",4,"S1","Limites, continuit√©, d√©rivabilit√©.");
+  const p2=await Cpast("MAT1012","Alg√®bre √©l√©mentaire",3,"S1","Matrices et syst√®mes lin√©aires.");
+  const p3=await Cpast("MAT2011","Probabilit√©s",4,"S2","Variables al√©atoires et lois usuelles.");
+  const p4=await Cpast("MAT2012","Math√©matiques discr√®tes",3,"S2","Graphes et combinatoire.");
+  // Affectations de d√©monstration : deux enseignants, deux groupes distincts.
+  // Le groupe reprend temporairement Student.group ; le r√©f√©rentiel central
+  // fournira un identifiant de groupe canonique et une granularit√© d√©finitive.
+  await db.teachingAssignment.createMany({data:[
+    {teacherId:teacher1.id,courseId:mat1.id,groupCode:"Groupe MPI-2",modality:"TD",responsibility:"ENSEIGNANT_TD",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher1.id,courseId:mat2.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher2.id,courseId:mat3.id,groupCode:"Groupe MPI-2B",modality:"TP",responsibility:"ENSEIGNANT_TP",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher2.id,courseId:phy.id,groupCode:"Groupe MPI-2B",modality:"TD",responsibility:"ENSEIGNANT_TD",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher1.id,courseId:mat4.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher2.id,courseId:mat4.id,groupCode:"Groupe MPI-2",modality:"TD",responsibility:"ENSEIGNANT_TD",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher3.id,courseId:mat4.id,groupCode:"Groupe MPI-2",modality:"TP",responsibility:"ENSEIGNANT_TP",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+{teacherId:teacher1.id,courseId:edtMat.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+{teacherId:teacher1.id,courseId:edtInf.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+{teacherId:teacher1.id,courseId:edtPhy.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+  ]});
+  // Grille horaire centralis√©e (donn√©es de test uniquement) : cr√©neaux et
+  // pauses r√©solus par port√©e √©tablissement/facult√©/d√©partement/p√©riode.
+  await db.horaireGrille.create({data:{
+    version:"2026-12-01T08:00:00Z", fuseau:"Africa/Niamey",
+    etablissement:"UAM", faculte:"FAST", departement:null, periode:null,
+    valideDu:"2026-09-28", valideAu:"2027-02-06", jours:"[1,2,3,4,5,6]",
+    elements:JSON.stringify([
+      {id:"cr1",type:"creneau",ordre:1,libelle:"Cr√©neau 1",debut:"08:00",fin:"10:00"},
+      {id:"pa1",type:"pause",ordre:2,libelle:"Pause du matin",debut:"10:00",fin:"10:30"},
+      {id:"cr2",type:"creneau",ordre:3,libelle:"Cr√©neau 2",debut:"10:30",fin:"12:30"},
+      {id:"pa2",type:"pause",ordre:4,libelle:"Pause m√©ridienne",debut:"12:30",fin:"14:00"},
+      {id:"cr3",type:"creneau",ordre:5,libelle:"Cr√©neau 3",debut:"14:00",fin:"16:00"},
+      {id:"pa3",type:"pause",ordre:6,libelle:"Pause de l'apr√®s-midi",debut:"16:00",fin:"16:30"},
+      {id:"cr4",type:"creneau",ordre:7,libelle:"Cr√©neau 4",debut:"16:30",fin:"18:30"},
+    ]),
+  }});
+  // Emploi du temps enseignant : semaine 12 du semestre (semaine 51, 14‚Äì20 d√©c. 2026).
+  // Ces s√©ances appartiennent au seul enseignant Moussa Garba (teacherId).
+  // Chaque s√©ance r√©f√©rence un cr√©neau par son identifiant (creneauId), jamais par une heure.
+  const edtSlots=await Promise.all([
+    db.scheduleSlot.create({data:{courseId:edtMat.id,teacherId:teacher1.id,week:12,day:1,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi A",publicLabel:"Tous les √©tudiants",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    // Mardi 15 : changement de salle d√©cid√© par l'administration (cr√©neau 2).
+    db.scheduleSlot.create({data:{courseId:edtPhy.id,teacherId:teacher1.id,week:12,day:2,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"Amphi B",publicLabel:"Groupe B",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR,modified:true,oldRoom:"Salle 12",changeOrigin:"ADMINISTRATION"}}),
+    db.scheduleSlot.create({data:{courseId:edtInf.id,teacherId:teacher1.id,week:12,day:3,start:"14:00",end:"16:00",creneauId:"cr3",kind:"TP",room:"Labo info 2",publicLabel:"Groupe 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    db.scheduleSlot.create({data:{courseId:edtMat.id,teacherId:teacher1.id,week:12,day:4,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi A",publicLabel:"Tous les √©tudiants",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    db.scheduleSlot.create({data:{courseId:edtInf.id,teacherId:teacher1.id,week:12,day:4,start:"14:00",end:"16:00",creneauId:"cr3",kind:"TP",room:"Labo info 2",publicLabel:"Groupe 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    // Vendredi 18 : s√©ance annul√©e √† la demande de l'enseignant, √† rattraper (cr√©neau 2).
+    db.scheduleSlot.create({data:{courseId:edtPhy.id,teacherId:teacher1.id,week:12,day:5,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"Salle 12",publicLabel:"Groupe A",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR,cancelled:true,changeOrigin:"ENSEIGNANT",makeupInfo:"S√©ance √† rattraper"}}),
+  ]);
+  // Demande de changement valid√©e correspondant √† l'annulation du vendredi 18.
+  await db.scheduleChangeRequest.create({data:{reference:"CHG-2026-DEMO18",slotId:edtSlots[5].id,teacherId:teacher1.id,type:"ANNULATION",motif:"Enseignant en d√©placement : s√©ance annul√©e, √† rattraper.",status:"VALIDEE",makeupInfo:"S√©ance √† rattraper",validatedAt:new Date("2026-12-16T09:00:00Z")}});
+  // Appel de la s√©ance du jeudi 17 d√©cembre 08:00 d√©j√† renseign√© (6 pr√©sents, 2 absents).
+  const appelEmployees=["ETU2400001","ETU2400002","ETU2400003","ETU2400004","ETU2400005","ETU2400006","ETU2400007","ETU2400008"];
+  const etuParMatricule=new Map((await db.student.findMany({where:{profilDonnees:"UNIVERSITE_LMD",group:"Groupe MPI-2"},select:{id:true,studentNumber:true}})).map(s=>[s.studentNumber,s.id]));
+  const absentsDemo=new Set(["ETU2400003","ETU2400007"]);
+  await db.sessionAttendance.createMany({data:appelEmployees.filter(m=>etuParMatricule.has(m)).map(m=>({slotId:edtSlots[3].id,studentId:etuParMatricule.get(m),status:absentsDemo.has(m)?"ABSENT":"PRESENT",recordedById:teacher1.id}))});
+  await db.grade.createMany({data:[
+    {studentId:stu.id,courseId:mat1.id,cc:16,tp:16,value:16,coefficient:2,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
+    {studentId:stu.id,courseId:mat2.id,cc:12,tp:12,value:12,coefficient:1,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
+    {studentId:stu.id,courseId:mat3.id,cc:8,tp:8,value:8,coefficient:1,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
+    {studentId:stu.id,courseId:chm.id,cc:null,tp:null,value:null,coefficient:1,credits:5,semester:"S3",year:YEAR,publishedAt:pub,statutDefaillance:"DEFAILLANT",motifDefaillance:"Absence √† l'examen",sourceDefaillance:"EXAMEN_ABSENT"},
+    {studentId:stu.id,courseId:phy.id,cc:11,tp:12,value:10.5,coefficient:3,credits:6,semester:"S3",year:YEAR,publishedAt:pub},
+    {studentId:stu.id,courseId:inf.id,cc:14,tp:15,value:16,coefficient:3,credits:6,semester:"S3",year:YEAR,publishedAt:pub},
+    {studentId:stu.id,courseId:geo.id,cc:13,tp:null,value:14,coefficient:1,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
+    {studentId:stu.id,courseId:att.id,cc:null,tp:null,value:null,coefficient:1,credits:3,semester:"S3",year:YEAR,publishedAt:pub,statutDefaillance:"NORMAL"},
+  ]});
+  await db.documentRequest.create({data:{reference:"DOC-UAM-201",studentId:stu.id,type:"RELEVE_NOTES",period:`${YEAR} ‚Ä¢ Semestre 3`,academicYear:YEAR,scope:"SEMESTRE",semesterCode:"S3",status:"DISPONIBLE",serialNumber:"SA-2026-UAM-201",createdAt:new Date("2026-12-10T09:00:00Z"),processedAt:new Date("2026-12-10T09:05:00Z"),deliveredAt:new Date("2026-12-10T09:05:00Z")}});
+  await db.documentRequest.create({data:{reference:"DOC-UAM-202",studentId:stu.id,type:"ATTESTATION_INSCRIPTION",period:YEAR,academicYear:YEAR,status:"DISPONIBLE",serialNumber:"SA-2026-UAM-202",createdAt:new Date("2026-11-28T09:00:00Z"),processedAt:new Date("2026-11-28T09:05:00Z"),deliveredAt:new Date("2026-11-28T09:05:00Z")}});
+  // Convocations & sanctions LMD d'exemple (√©tape 4) : r√©f√©rences SAN-xxx /
+  // CONV-xxx ¬´ officielles ¬ª de la scolarit√© (jamais autoFromAbsences: en LMD
+  // la convocation ne part pas automatiquement au seuil d'absences).
+  await db.sanction.create({data:{studentId:stu.id,date:new Date("2026-12-11T10:00:00Z"),motif:"Absences non justifi√©es ‚Äî TP S√©ries de fonctions (MAT3013)",reference:"SAN-001",decision:"Note 0/20 √† la s√©ance de TP",status:"Active",detailedMotif:"Absence non justifi√©e en TP (tol√©rance 0). Cons√©quence appliqu√©e par la politique d'absences LMD.",startDate:new Date("2026-12-11T00:00:00Z"),appealDelay:"Recours aupr√®s de la scolarit√© sous 15 jours"}});
+  await db.convocation.create({data:{studentId:stu.id,date:new Date("2026-12-18T10:00:00Z"),location:"Scolarit√©, FAST",object:"Convocation de la scolarit√© ‚Äî justification",reference:"CONV-123",status:"Programm√©e",origin:"D√©cision de la scolarit√©",convenedBy:"Scolarit√©",notifiedAt:new Date("2026-12-13T09:00:00Z"),deadline:new Date("2026-12-16T10:00:00Z"),autoFromAbsences:false}});
+  // Absences LMD de d√©monstration (compteurs pr√©calcul√©s √©tape 1) :
+  // MAT3011/TD 1 sur tol√©rance 3 (JAUNE) ; MAT3012/TD 3 sur tol√©rance 3
+  // (ORANGE, derni√®re tol√©r√©e) ; MAT3013/TP 1 sur tol√©rance 0 (ROUGE, note 0
+  // s√©ance) ; CHM3011/CC 1 en attente, d√©lai 48 h d√©pass√© (ROUGE pr√©sentation,
+  // d√©lai d√©pass√©). CM volontairement absent : non suivi, jamais affich√©.
+  const absencesDemo=[
+    [mat1,"MAT3011","TD","NON_JUSTIFIEE","2026-12-12T08:00:00Z"],
+    [mat2,"MAT3012","TD","NON_JUSTIFIEE","2026-12-08T08:00:00Z"],
+    [mat2,"MAT3012","TD","NON_JUSTIFIEE","2026-12-10T08:00:00Z"],
+    [mat2,"MAT3012","TD","NON_JUSTIFIEE","2026-12-13T08:00:00Z"],
+    [mat3,"MAT3013","TP","NON_JUSTIFIEE","2026-12-11T08:00:00Z"],
+    [chm,"CHM3011","CC","EN_ATTENTE","2026-12-01T08:00:00Z"],
+  ];
+  for(const [course,ecueCode,modalite,statutLmd,enregistreeLe] of absencesDemo){
+    await db.absence.create({data:{studentId:stu.id,courseCode:course.code,ecueCode,modalite,statutLmd,enregistreeLe:new Date(enregistreeLe),date:new Date(enregistreeLe),start:"08:00",end:"10:00",kind:modalite,justified:statutLmd==="JUSTIFIEE",pending:statutLmd==="EN_ATTENTE"}});
+  }
+  // Emploi du temps de d√©monstration : semaine 12 (14‚Äì19 d√©c. 2026), groupe MPI-2.
+  await db.scheduleSlot.createMany({data:[
+    {courseId:mat1.id,week:12,day:1,start:"16:30",end:"18:30",creneauId:"cr4",kind:"CM",room:"Amphi 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat1.id,week:12,day:1,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"B 204",teacher:"Mme A√Øssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:chm.id,week:12,day:2,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi 1",teacher:"M. Oumarou Seyni",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat2.id,week:12,day:3,start:"08:00",end:"10:00",creneauId:"cr1",kind:"TD",room:"B 204",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:inf.id,week:12,day:3,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TP",room:"Salle info 2",teacher:"Mme A√Øssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:phy.id,week:12,day:4,start:"16:30",end:"18:30",creneauId:"cr4",kind:"CM",room:"Amphi 2",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat4.id,week:12,day:4,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"A 203",teacher:"Mme A√Øssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:geo.id,week:12,day:5,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"A 110",teacher:"M. Oumarou Seyni",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat3.id,week:12,day:5,start:"14:00",end:"16:00",creneauId:"cr3",kind:"TP",room:"Salle info 1",teacher:"Mme A√Øssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat1.id,week:11,day:1,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat2.id,week:11,day:3,start:"08:00",end:"10:00",creneauId:"cr1",kind:"TD",room:"B 204",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:phy.id,week:13,day:4,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi 2",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+  ]});
+  // Historique 2025/2026 : notes publi√©es des deux semestres (S1 valid√©, S2 non valid√©).
+  const pubOld=new Date("2026-07-10T10:00:00Z");
+  await db.grade.createMany({data:[
+    {studentId:stu.id,courseId:p1.id,cc:15,tp:null,value:14,coefficient:2,credits:4,semester:"S1",year:"2025/2026",publishedAt:pubOld},
+    {studentId:stu.id,courseId:p2.id,cc:12,tp:null,value:11,coefficient:1,credits:3,semester:"S1",year:"2025/2026",publishedAt:pubOld},
+    {studentId:stu.id,courseId:p3.id,cc:9,tp:null,value:9,coefficient:2,credits:4,semester:"S2",year:"2025/2026",publishedAt:pubOld},
+    {studentId:stu.id,courseId:p4.id,cc:8,tp:null,value:8,coefficient:1,credits:3,semester:"S2",year:"2025/2026",publishedAt:pubOld},
+  ]});
+  // Annonces de d√©monstration cibl√©es sur le programme de l'√©tudiant.
+  const annoncesUAM=[
+    {title:"Fermeture du secr√©tariat pour les f√™tes",body:"Le secr√©tariat de la FAST sera ferm√© du 20 d√©cembre 2026 au 5 janvier 2027. Les demandes en ligne restent ouvertes.\n\nPour toute urgence, √©crivez √† la scolarit√©.",category:"URGENT",attachmentName:"Avis_fermeture_secretariat.pdf",attachmentSize:120,actionLabel:"Voir mes demandes",actionUrl:"/documents",publishedAt:new Date("2026-12-17T08:00:00Z")},
+    {title:"Calendrier des examens du semestre 3",body:"Les examens du semestre 3 se d√©rouleront du 12 au 17 janvier 2027. Le planning d√©taill√© par salle sera publi√© la semaine prochaine.",category:"EXAMENS",publishedAt:new Date("2026-12-15T08:00:00Z")},
+    {title:"Publication des notes du semestre 3",body:"Les notes sont publi√©es au fur et √† mesure par les enseignants. V√©rifiez votre espace chaque semaine.",category:"INFORMATION",publishedAt:new Date("2026-12-10T08:00:00Z")},
+    {title:"S√©ance de rattrapage ‚Äî S√©ries de fonctions",body:"Une s√©ance de rattrapage du TP S√©ries de fonctions (MAT3013) aura lieu le mercredi 23 d√©cembre √† 10h00 en salle info 1.",category:"EXAMENS",publishedAt:new Date("2026-12-08T08:00:00Z")},
+    {title:"Journ√©e portes ouvertes de la FAST",body:"La facult√© organise sa journ√©e portes ouvertes le samedi 9 janvier 2027. Les √©tudiants sont invit√©s √† participer.",category:"INFORMATION",publishedAt:new Date("2026-12-01T08:00:00Z")},
+  ].map(a=>({...a,program:"FAST ‚Äî Licence 2 MPI"}));
+  await db.announcement.createMany({data:annoncesUAM});
+  // Choix de parcours : campagne ACTIVE (ouverte) pour la Licence 2.
+  await db.campagne.create({data:{ouvertureLe:new Date("2026-12-08T08:00:00Z"),clotureLe:new Date("2026-12-31T23:59:00Z"),niveauxConcernes:"Licence 2",filieres:{create:[
+    {nom:"Math√©matiques et Applications",position:1},
+    {nom:"Informatique",position:2},
+    {nom:"Physique-Chimie",position:3},
+    {nom:"G√©nie Civil",position:4},
+    {nom:"Sciences de la Vie et de la Terre",position:5},
+  ]}}});
+  // Notifications de d√©monstration (cloche) : 5 non lues sur 10.
+  await db.notification.createMany({data:[
+    {studentId:stu.id,type:"NOTE",title:"Notes transmises √† l'administration ‚Äî Suites et s√©ries",body:"M. Moussa Garba a transmis les notes de MAT3011 (Suites et s√©ries) √† l'administration. Elles seront publi√©es apr√®s contr√¥le de la scolarit√©.",link:"/notes?s=S3",targetSemester:"S3",important:false,dedupeKey:"uam-demo:note:mat3011",createdAt:new Date("2026-12-17T09:30:00Z")},
+    {studentId:stu.id,type:"NOTE",title:"Notes transmises √† l'administration ‚Äî Alg√®bre lin√©aire",body:"Mme A√Øssata Mahamadou a transmis les notes de MAT3014 (Alg√®bre lin√©aire) √† l'administration. Elles seront publi√©es apr√®s contr√¥le de la scolarit√©.",link:"/notes?s=S3",targetSemester:"S3",important:false,dedupeKey:"uam-demo:note:mat3014",createdAt:new Date("2026-12-16T15:10:00Z")},
+    {studentId:stu.id,type:"ANNONCE_URGENTE",title:"Annonce urgente : fermeture du secr√©tariat",body:"Le secr√©tariat de la FAST sera ferm√© du 20 d√©cembre 2026 au 5 janvier 2027.",link:"/annonces",important:true,dedupeKey:"uam-demo:annonce:fermeture",createdAt:new Date("2026-12-17T08:05:00Z")},
+    {studentId:stu.id,type:"CONVOCATION",title:"Convocation de la scolarit√© ‚Äî justification",body:"18/12/2026 √† 10:00 ‚Äî Scolarit√©, FAST. R√©f√©rence CONV-123.",link:"/sanctions",important:true,dedupeKey:"uam-demo:convocation:conv-123",createdAt:new Date("2026-12-13T09:05:00Z")},
+    {studentId:stu.id,type:"CHOIX_FILIERE",title:"Choix de parcours : campagne ouverte",body:"Classez vos fili√®res pour l'ann√©e prochaine jusqu'au 31 d√©cembre 2026.",link:"/choix-filiere",important:false,dedupeKey:"uam-demo:choix:ouverture",createdAt:new Date("2026-12-08T08:05:00Z")},
+    {studentId:stu.id,type:"DOCUMENT",title:"Relev√© de notes disponible",body:"Votre relev√© de notes du semestre 3 est pr√™t √† t√©l√©charger depuis Documents.",link:"/documents",readAt:new Date("2026-12-10T10:00:00Z"),dedupeKey:"uam-demo:document:releve",createdAt:new Date("2026-12-10T09:06:00Z")},
+    {studentId:stu.id,type:"SANCTION",title:"Sanction active ‚Äî TP S√©ries de fonctions",body:"Absence non justifi√©e en TP (MAT3013) : note 0/20 √† la s√©ance. Consultez la d√©cision et le d√©lai de recours.",link:"/sanctions",readAt:new Date("2026-12-12T08:00:00Z"),dedupeKey:"uam-demo:sanction:san-001",createdAt:new Date("2026-12-11T10:05:00Z")},
+    {studentId:stu.id,type:"ABSENCE",title:"Absence enregistr√©e ‚Äî TD Int√©grales g√©n√©ralis√©es",body:"Une absence non justifi√©e a √©t√© enregistr√©e le 13/12/2026. D√©posez un justificatif si besoin.",link:"/absences",readAt:new Date("2026-12-14T08:00:00Z"),dedupeKey:"uam-demo:absence:mat3012",createdAt:new Date("2026-12-13T09:00:00Z")},
+    {studentId:stu.id,type:"EMPLOI_DU_TEMPS",title:"Emploi du temps de la semaine 12 disponible",body:"Consultez les s√©ances de la semaine du 14 au 19 d√©cembre 2026.",link:"/emploi-du-temps",targetWeek:"12",readAt:new Date("2026-12-14T07:00:00Z"),dedupeKey:"uam-demo:edt:semaine-12",createdAt:new Date("2026-12-13T18:00:00Z")},
+    {studentId:stu.id,type:"GENERAL",title:"Bienvenue sur U-Connect",body:"Retrouvez vos notes, absences, documents et annonces depuis le menu.",link:"/tableau-de-bord",readAt:new Date("2026-09-01T08:10:00Z"),dedupeKey:"uam-demo:bienvenue",createdAt:new Date("2026-09-01T08:00:00Z")},
+  ]});
+  await db.student.update({where:{id:stu.id},data:{unreadNotifs:5}});
+  const compteursDemo=[
+    {ecueCode:"MAT3011",codeModule:"MAT301",modalite:"TD",tolerance:3,nonJustifiees:1,comptees:1,enAttente:0,justifiees:0,refusees:0,consequence:null,defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-15T08:00:00Z"),delaiDepasse:false,niveau:"JAUNE"},
+    {ecueCode:"MAT3012",codeModule:"MAT301",modalite:"TD",tolerance:3,nonJustifiees:3,comptees:3,enAttente:0,justifiees:0,refusees:0,consequence:null,defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-11T08:00:00Z"),delaiDepasse:true,niveau:"ORANGE"},
+    {ecueCode:"MAT3013",codeModule:"MAT301",modalite:"TP",tolerance:0,nonJustifiees:1,comptees:1,enAttente:0,justifiees:0,refusees:0,consequence:"NOTE_ZERO_SEANCE",defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-14T08:00:00Z"),delaiDepasse:true,niveau:"ROUGE"},
+    {ecueCode:"CHM3011",codeModule:"CHM301",modalite:"CC",tolerance:0,nonJustifiees:0,comptees:0,enAttente:1,justifiees:0,refusees:0,consequence:null,defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-03T08:00:00Z"),delaiDepasse:true,niveau:"ROUGE"},
+  ];
+  for(const c of compteursDemo) await db.compteurAbsence.create({data:{studentId:stu.id,...c}});
+  // Syst√®me central local (Espace doctorant) : affectations, surveillances, √©valuations TP.
+  await db.affectationCentrale.createMany({data:[
+    {id:"aff_203",studentId:etuFatouma.id,ue:"INF-303-1",ueTitre:"Programmation et structures de donn√©es",type:"TP",groupes:JSON.stringify(["1"]),responsableId:"ens_17",responsableNom:"Pr Issoufou Amadou",du:"2026-09-14",au:"2027-01-30",statut:"active"},
+{id:"aff_204",studentId:etuHassane.id,ue:"INF-303-1",ueTitre:"Programmation et structures de donn√©es",type:"TP",groupes:JSON.stringify(["1"]),responsableId:"ens_17",responsableNom:"Pr Issoufou Amadou",du:"2026-09-14",au:"2027-01-30",statut:"active"},
+    {id:"aff_205",studentId:etuRabiou.id,ue:"MAT-301-1",ueTitre:"Analyse r√©elle",type:"TD",groupes:JSON.stringify(["A"]),responsableId:"ens_18",responsableNom:"Pr Hamidou Souley",du:"2026-09-14",au:"2027-01-30",statut:"active"},
+  ]});
+  await db.surveillanceCentrale.createMany({data:[
+    {id:"surv_30",studentId:etuFatouma.id,intitule:"Examen semestriel ‚Äî Programmation",ue:"INF-303-1",ueTitre:"Programmation et structures de donn√©es",date:"2027-01-10",debut:"08:00",fin:"10:00",salle:"Salle A201",effectif:120,surveillants:JSON.stringify(["Pr Issoufou Amadou","Fatouma Boubacar"]),consignes:"V√©rifiez l'identit√© de chaque candidat avant la distribution des sujets."},
+{id:"surv_31",studentId:etuHassane.id,intitule:"Examen semestriel ‚Äî Programmation",ue:"INF-303-1",ueTitre:"Programmation et structures de donn√©es",date:"2027-01-12",debut:"08:00",fin:"10:00",salle:"Salle A201",effectif:120,surveillants:JSON.stringify(["Pr Issoufou Amadou","Hassane Idrissa"]),consignes:"V√©rifiez l'identit√© de chaque candidat avant la distribution des sujets. Signalez tout incident depuis la feuille de pr√©sence."},
+    {id:"surv_32",studentId:etuRabiou.id,intitule:"Contr√¥le continu ‚Äî Analyse r√©elle",ue:"MAT-301-1",ueTitre:"Analyse r√©elle",date:"2027-01-08",debut:"14:00",fin:"16:00",salle:"Amphi B1",effectif:210,surveillants:JSON.stringify(["Pr Hamidou Souley","Rabiou Mamane"]),consignes:"Surveillance en bin√¥me. Relevez les retards et les sorties sur la feuille de pr√©sence."},
+    {id:"surv_33",studentId:"",teacherId:teacher1.id,intitule:"Examen final ‚Äî Alg√®bre lin√©aire",ue:"MAT-301-1",ueTitre:"Alg√®bre lin√©aire",date:"2027-01-15",debut:"08:00",fin:"10:00",salle:"Amphi A",effectif:150,surveillants:JSON.stringify(["Moussa Garba","Halima Ousmane"]),consignes:"Surveillance enseignant. Relevez les pr√©sences et signalez tout incident avec une pi√®ce jointe si besoin."},
+  ]});
+  const etudiantsTp1=[{id:"e1",matricule:"ETU2600101",nom:"Awa Diallo"},{id:"e2",matricule:"ETU2600102",nom:"Moussa Ali"},{id:"e3",matricule:"ETU2600103",nom:"Fati Oumarou"}];
+  await db.evaluationCentrale.createMany({data:[
+    {id:"eval_tp_1",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de donn√©es",type:"TP",groupe:"1",intitule:"TP 1 ‚Äî Structures de donn√©es",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
+    {id:"eval_tp_2",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de donn√©es",type:"TP",groupe:"1",intitule:"TP 2 ‚Äî Algorithmes de tri",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
+    {id:"eval_ev_1",responsableId:teacher1.id,ue:"MAT-301-1",ueTitre:"Alg√®bre lin√©aire",type:"EVAL",groupe:"Groupe MPI-2",intitule:"Examen final",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
+  ]});
+  console.log("Seed UAM OK:", stu.studentNumber);
+  return stu;
+}
