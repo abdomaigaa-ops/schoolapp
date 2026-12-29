@@ -40,7 +40,7 @@ export function FormulaireChangement() {
           className="lg-input"
         />
       </div>
-      <p className="muted mt-2 text-[0.75rem]">
+      <p className="muted auth-simple-aide mt-2 text-[0.75rem]">
         Le nouveau mot de passe doit être différent du mot de passe provisoire.
       </p>
       {state.error && (

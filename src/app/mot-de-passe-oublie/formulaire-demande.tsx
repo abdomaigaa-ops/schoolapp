@@ -66,7 +66,7 @@ export function FormulaireDemande() {
           className="lg-input"
         />
       </div>
-      <p className="muted mt-2 text-[0.75rem]">
+      <p className="muted auth-simple-aide mt-2 text-[0.75rem]">
         Jamais votre ancien mot de passe. Si votre demande est acceptée, le nouveau mot de passe
         provisoire est envoyé uniquement à l&apos;e-mail personnel enregistré à votre inscription.
       </p>
