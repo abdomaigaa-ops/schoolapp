@@ -13,6 +13,8 @@
 - Test : `tests/cloud-route-disabled.test.ts` ✅.
 - Note : le Drive réel est une évolution à décider (voir `docs/PASSATION.md`).
 - Autres actions simulées encore présentes : cloche enseignant (texte statique), publication immédiate des notes (validation admin simulée), route `simuler` du central (démo uniquement).
+- Commit : `211024e83ff75119205ec735a716357cf5c17489`.
+- Workflows sur ce commit : harmonisation CI ✅, captures ✅, recette ✅, charge ✅.
 
 ## Point 3 — Documents officiels sans appel central
 - ✅ : `tests/consultation-sans-central.test.ts` (4 tests) vert.
@@ -38,3 +40,4 @@
 - ✅ : aucune clé/mot de passe en dur détecté dans `src`, `tests`, `prisma`.
 - Aucun fichier temporaire (.tmp/.bak) présent.
 - Workflows : checks, recette, captures, charge verts.
+- Workflow temporaire `captures-reference.yml` retiré (référence avant/après).
