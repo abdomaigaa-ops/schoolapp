@@ -15,6 +15,7 @@ import {
   type SurveillanceView,
 } from "../domain/capacites";
 import { getLocalCentralClient, type EvaluationTpView, type IncidentView, type OptionsAccueil } from "./central-client";
+import { filtrerParPeriodeActive } from "@/features/surveillances/server/periodes";
 
 // Constantes de démonstration documentées (données seed-uam.mjs).
 // École doctorale affichée pour le compte doctorant (pas de champ dédié en base).
@@ -75,11 +76,14 @@ export function getAffectationsMoi(student: Pick<EtudiantSession, "id">, statut?
   return getLocalCentralClient().getAffectations(student.id, statut);
 }
 
-export function getSurveillancesMoi(
+export async function getSurveillancesMoi(
   student: Pick<EtudiantSession, "id">,
   filtres: { du?: string | null; au?: string | null } = {},
 ) {
-  return getLocalCentralClient().getSurveillances(student.id, filtres);
+  const liste = await getLocalCentralClient().getSurveillances(student.id, filtres);
+  // Visibilité : seulement si une période de surveillance est activée par le
+  // central ET si le doctorant a une surveillance dans cette période.
+  return filtrerParPeriodeActive(liste);
 }
 
 /** Séances : lignes en base (SeanceDoctorant) + surveillances affectées. */
