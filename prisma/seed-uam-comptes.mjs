@@ -245,7 +245,7 @@ export async function seedUAMComptes(db){
     {teacherId:teacher1.id,type:"DOCUMENT",title:"Document déposé — Chapitre 2 — Modélisation",body:"Fatouma Boubacar a déposé la version v3 de « Chapitre 2 — Modélisation » : ajout des résultats numériques en annexe.",link:`/enseignant/encadres/${encFatouma.id}/documents`,dedupeKey:"uam-demo:teacher:doc:chapitre2-v3",createdAt:ilYa(0,9,12)},
     {teacherId:teacher1.id,type:"JALON",title:"Jalon proche : Rapport annuel",body:"Le jalon « Rapport annuel » de Fatouma Boubacar arrive à échéance le 15 janvier.",link:`/enseignant/encadres/${encFatouma.id}`,dedupeKey:"uam-demo:teacher:jalon:rapport-annuel",createdAt:ilYa(1,8,0)},
     {teacherId:teacher1.id,type:"REUNION",title:"Réunion confirmée — Ibrahim Moussa",body:"Réunion du mercredi 16 décembre de 10:30 à 12:30 · Salle de réunion du laboratoire.",link:`/enseignant/encadres/${encIbrahim.id}`,readAt:ilYa(3,9,0),dedupeKey:"uam-demo:teacher:reunion:ibrahim",createdAt:ilYa(3,8,45)},
-    {teacher4:teacher4.id,type:"MESSAGE",title:"Nouveau message de Rabiou Mamane",body:"Version finale envoyée.",link:`/enseignant/messages/fil/${convRabiou.id}`,readAt:ilYa(2,8,0),dedupeKey:"uam-demo:teacher:msg:rabiou",createdAt:ilYa(1,17,30)},
+    {teacherId:teacher4.id,type:"MESSAGE",title:"Nouveau message de Rabiou Mamane",body:"Version finale envoyée.",link:`/enseignant/messages/fil/${convRabiou.id}`,readAt:ilYa(2,8,0),dedupeKey:"uam-demo:teacher:msg:rabiou",createdAt:ilYa(1,17,30)},
   ]});
   await db.teacher.update({where:{id:teacher1.id},data:{unreadNotifs:3}});
   return { YEAR, pub, stu, teacher1, teacher2, teacher3, etuFatouma, etuHassane, etuRabiou };
