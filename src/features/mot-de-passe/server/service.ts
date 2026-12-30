@@ -236,7 +236,7 @@ export async function deciderDemande(
       traiteePar,
     },
   });
-  return { ok: true, demande: versDemandeView(maj) };
+  return { ok: true; demande: versDemandeView(maj) };
 }
 
 /**
@@ -356,6 +356,9 @@ export async function simulerDecisionCentrale(
   | { ok: true; statut: "acceptee" | "refusee"; provisoire?: string; expiration?: string; emailEnvoye?: boolean }
   | { ok: false; code: "INTROUVABLE" | "DEJA_TRAITEE" | "INDISPONIBLE" }
 > {
+  if (process.env.NODE_ENV === "production") {
+    return { ok: false, code: "INDISPONIBLE" };
+  }
   if ((process.env.CENTRAL_CLIENT ?? "local") === "http") {
     return { ok: false, code: "INDISPONIBLE" };
   }

@@ -30,6 +30,7 @@
 ## Point 3 — Documents officiels sans appel central
 - ✅ : `tests/consultation-sans-central.test.ts` (4 tests) vert.
 - Aucun appel à `getCentralClient`/`relayerOuErreur`/`lireFichierCentral` dans `src` hors connecteurs autorisés.
+- Route `simuler` : refus en production (`NODE_ENV=production`) + mode central HTTP; test `F8` vert.
 
 ## Point 4 — `central/copies` dans l'OpenAPI et le contrat
 - ✅ : chemins ajoutés dans `docs/openapi-central.yaml`.
