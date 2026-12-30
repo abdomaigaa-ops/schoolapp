@@ -24,12 +24,22 @@ export const options = {
 
 const PUBLIC_ENDPOINTS = ["/connexion", "/"];
 
+function isoWeekKey(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
+  return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+const WEEK = isoWeekKey(new Date());
+
 const AUTH_ENDPOINTS = [];
 if (STUDENT_SESSION) {
   AUTH_ENDPOINTS.push(
     { path: "/notes", cookie: `schoolapp_student=${STUDENT_SESSION}` },
     { path: "/emploi-du-temps", cookie: `schoolapp_student=${STUDENT_SESSION}` },
-    { path: "/api/v1/etudiant/emploi-du-temps?semaine=2026-W50", cookie: `schoolapp_student=${STUDENT_SESSION}` },
+    { path: `/api/v1/etudiant/emploi-du-temps?semaine=${WEEK}`, cookie: `schoolapp_student=${STUDENT_SESSION}` },
     { path: "/api/v1/moi", cookie: `schoolapp_student=${STUDENT_SESSION}` },
   );
 }
@@ -37,7 +47,7 @@ if (TEACHER_SESSION) {
   AUTH_ENDPOINTS.push(
     { path: "/enseignant/notes", cookie: `uconnect_teacher_session=${TEACHER_SESSION}` },
     { path: "/enseignant/emploi-du-temps", cookie: `uconnect_teacher_session=${TEACHER_SESSION}` },
-    { path: "/api/v1/enseignant/emploi-du-temps?semaine=2026-W50", cookie: `uconnect_teacher_session=${TEACHER_SESSION}` },
+    { path: `/api/v1/enseignant/emploi-du-temps?semaine=${WEEK}`, cookie: `uconnect_teacher_session=${TEACHER_SESSION}` },
     { path: "/api/v1/moi", cookie: `uconnect_teacher_session=${TEACHER_SESSION}` },
   );
 }

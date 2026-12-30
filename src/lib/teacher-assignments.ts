@@ -87,23 +87,6 @@ type BrandStructureLike = {
   departementLibelle?: string;
 };
 
-/**
- * Departements derives du prefixe du code cours (MAT, PHY, CHM...).
- * Referentiel local temporaire : la plateforme centrale fournira le
- * vrai rattachement de l'enseignant, qui se branchera ici sans changer
- * l'affichage (ou via brand.extra.structure.departementLibelle).
- */
-const DEPARTEMENTS_PAR_PREFIXE: Record<string, { nom: string; label: string }> = {
-  MAT: { nom: "Mathématiques", label: "Département de mathématiques" },
-  STA: { nom: "Mathématiques", label: "Département de mathématiques" },
-  PHY: { nom: "Physique", label: "Département de physique" },
-  CHM: { nom: "Chimie", label: "Département de chimie" },
-  BIO: { nom: "Biologie", label: "Département de biologie" },
-  INF: { nom: "Informatique", label: "Département d'informatique" },
-  GEO: { nom: "Géologie", label: "Département de géologie" },
-  ANG: { nom: "Anglais", label: "Département d'anglais" },
-};
-
 export type TeacherAffiliation = {
   faculte: string | null;
   departement: string | null;
@@ -135,41 +118,38 @@ export async function getTeacherAffiliation(
 ): Promise<TeacherAffiliation> {
   const vide: TeacherAffiliation = { faculte: null, departement: null, departements: [], departementLibelles: [], label: null };
   try {
-    const now = new Date();
-    const assignments = await db.teachingAssignment.findMany({
-      where: {
-        teacherId,
-        status: "ACTIVE",
-        AND: [
-          { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
-          { OR: [{ validTo: null }, { validTo: { gte: now } }] },
-        ],
-      },
-      include: { course: { select: { code: true } } },
-      orderBy: [{ course: { code: "asc" } }],
-    });
-    const actifs = assignments.filter((item) => hasPermission(item.permissionCodes, "ASSIGNMENT_READ"));
     const cfg = brandStructure ?? undefined;
+    const teacher = await db.teacher.findUnique({
+      where: { id: teacherId },
+      select: { faculte: true, departement: true, etablissement: true },
+    });
 
     const departementLabels: string[] = [];
     const departementNoms: string[] = [];
-    for (const item of actifs) {
-      const prefixe = (item.course.code.match(/^[A-Za-z]+/)?.[0] ?? "").toUpperCase();
-      const dept = DEPARTEMENTS_PAR_PREFIXE[prefixe];
-      if (dept && !departementLabels.includes(dept.label)) {
-        departementLabels.push(dept.label);
-        departementNoms.push(dept.nom);
-      }
-    }
+    const departementCentral = teacher?.departement?.trim() || null;
     if (cfg?.departementLibelle) {
-      departementLabels.length = 0;
-      departementNoms.length = 0;
       departementLabels.push(cfg.departementLibelle);
       departementNoms.push(cfg.departementLibelle.replace(/^Département\s+(d'|de\s+)/i, ""));
+    } else if (departementCentral) {
+      departementLabels.push(departementCentral);
+      departementNoms.push(departementCentral);
     }
 
-    let faculte: string | null = cfg?.faculteCode ?? null;
+    let faculte: string | null = cfg?.faculteCode ?? teacher?.faculte?.trim() ?? null;
     if (!faculte) {
+      const now = new Date();
+      const assignments = await db.teachingAssignment.findMany({
+        where: {
+          teacherId,
+          status: "ACTIVE",
+          AND: [
+            { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
+            { OR: [{ validTo: null }, { validTo: { gte: now } }] },
+          ],
+        },
+        include: { course: { select: { code: true } } },
+      });
+      const actifs = assignments.filter((item) => hasPermission(item.permissionCodes, "ASSIGNMENT_READ"));
       const groupCodes = [...new Set(actifs.map((item) => item.groupCode))];
       if (groupCodes.length) {
         const students = await db.student.findMany({

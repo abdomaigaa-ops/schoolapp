@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/session";
 import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { getBrand } from "@/lib/brand";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 
 import { AbsencesView } from "./absences-view";
 import { AbsencesLmdView, type AbsenceLmdView } from "./absences-lmd-view";
@@ -29,7 +30,9 @@ export default async function AbsencesPage() {
   const voc = vocabulaire(brand.profilEtablissement);
   const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "";
+  const periode = await periodeCouranteEtudiant(student.id);
+  const year = years[0] ?? periode.year;
+  const semester = periode.semester;
   const absences = await adapter.getAbsences(student.id, year);
   const convocation = await adapter.getConvocation(student.id);
 
@@ -91,7 +94,7 @@ export default async function AbsencesPage() {
       .filter((x): x is AbsenceLmdView => x !== null);
     return (
       <AbsencesLmdView
-        program={voc.entetePage(enteteArgs(student, st, year, "S3"))}
+        program={voc.entetePage(enteteArgs(student, st, year, semester))}
         typesSeance={voc.typesSeance}
         absences={absencesLmd}
         compteurs={compteurs}
@@ -102,9 +105,9 @@ export default async function AbsencesPage() {
   return (
     <AbsencesView
       studentId={student.id}
-      program={voc.entetePage(enteteArgs(student, st, year, "S3"))}
+      program={voc.entetePage(enteteArgs(student, st, year, semester))}
       year={year}
-      semester="S3"
+      semester={semester}
       typesSeance={voc.typesSeance}
       absences={absences}
       convocation={convocation}

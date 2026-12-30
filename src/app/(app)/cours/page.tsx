@@ -1,6 +1,7 @@
 import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 import { StudentFooter } from "@/components/student-footer";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 
@@ -10,14 +11,19 @@ export default async function CoursesPage() {
   const student = await requireStudent();
   const brand = await getBrand();
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2025-2026";
+  const periode = await periodeCouranteEtudiant(student.id);
+  const year = years[0] ?? periode.year;
   const courses = await adapter.getCourses(student.id, year);
+  const semestreAffiche = periode.semester.replace(/^S/i, "");
+  const sousTitre = [year, semestreAffiche ? `semestre ${semestreAffiche}` : null, `${courses.length} cours`]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="page bg-white">
       <EnTetePilote
         title="Mes cours"
-        subtitle={`${year} · semestre 3 · ${courses.length} cours`}
+        subtitle={sousTitre}
         backHref="/tableau-de-bord"
         backParent="Tableau de bord"
       />

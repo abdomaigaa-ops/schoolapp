@@ -78,7 +78,7 @@ test.describe("Captures espace étudiant", () => {
   test.beforeEach(async ({}, testInfo) => {
     test.skip(!STUDENT_PASSWORD, "mot de passe étudiant absent");
     test.skip(
-      !["chromium-375", "chromium-1456"].includes(testInfo.project.name),
+      !["chromium-375", "chromium-1456", "webkit-375", "webkit-430"].includes(testInfo.project.name),
       "captures prévues pour mobile 375 et ordinateur 1456",
     );
   });
@@ -104,7 +104,7 @@ test.describe("Captures espace enseignant", () => {
   test.beforeEach(async ({}, testInfo) => {
     test.skip(!TEACHER_PASSWORD, "mot de passe enseignant absent");
     test.skip(
-      !["chromium-375", "chromium-1456"].includes(testInfo.project.name),
+      !["chromium-375", "chromium-1456", "webkit-375", "webkit-430"].includes(testInfo.project.name),
       "captures prévues pour mobile 375 et ordinateur 1456",
     );
   });
@@ -133,7 +133,7 @@ test.describe("Captures espace doctorant", () => {
   test.beforeEach(async ({}, testInfo) => {
     test.skip(!DOCTORANT_PASSWORD, "mot de passe doctorant absent");
     test.skip(
-      !["chromium-375", "chromium-1456"].includes(testInfo.project.name),
+      !["chromium-375", "chromium-1456", "webkit-375", "webkit-430"].includes(testInfo.project.name),
       "captures prévues pour mobile 375 et ordinateur 1456",
     );
   });

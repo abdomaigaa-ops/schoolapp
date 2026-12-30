@@ -7,6 +7,7 @@ import { getCalendrierPedagogique } from "@/lib/calendrier-server";
 import { prochainCours } from "@/lib/prochain-cours";
 import { vocabulaire } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 import { getStudentAnnouncements } from "@/lib/announcements";
 import { ANNONCE_ACCENT, ANNONCE_CATEGORY_LABEL } from "../annonces/annonce-style";
 
@@ -117,7 +118,8 @@ export default async function DashboardPage() {
     brand.extra?.structure as never,
   );
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "";
+  const periode = await periodeCouranteEtudiant(student.id);
+  const year = years[0] ?? periode.year;
   const schedule = await adapter.getSchedule(student.id, year);
   const grades = await adapter.getGrades(student.id, year);
 
@@ -128,7 +130,7 @@ export default async function DashboardPage() {
     .filter((card) => card.href !== "/emploi-du-temps" || schedule.length > 0)
     .slice(0, 6);
 
-  const semester = grades[0]?.semester ?? "S3";
+  const semester = grades[0]?.semester ?? periode.semester;
   const announcements = await getStudentAnnouncements(student);
   const latestAnnonce = announcements.reduce<(typeof announcements)[number] | null>(
     (latest, a) => (!latest || a.publishedAt > latest.publishedAt ? a : latest),

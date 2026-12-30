@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ students: [] as { program: string; level: string }[] }));
+const m = vi.hoisted(() => ({
+  students: [] as { program: string; level: string }[],
+  teacher: null as { faculte: string | null; departement: string | null; etablissement: string | null } | null,
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({
@@ -16,6 +19,7 @@ vi.mock("@/lib/db", () => ({
       ]),
     },
     student: { findMany: vi.fn(async () => m.students) },
+    teacher: { findUnique: vi.fn(async () => m.teacher) },
   },
 }));
 
@@ -132,18 +136,30 @@ describe("faculté de l'enseignant", () => {
     process.env.PROFIL_ETABLISSEMENT = "UNIVERSITE_LMD";
     delete process.env.BRAND_CONFIG_JSON;
     setCalendrierActif(CALENDRIER_DEFAUT);
+    m.teacher = null;
+    m.students = [];
   });
 
-  it("vient des données des étudiants inscrits, pas d'une constante", async () => {
-    m.students = [{ program: "FAC — Licence 2 MPI", level: "Licence 2" }];
+  it("vient des champs centraux de l'enseignant, pas d'une constante", async () => {
+    m.teacher = { faculte: "FAC", departement: "Département de mathématiques", etablissement: null };
     const aff = await getTeacherAffiliation("ens1", "UNIVERSITE_LMD");
     expect(aff.faculte).toBe("FAC");
+    expect(aff.departement).toBe("Département de mathématiques");
     expect(aff.label).toBe("FAC • Département de mathématiques");
   });
 
-  it("reste vide sans étudiant rattaché (aucun « FAST » inventé)", async () => {
-    m.students = [];
+  it("la faculté peut venir des étudiants inscrits, sans département inventé", async () => {
+    m.students = [{ program: "FAC — Licence 2 MPI", level: "Licence 2" }];
+    const aff = await getTeacherAffiliation("ens1", "UNIVERSITE_LMD");
+    expect(aff.faculte).toBe("FAC");
+    expect(aff.departement).toBeNull();
+    expect(aff.label).toBe("FAC");
+  });
+
+  it("reste vide sans donnée centrale (aucun « FAST » ni département inventé)", async () => {
     const aff = await getTeacherAffiliation("ens1", "UNIVERSITE_LMD");
     expect(aff.faculte).toBeNull();
+    expect(aff.departement).toBeNull();
+    expect(aff.label).toBeNull();
   });
 });

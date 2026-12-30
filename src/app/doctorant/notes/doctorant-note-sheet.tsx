@@ -6,6 +6,7 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { buildCsvModel, downloadCsv, downloadCsvBlob, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
+import { codeFeuilleEvaluation } from "@/lib/code-feuille";
 import {
   describeImport,
   formatTailleFichier,
@@ -61,6 +62,7 @@ type Etu = { id: string; matricule: string; nom: string };
 type Ev = {
   id: string;
   intitule: string;
+  type?: string;
   ue: string;
   ueTitre: string;
   groupe: string;
@@ -69,6 +71,8 @@ type Ev = {
   notes: Record<string, number | null>;
   enregistre_le: string | null;
   soumis_le: string | null;
+  annee?: string | null;
+  semestre?: string | null;
 };
 
 function splitNom(nom: string): { nom: string; prenom: string } {
@@ -218,7 +222,12 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
     setSavedDraft(true);
   };
 
-  const codeFeuille = `${ev.ue.replace(/-/g, "")}-TP-2026S1`;
+  const codeFeuille = codeFeuilleEvaluation({
+    ue: ev.ue,
+    type: ev.type,
+    annee: ev.annee ?? null,
+    semestre: ev.semestre ?? null,
+  });
 
   const showWarnings = savedDraft && (missing.length > 0 || invalid.length > 0);
 

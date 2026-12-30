@@ -29,6 +29,8 @@ import {
 } from "@/lib/matieres";
 import { getEtudiantsRegistreSurveillance } from "@/features/surveillances/server/registre";
 import { modulesAffichage, REGLES_UNIVERSITE_LMD } from "@/lib/modules";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
+import { codeFeuilleEvaluation } from "@/lib/code-feuille";
 
 function inscription(id: string, formationCode: string, semestreCode: string) {
   return {
@@ -172,6 +174,30 @@ describe("Phase 4 — notes étudiant par inscription centrale", () => {
     expect(matieres).toEqual([
       { id: "c1", code: "MAT3011", title: "Algèbre", credits: 4, coefficient: null },
     ]);
+  });
+});
+
+describe("Phase 4 — période courante et code de feuille sans valeur en dur", () => {
+  it("période courante lue sur l'inscription centrale", async () => {
+    etat.inscriptions = [inscription("insc-a", "FORM-A", "S3")];
+    expect(await periodeCouranteEtudiant("stu-a")).toEqual({
+      year: "2026/2027",
+      semester: "S3",
+    });
+  });
+
+  it("sans inscription : aucune année ni semestre inventés", async () => {
+    etat.inscriptions = [];
+    expect(await periodeCouranteEtudiant("stu-a")).toEqual({ year: "", semester: "" });
+  });
+
+  it("code de feuille construit depuis l'année et le semestre centraux", () => {
+    expect(
+      codeFeuilleEvaluation({ ue: "MAT-3011", type: "TP", annee: "2026/2027", semestre: "S1" }),
+    ).toBe("MAT3011-TP-2026S1");
+    expect(codeFeuilleEvaluation({ ue: "MAT-3011", type: "TP", annee: null, semestre: null })).toBe(
+      "MAT3011-TP",
+    );
   });
 });
 

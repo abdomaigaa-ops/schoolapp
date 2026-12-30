@@ -29,6 +29,9 @@ export type EvaluationTpView = {
   statut: "a_saisir" | "enregistre" | "soumis";
   enregistre_le: string | null;
   soumis_le: string | null;
+  /** Année et semestre centraux de l'évaluation (null si absents). */
+  annee?: string | null;
+  semestre?: string | null;
 };
 
 export type IncidentView = {
@@ -162,6 +165,8 @@ async function evaluationView(
     statut: string;
     enregistreLe: Date | null;
     soumisLe: Date | null;
+    annee?: { code: string } | null;
+    semestre?: { code: string } | null;
   },
 ): Promise<EvaluationTpView> {
   const etudiants = await etudiantsDeEvaluation(r);
@@ -182,6 +187,8 @@ async function evaluationView(
     statut: r.statut === "soumis" ? "soumis" : r.statut === "enregistre" ? "enregistre" : "a_saisir",
     enregistre_le: r.enregistreLe ? r.enregistreLe.toISOString() : null,
     soumis_le: r.soumisLe ? r.soumisLe.toISOString() : null,
+    annee: r.annee?.code ?? null,
+    semestre: r.semestre?.code ?? null,
   };
 }
 
@@ -262,6 +269,7 @@ class LocalCentralClient implements CentralClient {
     if (affs.length === 0) return [];
     const rows = await db.evaluationCentrale.findMany({
       where: { type: "TP", annule: false },
+      include: { annee: { select: { code: true } }, semestre: { select: { code: true } } },
       orderBy: { id: "asc" },
     });
     const autorisees = rows.filter((r) =>
@@ -277,7 +285,10 @@ class LocalCentralClient implements CentralClient {
   }
 
   async getEvaluation(id: string): Promise<EvaluationTpView | null> {
-    const r = await db.evaluationCentrale.findUnique({ where: { id } });
+    const r = await db.evaluationCentrale.findUnique({
+      where: { id },
+      include: { annee: { select: { code: true } }, semestre: { select: { code: true } } },
+    });
     return r && !r.annule ? evaluationView(r) : null;
   }
 
