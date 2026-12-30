@@ -17,6 +17,7 @@ jobs:
           fetch-depth: 0
       - name: Appliquer le patch
         run: |
+          sed -i 's/egtNBAw2Q/egtDNAw2Q/' patch-phase4.ab
           cat patch-phase4.aa patch-phase4.ab patch-phase4.ac patch-phase4.ad patch-phase4.ae > /tmp/p.b64
           echo "8f842b94099b7796820c0a98daeeaa46d3eb00241ec6901e6c4d8939a5d31fa7  /tmp/p.b64" | sha256sum -c -
           base64 -d /tmp/p.b64 | gunzip > /tmp/phase4.diff
