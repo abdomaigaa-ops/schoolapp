@@ -4,12 +4,9 @@ import { getLocalCentralClient, type IncidentView } from "@/features/doctorant/s
 import { typeFichierDocument } from "@/features/encadrement/server/documents-service";
 import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
 import { filtrerParPeriodeActive } from "./periodes";
+import { getEtudiantsRegistreSurveillance } from "./registre";
 
 const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
-
-// Évaluation TP de démonstration dont la liste d'étudiants sert de registre
-// pour l'appel des surveillances (données seed-uam.mjs : eval_tp_1).
-const EVAL_TP_DEMO_ID = "eval_tp_1";
 
 export async function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
   const liste = await getLocalCentralClient().getSurveillancesEnseignant(teacherId);
@@ -26,15 +23,12 @@ async function survAutorisee(teacherId: string, surveillanceId: string): Promise
 }
 
 export async function getPresencesEnseignant(teacherId: string, surveillanceId: string) {
-  await survAutorisee(teacherId, surveillanceId);
+  const surv = await survAutorisee(teacherId, surveillanceId);
   const client = getLocalCentralClient();
-  const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation(EVAL_TP_DEMO_ID)]);
-  const etudiants = (ev?.etudiants ?? []).map((e) => {
-    const parts = e.nom.trim().split(/\s+/);
-    const nom = parts.length > 1 ? parts[parts.length - 1] : e.nom;
-    const prenom = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
-    return { id: e.id, matricule: e.matricule, nom, prenom };
-  });
+  const [enregistre, etudiants] = await Promise.all([
+    client.getPresences(surveillanceId),
+    getEtudiantsRegistreSurveillance({ ue: surv.ue }),
+  ]);
   const res: Record<string, "PRESENT" | "ABSENT"> = {};
   for (const e of etudiants) res[e.id] = enregistre[e.id] ?? "PRESENT";
   return { enregistre: res, etudiants };

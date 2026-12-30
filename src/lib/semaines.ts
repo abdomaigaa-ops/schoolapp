@@ -14,14 +14,23 @@ export type SemainePedagogiqueView = {
   dateFin: string;
 };
 
-/** Semestre courant des pages (même code que l'en-tête des espaces). */
-export const SEMESTRE_COURANT = "S3";
-
-export async function getSemainesAffichees(semestre: string): Promise<SemainePedagogiqueView[]> {
+/**
+ * Semaines affichées du ou des semestres donnés (issus de l'inscription ou
+ * des affectations centrales). Sans semestre précis, retourne toutes les
+ * semaines affichées par le central. Aucun semestre codé en dur.
+ */
+export async function getSemainesAffichees(
+  semestres?: string | string[] | null,
+): Promise<SemainePedagogiqueView[]> {
+  const codes = (Array.isArray(semestres) ? semestres : semestres ? [semestres] : []).filter(Boolean);
   try {
     const rows = await db.semainePedagogique.findMany({
-      where: { semestre, affichee: true, annule: false },
-      orderBy: { numero: "asc" },
+      where: {
+        affichee: true,
+        annule: false,
+        ...(codes.length > 0 ? { semestre: { in: codes } } : {}),
+      },
+      orderBy: [{ semestre: "asc" }, { numero: "asc" }],
     });
     return rows.map((r) => ({
       id: r.id,

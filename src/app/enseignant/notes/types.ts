@@ -17,6 +17,9 @@ export type FeuilleEvaluation = {
   session: string;
   group: string;
   students: number;
+  /** Année et semestre reçus du central (null si non fournis). */
+  year: string | null;
+  semester: string | null;
 };
 
 export type EtatFeuilleEnseignant = {

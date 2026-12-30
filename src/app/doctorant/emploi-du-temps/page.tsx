@@ -4,7 +4,7 @@ import { requireStudent } from "@/lib/session";
 import { EmploiDuTempsView } from "@/components/emploi-du-temps/emploi-du-temps-view";
 import { peut } from "@/features/doctorant/domain/capacites";
 import { getMoi } from "@/features/doctorant/server/moi";
-import { getSemainesAffichees, SEMESTRE_COURANT } from "@/lib/semaines";
+import { getSemainesAffichees } from "@/lib/semaines";
 import { DoctorantAppShell } from "../doctorant-shell";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,8 @@ export default async function DoctorantSchedulePage() {
   const moi = await getMoi(student);
   if (!peut(moi.capacites, "seances.voir")) redirect("/doctorant");
   const brand = await getBrand();
-  const semaines = await getSemainesAffichees(SEMESTRE_COURANT);
+  // Semaines centrales affichées (aucun semestre codé en dur).
+  const semaines = await getSemainesAffichees();
 
   return (
     <DoctorantAppShell student={student}>

@@ -142,8 +142,8 @@ export function hrefFor(n: {
 
   switch (n.type) {
     case "NOTE": {
-      const s = n.targetSemester ?? "S3";
-      return `/notes?s=${encodeURIComponent(s)}`;
+      const s = n.targetSemester?.trim();
+      return s ? `/notes?s=${encodeURIComponent(s)}` : "/notes";
     }
     case "DOCUMENT":
       return "/documents";

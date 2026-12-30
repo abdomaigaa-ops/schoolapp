@@ -16,7 +16,7 @@ export default async function DocumentsPage() {
   const voc = vocabulaire(brand.profilEtablissement);
   const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const year = years[0] ?? "";
 
   // Années et semestres de l'étudiant en une seule requête (formulaire).
   const gradeRows = await getPeriodeDocumentsEtudiant(student.id);

@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const grille = await getGrilleForWeek(await studentScope(student), monday);
 
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const year = years[0] ?? "";
 
   const slots = await getStudentWeekSlots(student.group, year);
 

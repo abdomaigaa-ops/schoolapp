@@ -31,7 +31,7 @@ export default async function CoursesPage() {
                   <p className="text-xs font-medium text-[var(--brand)]">{course.code.replace(/-/g, "")}</p>
                   <h2 className="mt-0.5 text-base font-semibold text-slate-900">{course.title}</h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    {course.teacher} · {course.credits} crédits · {course.semester}
+                    {course.teacher || "—"} · {course.credits ?? "—"} crédits · {course.semester}
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-50 px-2 py-1 text-[11px] text-slate-600">

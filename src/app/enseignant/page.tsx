@@ -137,8 +137,9 @@ export default async function TeacherHomePage() {
     .slice(0, 6);
 
   const firstAssignment = data.assignments[0];
-  const year = firstAssignment?.academicYear ?? "2026-2027";
-  const semester = firstAssignment?.semester ?? "S1";
+  // Année et semestre de l'affectation centrale. Aucune valeur par défaut inventée.
+  const year = firstAssignment?.academicYear ?? "";
+  const semester = firstAssignment?.semester ?? "";
 
   const departmentLine =
     data.affiliation.departementLibelles.length > 0
@@ -156,7 +157,9 @@ export default async function TeacherHomePage() {
             {[departmentLine, data.affiliation.faculte].filter(Boolean).join(" • ") || "Votre espace professionnel."}
           </p>
           <p className="dash-year relative z-10 mt-2 inline-flex rounded-full bg-white px-3 py-0.5 text-[0.6875rem] font-semibold text-[var(--brand)]">
-            {teacher.teacherNumber} · Année {formatYearLabel(year)} · Semestre {semester.replace("S", "")}
+            {teacher.teacherNumber}
+            {year ? ` · Année ${formatYearLabel(year)}` : ""}
+            {semester ? ` · Semestre ${semester.replace(/^S/i, "")}` : ""}
           </p>
         </section>
 

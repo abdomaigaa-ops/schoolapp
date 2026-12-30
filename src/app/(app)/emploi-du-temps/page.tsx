@@ -1,15 +1,20 @@
 import { getBrand } from "@/lib/brand";
 import { requireStudent } from "@/lib/session";
-import { getSemainesAffichees, SEMESTRE_COURANT } from "@/lib/semaines";
+import { getSemainesAffichees } from "@/lib/semaines";
+import { inscriptionsEtudiant } from "@/lib/matieres";
 import { EmploiDuTempsView } from "@/components/emploi-du-temps/emploi-du-temps-view";
 
 export const dynamic = "force-dynamic";
 
 export default async function SchedulePage() {
-  await requireStudent();
+  const student = await requireStudent();
 
   const brand = await getBrand();
-  const semaines = await getSemainesAffichees(SEMESTRE_COURANT);
+  const inscriptions = await inscriptionsEtudiant(student.id);
+  const semestres = [
+    ...new Set(inscriptions.flatMap((i) => i.semestres.map((s) => s.code))),
+  ];
+  const semaines = await getSemainesAffichees(semestres);
 
   return (
     <EmploiDuTempsView

@@ -101,16 +101,16 @@ describe("4.2 — options d'accueil en base", () => {
     });
   });
 
-  it("sans configuration en base, garde le repli par défaut", async () => {
+  it("sans configuration en base, n'invente aucune option d'accueil", async () => {
     etat.document = null;
     etat.student = { studentNumber: "ETU2200035" };
     expect(await getCentralClient().getOptions("etu1")).toEqual({
-      annee: "2026/2027",
-      semestre: "Semestre 1",
+      annee: null,
+      semestre: null,
     });
     expect(optionsAccueilPour(null, "ETU2200035")).toEqual({
-      annee: "2026/2027",
-      semestre: "Semestre 1",
+      annee: null,
+      semestre: null,
     });
   });
 });

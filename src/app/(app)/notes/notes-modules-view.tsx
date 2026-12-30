@@ -402,7 +402,7 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
                       <td className="col-module col-code mod-ecue-cell">
                         <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">{normaliserCode(l.courseCode)}</span>
                         <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">{titreCoupe(l.courseTitle)}</span>
-                        <span className="mod-credits-m block text-[0.625rem] leading-tight text-[#5f7083]">Crédits : {l.credits} · coef. {l.coefficient}</span>
+                        <span className="mod-credits-m block text-[0.625rem] leading-tight text-[#5f7083]">Crédits : {l.credits ?? "—"} · coef. {l.coefficient ?? "—"}</span>
                       </td>
                       <td className="col-module col-matiere mod-ecue-cell">
                         <span className="course-title block leading-snug text-[#26313d]">{titreCoupe(l.courseTitle)}</span>

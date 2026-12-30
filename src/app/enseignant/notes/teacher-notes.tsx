@@ -6,6 +6,7 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import { TableScroller } from "@/components/table-scroller";
 import type { FeuilleEvaluation } from "./types";
+import { libellePeriode } from "@/lib/periode";
 
 /** Libellé de l'évaluation : le nom de la matière est déjà dans sa colonne. */
 function libelleEvaluation(intitule: string): string {
@@ -34,8 +35,8 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly Feuil
         backParent="Tableau de bord"
         right={
           <div className="flex shrink-0 flex-col items-end justify-center gap-0.5 text-right text-[11px] leading-tight text-[#68798b] sm:text-[12px]">
-            <span className="whitespace-nowrap">Année : 2026/2027</span>
-            <span className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">Semestre 3</strong></span>
+            <span className="whitespace-nowrap">Année : {libellePeriode(evaluations.map((e) => e.year))}</span>
+            <span className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">{libellePeriode(evaluations.map((e) => e.semester))}</strong></span>
           </div>
         }
       />

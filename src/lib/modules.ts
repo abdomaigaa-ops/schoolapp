@@ -180,8 +180,9 @@ export type SchemaNotation = {
 export type Ecue = {
   code: string;
   intitule: string;
-  coefficient: number;
-  credits?: number;
+  /** Coefficient central. Null s'il n'est pas fourni : aucune valeur inventée. */
+  coefficient: number | null;
+  credits?: number | null;
   modalites: ModaliteSeance[];
   schemaNotation?: SchemaNotation;
 };
@@ -190,7 +191,7 @@ export type ModuleUe = {
   code: string;
   intitule: string;
   semestre: number;
-  credits: number;
+  credits: number | null;
   ecues: Ecue[];
 };
 
@@ -207,8 +208,8 @@ export type NoteEcue = {
   /** Rattrapage (« Rat. »). */
   retake: number | null;
   jury: number | null;
-  coefficient: number;
-  credits: number;
+  coefficient: number | null;
+  credits: number | null;
   published?: boolean;
   /** La matière comporte un CC : la note de CC est exigée pour la note finale. */
   aCc?: boolean;
@@ -458,7 +459,7 @@ export type NoteModule = {
   code: string;
   finale: number | null;
   decision: DecisionModule;
-  credits: number;
+  credits: number | null;
   /** Vrai tant qu'un module est défaillant ou une note manque. */
   provisoire: boolean;
   /** Vrai seulement si un module est explicitement DEFAILLANT. */
@@ -469,12 +470,12 @@ export type NoteModule = {
   detailEcue: { code: string; finale: number | null; decision: DecisionEcue }[];
 };
 
-function poidsEcue(def: Ecue | undefined, note: NoteEcue): number {
-  if (def && def.coefficient > 0) return def.coefficient;
-  if (note.coefficient > 0) return note.coefficient;
+function poidsEcue(def: Ecue | undefined, note: NoteEcue): number | null {
+  if (def && def.coefficient !== null && def.coefficient > 0) return def.coefficient;
+  if (note.coefficient !== null && note.coefficient > 0) return note.coefficient;
   if (def?.credits && def.credits > 0) return def.credits;
-  if (note.credits > 0) return note.credits;
-  return 1;
+  if (note.credits !== null && note.credits > 0) return note.credits;
+  return null;
 }
 
 /**
@@ -532,6 +533,7 @@ export function noteModule(
   let toutesValidees = true;
   let releveParJury = false;
   let rattrapageUtile = false;
+  let poidsManquant = false;
   for (const def of moduleUe.ecues) {
     const note = trouverNote(def.code);
     const finale = note ? computeFinalEcue(note, regles) : null;
@@ -545,6 +547,11 @@ export function noteModule(
       continue;
     }
     const poids = poidsEcue(def, note);
+    if (poids === null) {
+      // Sans coefficient ni crédit fourni, aucune moyenne n'est inventée.
+      poidsManquant = true;
+      continue;
+    }
     somme += finale * poids;
     poidsTotal += poids;
     if (finale < regles.seuilValidation) toutesValidees = false;
@@ -554,7 +561,7 @@ export function noteModule(
     }
     if (note.retake !== null && note.value !== null && note.retake > note.value) rattrapageUtile = true;
   }
-  if (!toutesPubliees || poidsTotal === 0) {
+  if (!toutesPubliees || poidsTotal === 0 || poidsManquant) {
     return {
       code: moduleUe.code,
       finale: null,
@@ -601,10 +608,10 @@ export function appliquerCompensationSemestre(resultats: NoteModule[], regles: R
   if (!regles.compensationSemestre || regles.seuilCompensationSemestre === null) return resultats;
   const publies = resultats.filter((r) => r.finale !== null);
   if (!publies.length) return resultats;
-  const poids = (r: NoteModule) => Math.max(r.credits, 1);
-  const moyenne =
-    publies.reduce((s, r) => s + (r.finale as number) * poids(r), 0) /
-    publies.reduce((s, r) => s + poids(r), 0);
+  const poids = (r: NoteModule) => (r.credits !== null && r.credits > 0 ? r.credits : 0);
+  const totalPoids = publies.reduce((s, r) => s + poids(r), 0);
+  if (totalPoids === 0) return resultats;
+  const moyenne = publies.reduce((s, r) => s + (r.finale as number) * poids(r), 0) / totalPoids;
   if (moyenne < regles.seuilValidation) return resultats;
   const seuilComp = regles.seuilCompensationSemestre;
   return resultats.map((r) =>
@@ -627,8 +634,8 @@ export type LigneNoteBrute = {
   value: number | null;
   retake: number | null;
   jury: number | null;
-  coefficient: number;
-  credits: number;
+  coefficient: number | null;
+  credits: number | null;
   semester: string;
   published: boolean;
   /** La matière comporte un CC / un TP (déduit des évaluations déclarées). */
@@ -662,7 +669,9 @@ export function modulesDepuisLignes(lignes: LigneNoteBrute[]): ModuleUe[] {
       code,
       intitule: g.titre,
       semestre: g.semestre,
-      credits: g.ecues.reduce((s, e) => s + (e.credits ?? 0), 0),
+      credits: g.ecues.every((e) => e.credits !== null && e.credits !== undefined)
+        ? g.ecues.reduce((s, e) => s + (e.credits as number), 0)
+        : null,
       ecues: g.ecues,
     }))
     .sort((a, b) => a.code.localeCompare(b.code));
@@ -697,8 +706,8 @@ export type ModuleAffichage = {
   /** Code du module formaté pour l'écran (MAT-301). */
   codeAffiche: string;
   titre: string;
-  /** Somme des crédits des ECUE du module. */
-  credits: number;
+  /** Somme des crédits des ECUE du module. Null si un crédit manque. */
+  credits: number | null;
   ecues: EcueAffichage[];
   note: NoteModule;
 };
@@ -730,7 +739,7 @@ export function modulesAffichage(
       code,
       intitule: g.titre,
       semestre: g.lignes.length ? (semestreEnNombre(g.lignes[0].semester) ?? 0) : 0,
-      credits: g.lignes.reduce((s, l) => s + (l.credits ?? 0), 0),
+      credits: g.lignes.every((l) => l.credits !== null) ? g.lignes.reduce((s, l) => s + (l.credits as number), 0) : null,
       ecues: g.lignes.map((l) => ({
         code: l.courseCode,
         intitule: l.courseTitle,
@@ -790,11 +799,11 @@ export function resumeModules(modules: ModuleAffichage[]): {
   provisoire: boolean;
 } {
   const publies = modules.filter((m) => m.note.finale !== null);
-  const poids = (m: ModuleAffichage) => Math.max(m.credits, 1);
-  const moyenne = publies.length
+  const poids = (m: ModuleAffichage) => (m.credits !== null && m.credits > 0 ? m.credits : 0);
+  const totalPoids = publies.reduce((s, m) => s + poids(m), 0);
+  const moyenne = publies.length && totalPoids > 0
     ? Math.round(
-        (publies.reduce((s, m) => s + (m.note.finale as number) * poids(m), 0) /
-          publies.reduce((s, m) => s + poids(m), 0)) *
+        (publies.reduce((s, m) => s + (m.note.finale as number) * poids(m), 0) / totalPoids) *
           100,
       ) / 100
     : null;

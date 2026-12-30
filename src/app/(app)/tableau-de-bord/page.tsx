@@ -117,7 +117,7 @@ export default async function DashboardPage() {
     brand.extra?.structure as never,
   );
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const year = years[0] ?? "";
   const schedule = await adapter.getSchedule(student.id, year);
   const grades = await adapter.getGrades(student.id, year);
 

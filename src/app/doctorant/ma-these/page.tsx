@@ -32,7 +32,7 @@ export default async function DoctorantThesePage() {
                   ["Thèse", these.sujet],
                   ["Directeur de thèse", these.directeur],
                   ["Co-encadrants", these.co_encadrants.length ? these.co_encadrants.join(", ") : "Aucun"],
-                  ["École doctorale", these.ecole_doctorale],
+                  ["École doctorale", these.ecole_doctorale ?? "—"],
                   ["Statut", these.statut_label],
                   [
                     "Prochaine réunion",

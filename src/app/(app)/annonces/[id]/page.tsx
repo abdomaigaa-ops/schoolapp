@@ -15,7 +15,7 @@ export default async function AnnonceDetailPage({ params }: { params: Promise<{ 
   const student = await requireStudent();
   const brand = await getBrand();
   const years = await adapter.getYears(student.id);
-  const academicYear = formatYearLabel(years[0] ?? "2026/2027");
+  const academicYear = formatYearLabel(years[0] ?? "");
   const { id } = await params;
 
   const items = await getStudentAnnouncements(student);

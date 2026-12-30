@@ -2,7 +2,7 @@ import { getBrand } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherAssignments } from "@/lib/teacher-assignments";
-import { getSemainesAffichees, SEMESTRE_COURANT } from "@/lib/semaines";
+import { getSemainesAffichees } from "@/lib/semaines";
 import { EmploiDuTempsView } from "@/components/emploi-du-temps/emploi-du-temps-view";
 import { TeacherAppShell } from "../teacher-app-shell";
 
@@ -14,7 +14,15 @@ export default async function TeacherSchedulePage() {
   if (assignments.length === 0) redirect("/enseignant");
 
   const brand = await getBrand();
-  const semaines = await getSemainesAffichees(SEMESTRE_COURANT);
+  // Semestres des affectations centrales (relation), sinon texte hérité.
+  const semestres = [
+    ...new Set(
+      assignments
+        .map((a) => a.semestreRef?.code ?? a.semester)
+        .filter((s): s is string => Boolean(s && s.trim())),
+    ),
+  ];
+  const semaines = await getSemainesAffichees(semestres);
 
   return (
     <TeacherAppShell teacher={teacher}>

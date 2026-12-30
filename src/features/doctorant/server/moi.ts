@@ -16,13 +16,7 @@ import {
 } from "../domain/capacites";
 import { getLocalCentralClient, type EvaluationTpView, type IncidentView, type OptionsAccueil } from "./central-client";
 import { filtrerParPeriodeActive } from "@/features/surveillances/server/periodes";
-
-// Constantes de démonstration documentées (données seed-uam.mjs).
-// École doctorale affichée pour le compte doctorant (pas de champ dédié en base).
-const ECOLE_DOCTORALE_UAM = "École doctorale Sciences et Techniques — UAM";
-// Évaluation TP de démonstration dont la liste d'étudiants sert de registre
-// pour l'appel des surveillances.
-const EVAL_TP_DEMO_ID = "eval_tp_1";
+import { getEtudiantsRegistreSurveillance } from "@/features/surveillances/server/registre";
 
 export type { EvaluationTpView, IncidentView };
 
@@ -43,10 +37,14 @@ export function estDoctorant(student: Pick<EtudiantSession, "level">): boolean {
   return /^doctorat/i.test(student.level.trim());
 }
 
+/** Faculté et département dérivés du libellé de formation reçu du central.
+ * Sans libellé structuré, aucune valeur n'est inventée. */
 function faculteEtDepartement(program: string): { faculte: string; departement: string; label: string } {
-  const [fac, spec] = program.split(/[—–-]/).map((s) => s.trim());
-  const faculte = fac || "FAST";
-  const matiere = spec || "Mathématiques";
+  const parts = (program ?? "").split(/[—–-]/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 0) return { faculte: "", departement: "", label: "" };
+  const faculte = parts[0];
+  const matiere = parts.slice(1).join(" — ");
+  if (!matiere) return { faculte, departement: "", label: faculte };
   const departement = `Département de ${matiere.charAt(0).toLowerCase()}${matiere.slice(1)}`;
   return { faculte, departement, label: `${faculte} • ${departement}` };
 }
@@ -161,26 +159,17 @@ export async function getSeanceDetailDoctorant(
   const seance = seances.find((s) => s.id === seanceId);
   if (!seance) return null;
 
-  // Étudiants : depuis l'évaluation TP/TD correspondante (ue + groupe).
+  // Étudiants : depuis l'évaluation correspondante (UE + groupe), lue en base
+  // (relation EvaluationEtudiant d'abord, liste JSON centrale ensuite).
   let students: { id: string; studentNumber: string; lastName: string; firstName: string }[] = [];
   if (seance.role !== "surveillant") {
-    try {
-      const ev = await db.evaluationCentrale.findFirst({
-        where: { ue: seance.ue, groupe: seance.groupe ?? undefined },
-        orderBy: { id: "asc" },
-      });
-      if (ev) {
-        const etus = JSON.parse(ev.etudiants) as { id: string; matricule: string; nom: string }[];
-        students = etus.map((e) => {
-          const parts = e.nom.trim().split(/\s+/);
-          const lastName = parts.length > 1 ? parts[parts.length - 1] : e.nom;
-          const firstName = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
-          return { id: e.id, studentNumber: e.matricule, lastName, firstName };
-        });
-      }
-    } catch {
-      students = [];
-    }
+    const registre = await getEtudiantsRegistreSurveillance({ ue: seance.ue, groupe: seance.groupe });
+    students = registre.map((e) => ({
+      id: e.id,
+      studentNumber: e.matricule,
+      lastName: e.nom,
+      firstName: e.prenom,
+    }));
   }
 
   const rows = await db.presenceSeanceDoctorant.findMany({ where: { seanceId } });
@@ -292,13 +281,11 @@ export async function getPresencesSurveillance(student: EtudiantSession, surveil
     throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'êtes pas affecté à cette surveillance.");
   }
   const client = getLocalCentralClient();
-  const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation(EVAL_TP_DEMO_ID)]);
-  const etudiants = (ev?.etudiants ?? []).map((e) => {
-    const parts = e.nom.trim().split(/\s+/);
-    const nom = parts.length > 1 ? parts[parts.length - 1] : e.nom;
-    const prenom = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
-    return { id: e.id, matricule: e.matricule, nom, prenom };
-  });
+  const surv = survs.find((s) => s.id === surveillanceId)!;
+  const [enregistre, etudiants] = await Promise.all([
+    client.getPresences(surveillanceId),
+    getEtudiantsRegistreSurveillance({ ue: surv.ue }),
+  ]);
   const res: Record<string, "PRESENT" | "ABSENT"> = {};
   for (const e of etudiants) res[e.id] = enregistre[e.id] ?? "PRESENT";
   return { enregistre: res, etudiants };
@@ -380,7 +367,7 @@ export type MaTheseView = {
   niveau_label: string;
   directeur: string;
   co_encadrants: string[];
-  ecole_doctorale: string;
+  ecole_doctorale: string | null;
   statut: string;
   statut_label: string;
   prochaine_reunion: ReunionTheseView | null;
@@ -466,7 +453,7 @@ export async function getMaThese(student: Pick<EtudiantSession, "id" | "level">)
     niveau_label: niveauTag(`Doctorat ${enc.annee.replace(/^D/i, "")}`),
     directeur: `Pr ${enc.teacher.firstName} ${enc.teacher.lastName}`.replace(/^Pr Pr\s+/i, "Pr "),
     co_encadrants: co,
-    ecole_doctorale: ECOLE_DOCTORALE_UAM,
+    ecole_doctorale: null,
     statut: enc.statut,
     statut_label: STATUTS_ENCADREMENT[enc.statut] ?? statutLabel(enc.statut),
     prochaine_reunion: prochaine,

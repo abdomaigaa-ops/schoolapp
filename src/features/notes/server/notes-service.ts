@@ -129,6 +129,16 @@ export async function getEtudiantsFeuille(evaluationId: string): Promise<Feuille
   });
 }
 
+const INCLUDE_PERIODE_FEUILLE = {
+  annee: { select: { code: true } },
+  semestre: { select: { code: true, libelle: true } },
+  ecue: {
+    select: {
+      ue: { select: { semestre: { select: { code: true, libelle: true, annee: { select: { code: true } } } } } },
+    },
+  },
+} as const;
+
 function versFeuille(
   row: {
     id: string;
@@ -136,9 +146,13 @@ function versFeuille(
     ueTitre: string;
     intitule: string;
     groupe: string;
+    annee?: { code: string } | null;
+    semestre?: { code: string; libelle: string } | null;
+    ecue?: { ue: { semestre: { code: string; libelle: string; annee: { code: string } } } } | null;
   },
   nbEtudiants: number,
 ): FeuilleEvaluation {
+  const semestreCentral = row.semestre ?? row.ecue?.ue.semestre ?? null;
   return {
     id: row.id,
     code: row.ue,
@@ -147,6 +161,8 @@ function versFeuille(
     session: /rattrapage/i.test(row.intitule) ? "Rattrapage" : "Ordinaire",
     group: row.groupe,
     students: nbEtudiants,
+    year: row.annee?.code ?? row.ecue?.ue.semestre.annee.code ?? null,
+    semester: semestreCentral ? (semestreCentral.libelle || semestreCentral.code) : null,
   };
 }
 
@@ -154,6 +170,7 @@ function versFeuille(
 export async function getFeuillesEnseignant(teacherId: string): Promise<FeuilleEvaluation[]> {
   const rows = await db.evaluationCentrale.findMany({
     where: { responsableId: teacherId, annule: false },
+    include: INCLUDE_PERIODE_FEUILLE,
     orderBy: { id: "asc" },
   });
   const resultat: FeuilleEvaluation[] = [];
@@ -170,6 +187,7 @@ export async function getFeuilleEnseignant(
 ): Promise<FeuilleEvaluation | null> {
   const row = await db.evaluationCentrale.findFirst({
     where: { id: evaluationId, responsableId: teacherId, annule: false },
+    include: INCLUDE_PERIODE_FEUILLE,
   });
   if (!row) return null;
   const etudiants = await getEtudiantsFeuille(row.id);

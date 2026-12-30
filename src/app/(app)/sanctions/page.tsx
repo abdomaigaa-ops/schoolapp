@@ -16,7 +16,7 @@ export default async function SanctionsPage() {
   const voc = vocabulaire(brand.profilEtablissement);
   const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const year = years[0] ?? "";
   // Étape 4 LMD : pas de convocation automatique (politique.autoConvocation
   // vaut false pour UNIVERSITE_LMD). Le profil école garde son comportement.
   const politique = politiqueDepuisMarque(brand);

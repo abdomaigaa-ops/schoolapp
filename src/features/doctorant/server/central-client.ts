@@ -132,6 +132,23 @@ function surveillanceView(r: {
   };
 }
 
+/** Étudiants d'une évaluation : relation EvaluationEtudiant d'abord, liste JSON ensuite. */
+async function etudiantsDeEvaluation(r: { id: string; etudiants: string }): Promise<{ id: string; matricule: string; nom: string }[]> {
+  const liens = await db.evaluationEtudiant.findMany({
+    where: { evaluationId: r.id },
+    include: { student: true },
+    orderBy: [{ student: { studentNumber: "asc" } }, { id: "asc" }],
+  });
+  if (liens.length > 0) {
+    return liens.map((l) => ({
+      id: l.student.id,
+      matricule: l.student.studentNumber,
+      nom: `${l.student.firstName} ${l.student.lastName}`.trim(),
+    }));
+  }
+  return parseJson(r.etudiants, []);
+}
+
 async function evaluationView(
   r: {
     id: string;
@@ -147,7 +164,7 @@ async function evaluationView(
     soumisLe: Date | null;
   },
 ): Promise<EvaluationTpView> {
-  const etudiants = parseJson<{ id: string; matricule: string; nom: string }[]>(r.etudiants, []);
+  const etudiants = await etudiantsDeEvaluation(r);
   const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId: r.id, annule: false } });
   const notes: Record<string, number | null> = {};
   for (const etu of etudiants) notes[etu.id] = null;
@@ -274,7 +291,7 @@ class LocalCentralClient implements CentralClient {
     if (saisieVerrouillee(r)) {
       throw new ErreurApi(409, "EVALUATION_VERROUILLEE", "La saisie est verrouillée : cette évaluation est en contrôle ou validée.");
     }
-    const etudiants = parseJson<{ id: string }[]>(r.etudiants, []);
+    const etudiants = await etudiantsDeEvaluation(r);
     const maintenant = new Date();
     await db.$transaction(async (tx) => {
       for (const etu of etudiants) {
@@ -341,7 +358,7 @@ class LocalCentralClient implements CentralClient {
       throw new ErreurApi(409, "EVALUATION_VERROUILLEE", "La saisie est verrouillée : cette évaluation est en contrôle ou validée.");
     }
     const maintenant = new Date();
-    const etudiants = parseJson<{ id: string }[]>(r.etudiants, []);
+    const etudiants = await etudiantsDeEvaluation(r);
     const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId } });
     const notes: Record<string, number | null> = {};
     for (const etu of etudiants) notes[etu.id] = null;

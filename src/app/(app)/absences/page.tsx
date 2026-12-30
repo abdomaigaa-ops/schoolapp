@@ -29,7 +29,7 @@ export default async function AbsencesPage() {
   const voc = vocabulaire(brand.profilEtablissement);
   const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const year = years[0] ?? "";
   const absences = await adapter.getAbsences(student.id, year);
   const convocation = await adapter.getConvocation(student.id);
 

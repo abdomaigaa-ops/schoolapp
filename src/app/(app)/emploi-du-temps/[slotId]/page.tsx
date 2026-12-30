@@ -25,7 +25,7 @@ export default async function StudentSessionDetailPage({ params }: PageProps) {
   const { slotId } = await params;
 
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const year = years[0] ?? "";
   const slot = await getStudentSlotDetail(student, year, slotId);
   if (!slot) notFound();
 

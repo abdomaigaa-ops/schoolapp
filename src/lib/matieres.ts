@@ -47,23 +47,21 @@ export async function exigencesMatiere(code: string): Promise<ExigencesMatiere> 
   return map.get(code) ?? { exigeCc: false, exigeTp: false };
 }
 
-/** Les deux semestres d'un niveau (« Licence 2 » → S3 et S4). */
-export function semestresDuNiveau(level: string): string[] {
-  const m = /(licence|master|doctorat)\s*(\d+)/i.exec(level ?? "");
-  if (!m) return [];
-  const n = Number(m[2]);
-  if (!Number.isFinite(n) || n < 1 || n > 5) return [];
-  return [`S${2 * n - 1}`, `S${2 * n}`];
+function decimalOuNull(valeur: unknown): number | null {
+  if (valeur === null || valeur === undefined) return null;
+  const n = Number(valeur);
+  return Number.isFinite(n) ? n : null;
 }
 
-/** Année scolaire en cours (« 2026/2027 » de septembre à août). */
-export function anneeScolaireEnCours(date: Date = new Date()): string {
-  const y = date.getFullYear();
-  const debut = date.getMonth() >= 8 ? y : y - 1;
-  return `${debut}/${debut + 1}`;
-}
-
-export type MatiereInscrite = { id: string; code: string; title: string; credits: number };
+export type MatiereInscrite = {
+  id: string;
+  code: string;
+  title: string;
+  /** Crédits centraux (décimaux). Null si le central ne les a pas fournis. */
+  credits: number | null;
+  /** Coefficient central. Null s'il n'est pas fourni : aucune valeur inventée. */
+  coefficient: number | null;
+};
 
 /**
  * Lignes de notes de l'étudiant pour un semestre : une ligne par matière
@@ -95,7 +93,7 @@ export function lignesNotesEtudiant(args: {
       final: null,
       status: "ATTENTE",
       validationCode: null,
-      coefficient: 1,
+      coefficient: m.coefficient,
       credits: m.credits,
       semester,
       year,
@@ -111,11 +109,154 @@ export function lignesNotesEtudiant(args: {
   return lignes;
 }
 
-/** Matières (cours) inscrites à un semestre d'une année. */
-export async function matieresInscrites(year: string, semester: string): Promise<MatiereInscrite[]> {
-  return db.course.findMany({
-    where: { year, semester },
+export type SemestreInscription = {
+  idCentral: string;
+  code: string;
+  libelle: string;
+  ordre: number | null;
+};
+
+export type InscriptionPedagogique = {
+  idCentral: string;
+  anneeCode: string;
+  formationCode: string;
+  formationLibelle: string;
+  niveauCode: string;
+  niveauLibelle: string;
+  groupes: string[];
+  semestres: SemestreInscription[];
+};
+
+/**
+ * Inscriptions académiques de l'étudiant (source centrale). Une nouvelle
+ * inscription n'écrase jamais les précédentes : l'historique est conservé.
+ */
+export async function inscriptionsEtudiant(studentId: string): Promise<InscriptionPedagogique[]> {
+  const rows = await db.inscriptionAnnuelle.findMany({
+    where: { studentId, annule: false },
+    include: {
+      formation: { select: { code: true, libelle: true } },
+      annee: { select: { code: true } },
+      niveau: {
+        select: {
+          code: true,
+          libelle: true,
+          semestres: {
+            where: { annule: false, semestre: { annule: false } },
+            select: {
+              ordre: true,
+              semestre: { select: { idCentral: true, code: true, libelle: true, ordre: true } },
+            },
+          },
+        },
+      },
+      groupeTd: { select: { code: true } },
+      groupeTp: { select: { code: true } },
+    },
+    orderBy: [{ annee: { code: "desc" } }, { idCentral: "asc" }],
+  });
+  return rows
+    .filter((r) => r.statut !== "Annulee")
+    .map((r) => {
+      const vus = new Set<string>();
+      const semestres: SemestreInscription[] = [];
+      for (const lien of r.niveau.semestres) {
+        const s = lien.semestre;
+        if (vus.has(s.idCentral)) continue;
+        vus.add(s.idCentral);
+        semestres.push({
+          idCentral: s.idCentral,
+          code: s.code,
+          libelle: s.libelle,
+          ordre: s.ordre ?? lien.ordre ?? null,
+        });
+      }
+      semestres.sort((a, b) => (a.ordre ?? Number.MAX_SAFE_INTEGER) - (b.ordre ?? Number.MAX_SAFE_INTEGER) || a.code.localeCompare(b.code));
+      return {
+        idCentral: r.idCentral,
+        anneeCode: r.annee.code,
+        formationCode: r.formation.code,
+        formationLibelle: r.formation.libelle,
+        niveauCode: r.niveau.code,
+        niveauLibelle: r.niveau.libelle,
+        groupes: [r.groupeTd?.code, r.groupeTp?.code].filter((x): x is string => Boolean(x)),
+        semestres,
+      };
+    });
+}
+
+type EcueCentrale = {
+  idCentral: string;
+  code: string;
+  libelle: string;
+  credits: unknown;
+  coefficient: unknown;
+  ue: { credits: unknown; coefficient: unknown };
+};
+
+function matiereDepuisEcue(e: EcueCentrale): MatiereInscrite {
+  return {
+    id: e.idCentral,
+    code: e.code,
+    title: e.libelle,
+    credits: decimalOuNull(e.credits ?? e.ue.credits),
+    coefficient: decimalOuNull(e.coefficient ?? e.ue.coefficient),
+  };
+}
+
+/** ECUE des UE d'un semestre central (lecture par relation, jamais par texte seul). */
+async function matieresDuSemestreCentral(inscription: InscriptionPedagogique, semestreCode: string): Promise<MatiereInscrite[]> {
+  const semestre = inscription.semestres.find((s) => s.code === semestreCode);
+  if (!semestre) return [];
+  const rows = await db.eCUE.findMany({
+    where: { annule: false, ue: { annule: false, semestreId: semestre.idCentral } },
+    include: { ue: { select: { credits: true, coefficient: true } } },
+    orderBy: { code: "asc" },
+  });
+  return rows.map(matiereDepuisEcue);
+}
+
+/**
+ * Matières inscrites d'un étudiant pour une année et un semestre :
+ * - inscription annuelle centrale d'abord (formation, niveau, semestres et
+ *   groupes de l'inscription) ;
+ * - jeu de démonstration sans inscription : matières du groupe de l'étudiant
+ *   (créneaux de son emploi du temps), jamais une simple année/semestre.
+ */
+export async function matieresInscritesPourEtudiant(
+  studentId: string,
+  year: string,
+  semester: string,
+): Promise<MatiereInscrite[]> {
+  if (!year || !semester) return [];
+  const inscriptions = await inscriptionsEtudiant(studentId);
+  const deLAnnee = inscriptions.filter((i) => i.anneeCode === year);
+  if (deLAnnee.length > 0) {
+    const parCode = new Map<string, MatiereInscrite>();
+    for (const inscription of deLAnnee) {
+      for (const m of await matieresDuSemestreCentral(inscription, semester)) {
+        if (!parCode.has(m.code)) parCode.set(m.code, m);
+      }
+    }
+    return [...parCode.values()].sort((a, b) => a.code.localeCompare(b.code));
+  }
+  const student = await db.student.findUnique({ where: { id: studentId }, select: { group: true } });
+  if (!student) return [];
+  const rows = await db.course.findMany({
+    where: {
+      year,
+      semester,
+      annule: false,
+      slots: { some: { group: student.group, year } },
+    },
     orderBy: { code: "asc" },
     select: { id: true, code: true, title: true, credits: true },
   });
+  return rows.map((r) => ({
+    id: r.id,
+    code: r.code,
+    title: r.title,
+    credits: decimalOuNull(r.credits),
+    coefficient: null,
+  }));
 }

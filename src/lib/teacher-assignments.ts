@@ -24,7 +24,10 @@ export async function getTeacherAssignments(teacherId: string) {
         { OR: [{ validTo: null }, { validTo: { gte: now } }] },
       ],
     },
-    include: { course: { select: { code: true, title: true, year: true, semester: true } } },
+    include: {
+      course: { select: { code: true, title: true, year: true, semester: true } },
+      semestreRef: { select: { code: true } },
+    },
     orderBy: [{ academicYear: "desc" }, { semester: "asc" }, { course: { code: "asc" } }],
   });
 

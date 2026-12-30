@@ -33,7 +33,7 @@ export function DoctorantNotesTable({
   options,
 }: {
   evaluations: DoctorantEval[];
-  options: { annee: string; semestre: string };
+  options: { annee: string | null; semestre: string | null };
 }) {
   const router = useRouter();
 
@@ -52,8 +52,8 @@ export function DoctorantNotesTable({
         backParent="Tableau de bord"
         right={
           <div className="flex shrink-0 flex-col items-end justify-center gap-0.5 text-right text-[11px] leading-tight text-[#68798b] sm:text-[12px]">
-            <span className="whitespace-nowrap">Année : {options.annee}</span>
-            <span className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">{options.semestre}</strong></span>
+            <span className="whitespace-nowrap">Année : {options.annee ?? "—"}</span>
+            <span className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">{options.semestre ?? "—"}</strong></span>
           </div>
         }
       />

@@ -135,7 +135,7 @@ export default async function DoctorantHomePage() {
             {moi.niveau_label} · {moi.departement} · {moi.matricule}
           </p>
           <p className="dash-year relative z-10 mt-2 inline-flex rounded-full bg-white px-3 py-0.5 text-[0.6875rem] font-semibold text-[var(--brand)]">
-            Année {moi.options.annee} · {moi.options.semestre}
+            Année {moi.options.annee ?? "—"} · {moi.options.semestre ?? "—"}
           </p>
         </header>
 

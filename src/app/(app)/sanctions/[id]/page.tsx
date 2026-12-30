@@ -17,7 +17,7 @@ export default async function DisciplineDetailPage({
   const student = await requireStudent();
   const brand = await getBrand();
   const years = await adapter.getYears(student.id);
-  const academicYear = formatYearLabel(years[0] ?? "2026/2027");
+  const academicYear = formatYearLabel(years[0] ?? "");
   const { id } = await params;
 
   const events = await adapter.getDisciplineEvents(student.id);

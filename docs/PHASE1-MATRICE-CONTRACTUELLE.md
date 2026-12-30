@@ -258,6 +258,8 @@ Les valeurs `0` et `true/false` ci-dessus sont des exemples de type, pas des val
 
 ### Phase 4 — Interfaces (sans refonte graphique)
 
+**État au 30/12/2026 : réalisée pour le périmètre web.** Page Notes étudiant construite sur `InscriptionAnnuelle` (`inscriptionsEtudiant`, `matieresInscritesPourEtudiant`) : années, semestres, formation, niveau et matières viennent de l'inscription centrale ; une matière sans note s'affiche ; crédits décimaux et coefficient absent (`null`) ne sont plus remplacés par `1` ni par `0` (calcul de module suspendu si aucun poids n'est fourni). `getCourses` lit les ECUE de l'inscription, sans exiger de note. En-têtes d'année et de semestre enseignant dynamiques (`libellePeriode`), feuille et import CSV déjà branchés sur `EvaluationEtudiant`. Espace doctorant : options d'accueil sans valeur par défaut (`null`), faculté et département dérivés du libellé central (plus de `FAST` ni de `Mathématiques` inventés), registre d'appel des surveillances lu depuis l'évaluation liée à l'UE (`getEtudiantsRegistreSurveillance`, plus de `eval_tp_1`). Emploi du temps : semaines lues par les semestres de l'inscription ou des affectations ; `SEMESTRE_COURANT` supprimé ; replis `2026/2027`, `2026-2027` et `S3` retirés des pages et du lien de notification. Tests : `tests/phase4-interfaces.test.ts` (9 tests). Reste : `CALENDRIER_DEFAUT` et la grille horaire dynamique (§10).
+
 1. Remplacer les années, semestres et semaines codées en dur par les données de l'inscription, du calendrier et des semaines centrales.
 2. Page Notes étudiant : filtrer par inscription, formation, niveau, année, semestre et groupe. Ne plus utiliser `semestresDuNiveau`, `anneeScolaireEnCours`, ni `where: { year, semester }` seul.
 3. Ne plus exiger une note pour afficher une matière : `getCourses` doit lire les matières inscrites, pas les résultats.
@@ -316,7 +318,8 @@ Précision de numérotation : Q-J désigne chez le central la relation version �
 
 - Phase 1 (matrice) et Phase 2 (schéma, migration) : faites et poussées.
 - Phase 3 : partielle (voir l'état ci-dessus et les points ouverts du §8.2).
-- Phases 4 (interfaces) et 5 (vérification) : à faire.
+- Phase 4 (interfaces) : faite pour le périmètre web (voir l'état ci-dessus).
+- Phase 5 (vérification) : partielle. Fait : `tests/phase4-interfaces.test.ts` (inscription, matière sans note, coefficient absent, crédits décimaux, `getCourses`, en-têtes dynamiques, options d'accueil, registre d'appel). Restent : tests de contrat (champs manquants, types faux, règles incomplètes), tests de synchronisation et de publication complémentaires, tests de panne.
 - Aucun client n'est remplacé (`getLocalCentralClient` reste la voie des écrans).
 - `docs/openapi-central.yaml` existe : il contient les entités acceptées, sous `x-champsConfirmesEquipeCentrale` les champs confirmés par l'équipe centrale, et sous `x-aConfirmerParLeCentral` uniquement les affectations, les campagnes et l'emploi du temps.
 
