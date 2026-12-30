@@ -109,9 +109,11 @@ async function nettoyer() {
   await db.surveillanceCentrale.deleteMany({ where: { id: SURV } });
   await db.presenceSurveillance.deleteMany({ where: { surveillanceId: SURV } });
   await db.incidentSurveillance.deleteMany({ where: { surveillanceId: SURV } });
+  await db.evaluationEtudiant.deleteMany({ where: { evaluationId: EVAL } });
   await db.noteEvaluation.deleteMany({ where: { evaluationId: EVAL } });
   await db.auditNote.deleteMany({ where: { evaluationId: EVAL } });
   await db.evaluationCentrale.deleteMany({ where: { id: EVAL } });
+  await db.student.deleteMany({ where: { id: ETU } });
 }
 
 async function creerSurveillance() {
@@ -134,6 +136,23 @@ async function creerSurveillance() {
 }
 
 async function creerAffectation() {
+  await db.student.upsert({
+    where: { id: ETU },
+    create: {
+      id: ETU,
+      studentNumber: "M-ESP",
+      firstName: "Test",
+      lastName: "Étudiant",
+      email: "etu-esp-db@test.local",
+      passwordHash: "x",
+      program: "P",
+      level: "L1",
+      group: "1",
+      enrollmentStatus: "INSCRIT",
+      startYear: "2026",
+    },
+    update: {},
+  });
   await db.affectationCentrale.upsert({
     where: { id: AFF },
     create: {
