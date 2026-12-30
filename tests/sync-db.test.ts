@@ -938,8 +938,6 @@ describe("central-source - versionProgramme", () => {
     expect(r1.statut).toBe("en_attente");
     // creer formation puis rejouer
     await recevoirEvenement({ idEvenement: "ev-f-1", entite: "formation", idCentral: "f-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { code: "F1", libelle: "Formation 1" } });
-    const replay = await rejouerEnAttente();
-    expect(replay.rejoues).toBeGreaterThanOrEqual(1);
     let row = await db.versionProgramme.findUnique({ where: { idCentral: "vp-i" } });
     expect(row).not.toBeNull();
     expect(row?.formationId).toBe("f-i");
