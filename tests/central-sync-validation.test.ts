@@ -115,6 +115,52 @@ describe("POST /api/v1/central/sync — validation", () => {
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });
 
+  it("accepte l'annulation d'un cours sans suppression", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "cours",
+      operation: "annuler",
+      annule: true,
+      donnees: {},
+    });
+
+    expect(response.status).toBe(200);
+    expect(recevoirEvenementMock).toHaveBeenCalledOnce();
+  });
+
+  it.each(["CM", "TD", "TP", "EXAMEN"])('accepte une note de type %s', async (type) => {
+    const response = await post({
+      ...BASE_EVENT,
+      donnees: { ...BASE_EVENT.donnees, type },
+    });
+    expect(response.status).toBe(200);
+    expect(recevoirEvenementMock).toHaveBeenCalledOnce();
+  });
+
+  it("refuse un type de note inconnu", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      donnees: { ...BASE_EVENT.donnees, type: "AUTRE" },
+    });
+    expect(response.status).toBe(400);
+    expect(recevoirEvenementMock).not.toHaveBeenCalled();
+  });
+
+  it("accepte la liste des étudiants d'évaluation fournie par le central", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      donnees: {
+        ...BASE_EVENT.donnees,
+        type: "CM",
+        etudiants: [
+          { idCentral: "etu-1", matricule: "MAT-1", nom: "Diallo", prenom: "Awa", groupe: "G1" },
+        ],
+      },
+    });
+    expect(response.status).toBe(200);
+    expect(recevoirEvenementMock).toHaveBeenCalledOnce();
+  });
+
   it("refuse un type de contenu autre que JSON", async () => {
     const response = await POST(
       request(JSON.stringify(BASE_EVENT), { "content-type": "text/plain" }),

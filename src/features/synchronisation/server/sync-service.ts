@@ -117,39 +117,76 @@ async function appliquerSurTables(
       await db.noteEvaluation.updateMany({ where: { evaluationId }, data: { annule: true, annuleLe: quand } });
       return;
     }
+    const existante = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
+    const statutsCentraux = new Set([
+      "recu",
+      "en_controle",
+      "valide",
+      "rejete",
+      "publie",
+      "VALIDATED",
+      "PUBLISHED",
+      "REJECTED",
+    ]);
+    const statutRecu = d.statut !== undefined ? String(d.statut) : undefined;
+    const statutCentral =
+      d.statutCentral !== undefined
+        ? (d.statutCentral === null ? null : String(d.statutCentral))
+        : statutRecu && statutsCentraux.has(statutRecu)
+          ? statutRecu
+          : (existante?.statutCentral ?? null);
+    const statutLocal =
+      statutRecu && !statutsCentraux.has(statutRecu)
+        ? statutRecu
+        : (existante?.statut ?? "a_saisir");
+    const type = d.type !== undefined ? String(d.type).trim().toUpperCase() : (existante?.type ?? "TP");
+    const etudiantsJson =
+      typeof d.etudiants === "string"
+        ? d.etudiants
+        : JSON.stringify(Array.isArray(d.etudiants) ? d.etudiants : []);
+    const data = {
+      responsableId: String(d.teacherId ?? ""),
+      ue: String(d.code ?? ""),
+      ueTitre: String(d.course ?? ""),
+      type,
+      groupe: String(d.group ?? ""),
+      intitule: String(d.evaluation ?? ""),
+      etudiants: etudiantsJson,
+      statut: statutLocal,
+      statutCentral,
+      annule: false,
+      annuleLe: null,
+    };
     await db.evaluationCentrale.upsert({
       where: { id: evaluationId },
-      create: {
-        id: evaluationId,
-        responsableId: String(d.teacherId ?? ""),
-        ue: String(d.code ?? ""),
-        ueTitre: String(d.course ?? ""),
-        type: String(d.type ?? "TP"),
-        groupe: String(d.group ?? ""),
-        intitule: String(d.evaluation ?? ""),
-        etudiants:
-          typeof d.etudiants === "string"
-            ? d.etudiants
-            : JSON.stringify(Array.isArray(d.etudiants) ? d.etudiants : []),
-        statut: String(d.statut ?? "enregistre"),
-        annule: false,
-      },
-      update: {
-        responsableId: String(d.teacherId ?? ""),
-        ue: String(d.code ?? ""),
-        ueTitre: String(d.course ?? ""),
-        type: String(d.type ?? "TP"),
-        groupe: String(d.group ?? ""),
-        intitule: String(d.evaluation ?? ""),
-        etudiants:
-          typeof d.etudiants === "string"
-            ? d.etudiants
-            : JSON.stringify(Array.isArray(d.etudiants) ? d.etudiants : []),
-        statut: String(d.statut ?? "enregistre"),
-        annule: false,
-        annuleLe: null,
-      },
+      create: { id: evaluationId, ...data },
+      update: data,
     });
+    // Liste des étudiants reçue du central (relation EvaluationEtudiant).
+    let bruts: Record<string, unknown>[] = [];
+    if (typeof d.etudiants === "string") {
+      try {
+        const parsed = JSON.parse(d.etudiants);
+        if (Array.isArray(parsed)) bruts = parsed as Record<string, unknown>[];
+      } catch {
+        bruts = [];
+      }
+    } else if (Array.isArray(d.etudiants)) {
+      bruts = d.etudiants as Record<string, unknown>[];
+    }
+    for (const brut of bruts) {
+      const idCentral = brut?.idCentral ? String(brut.idCentral) : brut?.id ? String(brut.id) : "";
+      const matricule = brut?.matricule ? String(brut.matricule) : "";
+      let student =
+        (idCentral ? await db.student.findUnique({ where: { id: idCentral } }) : null) ??
+        (matricule ? await db.student.findUnique({ where: { studentNumber: matricule } }) : null);
+      if (!student) throw new DependanceManquante("etudiant manquant");
+      await db.evaluationEtudiant.upsert({
+        where: { evaluationId_studentId: { evaluationId, studentId: student.id } },
+        create: { evaluationId, studentId: student.id },
+        update: {},
+      });
+    }
     const notes = Array.isArray(d.notes) ? d.notes : [];
     for (const n of notes) {
       await db.noteEvaluation.upsert({
@@ -469,28 +506,25 @@ async function appliquerSurTables(
 
   if (e.entite === "cours") {
     const id = e.idCentral;
-    if (annulation) return;
+    if (annulation) {
+      await db.course.updateMany({ where: { id }, data: { annule: true, annuleLe: new Date() } });
+      return;
+    }
+    const data = {
+      code: String(d.code ?? id),
+      title: String(d.title ?? ""),
+      teacher: String(d.teacher ?? ""),
+      credits: Number(d.credits ?? 0),
+      semester: String(d.semester ?? ""),
+      year: String(d.year ?? ""),
+      description: String(d.description ?? ""),
+      annule: false,
+      annuleLe: null,
+    };
     await db.course.upsert({
       where: { id },
-      create: {
-        id,
-        code: String(d.code ?? id),
-        title: String(d.title ?? ""),
-        teacher: String(d.teacher ?? ""),
-        credits: Number(d.credits ?? 0),
-        semester: String(d.semester ?? ""),
-        year: String(d.year ?? ""),
-        description: String(d.description ?? ""),
-      },
-      update: {
-        code: String(d.code ?? id),
-        title: String(d.title ?? ""),
-        teacher: String(d.teacher ?? ""),
-        credits: Number(d.credits ?? 0),
-        semester: String(d.semester ?? ""),
-        year: String(d.year ?? ""),
-        description: String(d.description ?? ""),
-      },
+      create: { id, ...data },
+      update: data,
     });
     return;
   }

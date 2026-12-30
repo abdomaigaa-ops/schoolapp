@@ -14,7 +14,11 @@ import {
 } from "@/lib/notes-import-store";
 
 const getCurrentTeacherMock = vi.hoisted(() => vi.fn());
+const getFeuilleEnseignantMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/teacher-session", () => ({ getCurrentTeacher: getCurrentTeacherMock }));
+vi.mock("@/app/enseignant/notes/notes-persistance", () => ({
+  getFeuilleEnseignant: getFeuilleEnseignantMock,
+}));
 
 import { GET } from "@/app/api/enseignant/notes/[evaluationId]/import-analysis/[analysisId]/errors.csv/route";
 
@@ -242,6 +246,12 @@ describe("route GET errors.csv — droits et expiration", () => {
   beforeEach(() => {
     importAnalysisStore.reset();
     getCurrentTeacherMock.mockReset();
+    getFeuilleEnseignantMock.mockReset();
+    getFeuilleEnseignantMock.mockImplementation(async (_teacherId: string, evaluationId: string) =>
+      evaluationId === "demo-eval-01"
+        ? { id: "demo-eval-01", code: "MAT3011", course: "Suites", evaluation: "Contrôle continu", session: "Ordinaire", group: "G1", students: 4 }
+        : null,
+    );
   });
 
   afterEach(() => {

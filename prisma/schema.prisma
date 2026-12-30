@@ -74,6 +74,9 @@ model Course {
   semester     String
   year         String
   description  String
+  /// Annulé par une annulation reçue du central (conservé, jamais supprimé).
+  annule       Boolean              @default(false)
+  annuleLe     DateTime?
   resources    Resource[]
   grades       Grade[]
   slots        ScheduleSlot[]

@@ -332,6 +332,42 @@ describe("4.x - données reçues mettent à jour les tables lues", () => {
     await db.evaluationCentrale.delete({ where: { id: "eval-table-1" } });
   });
 
+  it("note reçue avec liste d'étudiants centrale crée EvaluationEtudiant et statut central", async () => {
+    const stu = await db.student.create({ data: { id: "stu-eval-liste", studentNumber: "SEVAL", firstName: "A", lastName: "B", email: "seval@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
+    const ev = {
+      idEvenement: "ev-note-liste",
+      entite: "note",
+      idCentral: "eval-liste-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer" as const,
+      donnees: {
+        teacherId: "ens-1",
+        code: "UE-L",
+        course: "Cours L",
+        group: "G1",
+        evaluation: "Examen",
+        type: "EXAMEN",
+        statut: "en_controle",
+        etudiants: [{ idCentral: stu.id, matricule: stu.studentNumber, nom: "B", prenom: "A", groupe: "G1" }],
+        notes: [{ etudiantId: stu.id, valeur: 14 }],
+      },
+    };
+    const r = await recevoirEvenement(ev);
+    expect(r.statut).toBe("applique");
+    const evalRow = await db.evaluationCentrale.findUnique({ where: { id: "eval-liste-1" } });
+    expect(evalRow?.statutCentral).toBe("en_controle");
+    expect(evalRow?.type).toBe("EXAMEN");
+    const inscrit = await db.evaluationEtudiant.findUnique({
+      where: { evaluationId_studentId: { evaluationId: "eval-liste-1", studentId: stu.id } },
+    });
+    expect(inscrit).not.toBeNull();
+    await db.evaluationEtudiant.deleteMany({ where: { evaluationId: "eval-liste-1" } });
+    await db.noteEvaluation.deleteMany({ where: { evaluationId: "eval-liste-1" } });
+    await db.evaluationCentrale.delete({ where: { id: "eval-liste-1" } });
+    await db.student.delete({ where: { id: stu.id } });
+  });
+
   it("appel reçu crée SessionAttendance", async () => {
     const course = await db.course.create({ data: { id: "c-appel", code: "CAPP", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
     const slot = await db.scheduleSlot.create({ data: { id: "slot-appel", courseId: course.id, day: 1, start: "08:00", end: "10:00", kind: "CM", room: "R", teacher: "T", group: "G", semester: "S1", year: "2026" } });
@@ -589,6 +625,9 @@ describe("central-source - complet (modification, annulation, doublon, desordre)
     expect(row?.title).toBe("C2");
     const ann = { idEvenement: "ev-crs-a", entite: "cours", idCentral: "c-i", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
     await recevoirEvenement(ann);
+    row = await db.course.findUnique({ where: { id: "c-i" } });
+    expect(row?.annule).toBe(true);
+    expect(row?.annuleLe).not.toBeNull();
     const dup = await recevoirEvenement(v2);
     expect(dup.statut).toBe("doublon");
     const old = await recevoirEvenement({ ...v1, idEvenement: "ev-crs-old" });

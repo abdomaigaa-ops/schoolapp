@@ -168,6 +168,21 @@ async function evaluationView(
   };
 }
 
+const STATUTS_CENTRAUX_VERROU = new Set([
+  "en_controle",
+  "valide",
+  "publie",
+  "VALIDATED",
+  "PUBLISHED",
+]);
+
+/** Saisie verrouillée dès en_controle (ou validé/publié), sauf rejet. */
+function saisieVerrouillee(r: { statut: string; statutCentral: string | null }): boolean {
+  const central = r.statutCentral?.trim() || null;
+  if (central === "rejete" || central === "REJECTED") return false;
+  return r.statut === "soumis" || (central !== null && STATUTS_CENTRAUX_VERROU.has(central));
+}
+
 class LocalCentralClient implements CentralClient {
   readonly mode = "local" as const;
 
@@ -258,8 +273,8 @@ class LocalCentralClient implements CentralClient {
     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
     if (!r || r.annule) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
     if (r.type !== "TP") throw new ErreurApi(403, "ACCES_REFUSE", "Seules les évaluations de TP ont des notes.");
-    if (r.statut === "soumis") {
-      throw new ErreurApi(409, "EVALUATION_SOUMISE", "Cette évaluation a été soumise par l'enseignant.");
+    if (saisieVerrouillee(r)) {
+      throw new ErreurApi(409, "EVALUATION_VERROUILLEE", "La saisie est verrouillée : cette évaluation est en contrôle ou validée.");
     }
     const etudiants = parseJson<{ id: string }[]>(r.etudiants, []);
     const maintenant = new Date();
@@ -317,6 +332,9 @@ class LocalCentralClient implements CentralClient {
   async soumettreEvaluation(evaluationId: string, meta: MetaNote): Promise<EvaluationTpView> {
     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
     if (!r || r.annule) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
+    if (saisieVerrouillee(r)) {
+      throw new ErreurApi(409, "EVALUATION_VERROUILLEE", "La saisie est verrouillée : cette évaluation est en contrôle ou validée.");
+    }
     const maintenant = new Date();
     const etudiants = parseJson<{ id: string }[]>(r.etudiants, []);
     const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId } });

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { DEMO_EVALUATIONS } from "@/app/enseignant/notes/demo-data";
+import { getFeuilleEnseignant } from "@/app/enseignant/notes/notes-persistance";
 import { buildErrorReportCsv } from "@/lib/notes-error-report";
 import { importAnalysisStore } from "@/lib/notes-import-store";
 import { getCurrentTeacher } from "@/lib/teacher-session";
@@ -42,7 +42,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const { evaluationId, analysisId } = await context.params;
-  const evaluation = DEMO_EVALUATIONS.find((e) => e.id === evaluationId);
+  const evaluation = await getFeuilleEnseignant(teacher.id, evaluationId);
   if (!evaluation) {
     return problem(
       404,

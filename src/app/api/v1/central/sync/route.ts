@@ -76,6 +76,7 @@ const ENTITES_ANNULABLES = new Set<Entite>([
   "compte",
   "inscription",
   "affectation",
+  "cours",
   "emploiDuTemps",
   "resultat",
   "absence",
@@ -100,7 +101,7 @@ const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
   convocation: ["studentId", "reference", "location", "object", "status", "origin", "convenedBy"],
   sanction: ["studentId", "reference", "motif", "decision", "status", "detailedMotif", "appealDelay"],
   annonce: ["title", "body", "category", "audience", "program", "level", "group", "attachmentName", "attachmentUrl", "actionLabel", "actionUrl"],
-  note: ["teacherId", "code", "course", "group", "evaluation", "statut"],
+  note: ["teacherId", "code", "course", "group", "evaluation", "statut", "type"],
   appel: ["slotId", "teacherId"],
   message: ["conversationId", "auteurRole", "auteurId", "texte"],
   signalement: ["slotId", "teacherId", "type", "motif", "status", "proposedRoom", "proposedStart", "proposedEnd", "makeupInfo"],
@@ -340,6 +341,11 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
     ) return false;
   }
   if (entite === "note") {
+    if (
+      "type" in donnees &&
+      donnees.type !== null &&
+      !["CM", "TD", "TP", "EXAMEN", "EVAL"].includes(String(donnees.type).trim().toUpperCase())
+    ) return false;
     if (
       !Array.isArray(donnees.notes) ||
       donnees.notes.some(

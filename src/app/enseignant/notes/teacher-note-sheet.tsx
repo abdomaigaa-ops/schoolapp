@@ -6,7 +6,7 @@ import styles from "../emploi-du-temps/teacher-edt.module.css";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
-import { type DemoEvaluation, DEMO_STUDENTS } from "./demo-data";
+import type { FeuilleEtudiant, FeuilleEvaluation } from "./types";
 import { enregistrerNotesEnseignantAction, soumettreNotesEnseignantAction } from "./actions";
 import { buildCsvModel, downloadCsv, downloadCsvBlob, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
 import {
@@ -60,20 +60,24 @@ function IconSpinner() {
 
 export function TeacherNoteSheet({
   evaluation,
+  students,
   initialNotes = {},
   initialStatut = "a_saisir",
+  initialVerrouillee = false,
 }: {
-  evaluation?: DemoEvaluation;
+  evaluation: FeuilleEvaluation;
+  students: FeuilleEtudiant[];
   initialNotes?: Record<string, number | null>;
   initialStatut?: string;
+  initialVerrouillee?: boolean;
 }) {
-  const EVAL = evaluation ?? { code: "MAT3011", course: "Analyse numérique", evaluation: "Contrôle continu", id: "demo-eval-01", session: "Ordinaire", group: "MPI-2", students: 4 };
+  const EVAL = evaluation;
 
-  const codeFeuille = `${EVAL.code}-CC-2026S1`;
+  const codeFeuille = EVAL.code;
 
   const [grades, setGrades] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
-    for (const s of DEMO_STUDENTS) {
+    for (const s of students) {
       const v = initialNotes[s.number];
       init[s.number] = v != null ? String(v) : "";
     }
@@ -81,7 +85,7 @@ export function TeacherNoteSheet({
   });
   const [transmitModalOpen, setTransmitModalOpen] = useState(false);
   const [transmitting, setTransmitting] = useState(false);
-  const [locked, setLocked] = useState(initialStatut === "soumis");
+  const [locked, setLocked] = useState(initialStatut === "soumis" || initialVerrouillee);
   const [savedDraft, setSavedDraft] = useState(initialStatut === "enregistre");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -166,8 +170,8 @@ export function TeacherNoteSheet({
 
   const normalizedQuery = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
   const filteredStudents = useMemo(() => {
-    if (!normalizedQuery) return DEMO_STUDENTS;
-    return DEMO_STUDENTS.filter((s) => {
+    if (!normalizedQuery) return students;
+    return students.filter((s) => {
       const fullName1 = `${s.lastName} ${s.firstName}`;
       const fullName2 = `${s.firstName} ${s.lastName}`;
       return [s.number, s.lastName, s.firstName, fullName1, fullName2].some((v) =>
@@ -176,8 +180,8 @@ export function TeacherNoteSheet({
     });
   }, [normalizedQuery]);
 
-  const missing = DEMO_STUDENTS.filter((s) => grades[s.number].trim() === "");
-  const invalid = DEMO_STUDENTS.filter((s) => {
+  const missing = students.filter((s) => grades[s.number].trim() === "");
+  const invalid = students.filter((s) => {
     const v = grades[s.number].trim();
     if (v === "") return false;
     if (/^def$/i.test(v)) return false;
@@ -214,7 +218,7 @@ export function TeacherNoteSheet({
     }
   };
 
-  const focusFirst = (list: typeof DEMO_STUDENTS) => {
+  const focusFirst = (list: FeuilleEtudiant[]) => {
     if (list.length === 0) return;
     const target = list[0].number;
     if (!filteredStudents.some((s) => s.number === target)) {
@@ -277,7 +281,7 @@ export function TeacherNoteSheet({
   };
 
   const downloadTemplate = () => {
-    const content = buildCsvModel(codeFeuille, DEMO_STUDENTS);
+    const content = buildCsvModel(codeFeuille, students);
     downloadCsv(`${EVAL.code}_Controle-continu.csv`, content);
   };
 
@@ -408,7 +412,7 @@ export function TeacherNoteSheet({
   const affectedExisting = useMemo(() => {
     if (!preview) return [];
     const readySet = new Set(preview.ready.map((r) => r.matricule.toLowerCase()));
-    return DEMO_STUDENTS.filter((s) => readySet.has(s.number.toLowerCase()) && grades[s.number].trim() !== "");
+    return students.filter((s) => readySet.has(s.number.toLowerCase()) && grades[s.number].trim() !== "");
   }, [preview, grades]);
 
   const applyNotes = () => {
@@ -416,13 +420,13 @@ export function TeacherNoteSheet({
     setGrades((g) => {
       const next = { ...g };
       for (const r of preview.ready) {
-        const student = DEMO_STUDENTS.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
+        const student = students.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
         if (student) next[student.number] = r.note;
       }
       return next;
     });
     setImportedNumbers(new Set(preview.ready.map((r) => {
-      const student = DEMO_STUDENTS.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
+      const student = students.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
       return student ? student.number : r.matricule;
     })));
     setImportedMessage(`${preview.ready.length} note${preview.ready.length > 1 ? "s" : ""} importée${preview.ready.length > 1 ? "s" : ""}. Vérifiez-les puis enregistrez. Rien n'est transmis.`);
@@ -913,7 +917,7 @@ export function TeacherNoteSheet({
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">1</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-[#26313d]">Téléchargez le modèle</p>
-                    <p className="mt-1 text-xs text-[#68798b]">Il contient déjà vos {DEMO_STUDENTS.length} étudiants. Remplissez seulement la colonne « note ».</p>
+                    <p className="mt-1 text-xs text-[#68798b]">Il contient déjà vos {students.length} étudiants. Remplissez seulement la colonne « note ».</p>
                     <button
                       type="button"
                       onClick={downloadTemplate}
@@ -1002,7 +1006,7 @@ export function TeacherNoteSheet({
           <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
             <h2 className="text-lg font-bold text-[#1c3552]">Transmettre les notes ?</h2>
             <p className="mt-1 text-sm text-[#68798b]">
-              {EVAL.code.replace(/-/g, "")} · {EVAL.evaluation} · {DEMO_STUDENTS.length} étudiants
+              {EVAL.code.replace(/-/g, "")} · {EVAL.evaluation} · {students.length} étudiants
             </p>
             <p className="mt-3 text-sm text-[#26313d]">
               Après transmission, la saisie est verrouillée. La plateforme valide

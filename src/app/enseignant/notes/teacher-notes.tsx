@@ -5,7 +5,7 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 
 import { useRouter } from "next/navigation";
 import { TableScroller } from "@/components/table-scroller";
-import type { DemoEvaluation } from "./demo-data";
+import type { FeuilleEvaluation } from "./types";
 
 /** Libellé de l'évaluation : le nom de la matière est déjà dans sa colonne. */
 function libelleEvaluation(intitule: string): string {
@@ -22,7 +22,7 @@ function libelleCohorte(groupe: string): string {
   return groupe.replace(/^groupe\s+/i, "").trim();
 }
 
-export function TeacherNotesTable({ evaluations }: { evaluations: readonly DemoEvaluation[] }) {
+export function TeacherNotesTable({ evaluations }: { evaluations: readonly FeuilleEvaluation[] }) {
   const router = useRouter();
 
   return (
