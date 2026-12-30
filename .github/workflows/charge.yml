@@ -58,34 +58,57 @@ jobs:
           done
       - name: Installer k6
         uses: grafana/setup-k6-action@v1
-      - name: Mesure normale (50 utilisateurs)
+      - name: Mesure normale (50 utilisateurs connectes)
         run: |
-          k6 run --vus 50 --duration 2m \
+          k6 run --vus 50 --duration 2m --summary-export=mesures-normal.json \
             -e BASE_URL=http://127.0.0.1:3000 \
             -e STUDENT_SESSION=${{ env.STUDENT_SESSION }} \
             -e TEACHER_SESSION=${{ env.TEACHER_SESSION }} \
-            tests/load/load-test.js || true
-        continue-on-error: true
-      - name: Mesure pic (200 utilisateurs)
+            tests/load/load-test.js
+      - name: Mesure pic (200 utilisateurs connectes)
         run: |
-          k6 run --vus 200 --duration 2m \
+          k6 run --vus 200 --duration 2m --summary-export=mesures-pic.json \
             -e BASE_URL=http://127.0.0.1:3000 \
             -e STUDENT_SESSION=${{ env.STUDENT_SESSION }} \
             -e TEACHER_SESSION=${{ env.TEACHER_SESSION }} \
-            tests/load/load-test.js || true
-        continue-on-error: true
-      - name: Mesure rupture (500 utilisateurs)
+            tests/load/load-test.js
+      - name: Mesure rupture (500 utilisateurs connectes)
         run: |
-          k6 run --vus 500 --duration 2m \
+          k6 run --vus 500 --duration 2m --summary-export=mesures-rupture.json \
             -e BASE_URL=http://127.0.0.1:3000 \
             -e STUDENT_SESSION=${{ env.STUDENT_SESSION }} \
             -e TEACHER_SESSION=${{ env.TEACHER_SESSION }} \
-            tests/load/load-test.js || true
+            tests/load/load-test.js
         continue-on-error: true
+      - name: Resume des mesures
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json, os
+          print("## Mesures de charge (utilisateurs connectes)\n")
+          print("| Palier | Requetes | p95 (ms) | p99 (ms) | Taux d'erreur |")
+          print("|---|---|---|---|---|")
+          for f in sorted(glob.glob("mesures-*.json")):
+              data = json.load(open(f))
+              metrics = data.get("metrics", {})
+              def vals(name):
+                  m = metrics.get(name, {})
+                  return m.get("values", m)
+              dur = vals("http_req_duration")
+              err = vals("http_req_failed").get("rate")
+              if err is None:
+                  err = vals("errors").get("rate")
+              reqs = vals("http_reqs").get("count", 0)
+              p95 = dur.get("p(95)", "n/a")
+              p99 = dur.get("p(99)", "n/a")
+              if isinstance(p95, (int, float)): p95 = round(p95, 2)
+              if isinstance(p99, (int, float)): p99 = round(p99, 2)
+              print(f"| {os.path.basename(f)} | {int(reqs)} | {p95} | {p99} | {err if err is not None else 'n/a'} |")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mesures-charge
           path: |
-            *.json
+            mesures-*.json
             server.log
