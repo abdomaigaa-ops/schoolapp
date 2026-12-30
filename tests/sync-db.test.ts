@@ -34,7 +34,7 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
         version: 1,
         date: "2026-12-01",
         operation: "creer",
-        donnees: { valeur: 10 },
+        donnees: { type: "CM", valeur: 10 },
       }),
     });
     const res = await POST(req);
@@ -49,7 +49,7 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
       version: 1,
       date: "2026-12-01",
       operation: "creer" as const,
-      donnees: { valeur: 10 },
+      donnees: { type: "CM", valeur: 10 },
     };
     const r1 = await recevoirEvenement(ev);
     const r2 = await recevoirEvenement(ev);
@@ -67,7 +67,7 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
       version: 1,
       date: "2026-12-01",
       operation: "creer" as const,
-      donnees: { valeur: 1 },
+      donnees: { type: "CM", valeur: 1 },
     };
     const [a, b] = await Promise.all([recevoirEvenement(ev), recevoirEvenement(ev)]);
     const statuts = [a.statut, b.statut].sort();
