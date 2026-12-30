@@ -1025,3 +1025,37 @@ describe("central-source - niveau", () => {
     await db.formation.deleteMany({ where: { idCentral: { in: [formId, "f-trig-niv"] } } });
   });
 });
+
+describe("central-source - niveauSemestre", () => {
+  it("niveauSemestre : dep manquante puis rejouee, doublon naturel, modification, annulation, desordre", async () => {
+    const nivId = "niv-ns";
+    const semId = "sem-ns";
+    const ns = { idEvenement: "ev-ns-1", entite: "niveauSemestre", idCentral: "ns-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { niveauId: nivId, semestreId: semId } };
+    const r1 = await recevoirEvenement(ns);
+    expect(r1.statut).toBe("en_attente");
+    await db.niveau.create({ data: { idCentral: nivId, formationId: "f-ns", versionProgrammeId: "vp-ns", code: "L1", libelle: "L1" } });
+    await db.semestre.create({ data: { idCentral: semId, anneeId: "a-ns", code: "S1", libelle: "Sem 1" } });
+    const trigger = await recevoirEvenement({ idEvenement: "ev-trig-ns", entite: "formation", idCentral: "f-trig-ns", version: 1, date: "2026-12-02", operation: "creer" as const, donnees: { code: "FTNS", libelle: "FTNS" } });
+    let row = await db.niveauSemestre.findUnique({ where: { idCentral: "ns-i" } });
+    expect(row).not.toBeNull();
+    // doublon naturel
+    const dupNat = await recevoirEvenement({ idEvenement: "ev-ns-dup", entite: "niveauSemestre", idCentral: "ns-dup", version: 1, date: "2026-12-03", operation: "creer" as const, donnees: { niveauId: nivId, semestreId: semId } });
+    expect(dupNat.statut).toBe("conflit");
+    const v2 = { ...ns, idEvenement: "ev-ns-2", version: 2, operation: "mettre_a_jour" as const, donnees: { niveauId: nivId, semestreId: semId, ordre: 2 } };
+    await recevoirEvenement(v2);
+    row = await db.niveauSemestre.findUnique({ where: { idCentral: "ns-i" } });
+    expect(row?.ordre).toBe(2);
+    const ann = { idEvenement: "ev-ns-a", entite: "niveauSemestre", idCentral: "ns-i", version: 3, date: "2026-12-04", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.niveauSemestre.findUnique({ where: { idCentral: "ns-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...ns, idEvenement: "ev-ns-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.niveauSemestre.deleteMany({ where: { idCentral: { in: ["ns-i", "ns-dup"] } } });
+    await db.niveau.delete({ where: { idCentral: nivId } });
+    await db.semestre.delete({ where: { idCentral: semId } });
+    await db.formation.delete({ where: { idCentral: "f-trig-ns" } });
+  });
+});

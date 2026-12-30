@@ -381,6 +381,34 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "niveauSemestre") {
+    const id = e.idCentral;
+    const existante = await db.niveauSemestre.findUnique({ where: { idCentral: id } });
+    const niveauId = String(d.niveauId ?? existante?.niveauId ?? "");
+    const semestreId = String(d.semestreId ?? existante?.semestreId ?? "");
+    if (!annulation) {
+      const niveau = await db.niveau.findUnique({ where: { idCentral: niveauId } });
+      if (!niveau) throw new DependanceManquante("niveau manquant");
+      const semestre = await db.semestre.findUnique({ where: { idCentral: semestreId } });
+      if (!semestre) throw new DependanceManquante("semestre manquant");
+      const autre = await db.niveauSemestre.findUnique({ where: { niveauId_semestreId: { niveauId, semestreId } } });
+      if (autre && autre.idCentral !== id) throw new ConflitDonnee("niveauSemestre deja present");
+    }
+    if (annulation) {
+      await db.niveauSemestre.updateMany({ where: { idCentral: id }, data: { annule: true, annuleLe: new Date() } });
+      return;
+    }
+    const data = {
+      niveauId,
+      semestreId,
+      ordre: d.ordre !== undefined ? (d.ordre === null ? null : Number(d.ordre)) : (existante?.ordre ?? null),
+      annule: false,
+      annuleLe: null,
+    };
+    await db.niveauSemestre.upsert({ where: { idCentral: id }, create: { idCentral: id, ...data }, update: data });
+    return;
+  }
+
   if (e.entite === "niveau") {
     const id = e.idCentral;
     const existante = await db.niveau.findUnique({ where: { idCentral: id } });
