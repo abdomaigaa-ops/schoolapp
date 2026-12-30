@@ -236,7 +236,7 @@ export async function deciderDemande(
       traiteePar,
     },
   });
-  return { ok: true; demande: versDemandeView(maj) };
+  return { ok: true, demande: versDemandeView(maj) };
 }
 
 /**
