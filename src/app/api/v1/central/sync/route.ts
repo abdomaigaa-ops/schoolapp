@@ -42,6 +42,7 @@ const ENTITES = [
   "niveauSemestre",
   "semestre",
   "ue",
+  "ecue",
 ] as const;
 
 type Entite = (typeof ENTITES)[number];
@@ -81,6 +82,7 @@ const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   niveauSemestre: ["niveauId", "semestreId"],
   semestre: ["anneeId", "code", "libelle"],
   ue: ["semestreId", "code", "libelle"],
+  ecue: ["ueId", "code", "libelle"],
 };
 
 const CHAMPS_ANNULATION_REQUIS: Partial<Record<Entite, readonly string[]>> = {
@@ -112,6 +114,7 @@ const ENTITES_ANNULABLES = new Set<Entite>([
   "niveauSemestre",
   "semestre",
   "ue",
+  "ecue",
 ]);
 
 const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
@@ -148,6 +151,7 @@ const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
   niveauSemestre: ["niveauId", "semestreId"],
   semestre: ["anneeId", "code", "libelle", "statut", "motifAnnulation"],
   ue: ["semestreId", "code", "libelle", "statut", "motifAnnulation"],
+  ecue: ["ueId", "code", "libelle", "description", "statut", "motifAnnulation"],
 };
 
 const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
@@ -179,6 +183,7 @@ const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
   niveauSemestre: ["ordre"],
   semestre: ["ordre"],
   ue: ["credits", "coefficient"],
+  ecue: ["credits", "coefficient"],
 };
 
 const CHAMPS_BOOLEEN: Partial<Record<Entite, readonly string[]>> = {

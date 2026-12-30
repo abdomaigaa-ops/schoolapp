@@ -1127,3 +1127,38 @@ describe("central-source - ue", () => {
     await db.formation.delete({ where: { idCentral: "f-trig-ue" } });
   });
 });
+
+describe("central-source - ecue", () => {
+  it("ecue : dep manquante puis rejouee, null credits/coeff, modification, annulation, doublon, desordre", async () => {
+    const ueId = "ue-ecue";
+    const semId = "sem-ecue";
+    const anneeId = "a-ecue";
+    const ecue = { idEvenement: "ev-ecue-1", entite: "ecue", idCentral: "ecue-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { ueId, code: "ECUE1", libelle: "ECUE 1", credits: null, coefficient: null } };
+    const r1 = await recevoirEvenement(ecue);
+    expect(r1.statut).toBe("en_attente");
+    await db.anneeScolaire.create({ data: { idCentral: anneeId, code: "2026/2027" } });
+    await db.semestre.create({ data: { idCentral: semId, anneeId, code: "S1", libelle: "Sem 1" } });
+    await db.uE.create({ data: { idCentral: ueId, semestreId: semId, code: "UE1", libelle: "UE 1" } });
+    const trigger = await recevoirEvenement({ idEvenement: "ev-trig-ecue", entite: "formation", idCentral: "f-trig-ecue", version: 1, date: "2026-12-02", operation: "creer" as const, donnees: { code: "FTE", libelle: "FTE" } });
+    let row = await db.eCUE.findUnique({ where: { idCentral: "ecue-i" } });
+    expect(row).not.toBeNull();
+    expect(row?.credits).toBeNull();
+    const v2 = { ...ecue, idEvenement: "ev-ecue-2", version: 2, operation: "mettre_a_jour" as const, donnees: { ueId, code: "ECUE1", libelle: "ECUE 1 bis", credits: 2, coefficient: 1 } };
+    await recevoirEvenement(v2);
+    row = await db.eCUE.findUnique({ where: { idCentral: "ecue-i" } });
+    expect(row?.libelle).toBe("ECUE 1 bis");
+    const ann = { idEvenement: "ev-ecue-a", entite: "ecue", idCentral: "ecue-i", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.eCUE.findUnique({ where: { idCentral: "ecue-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...ecue, idEvenement: "ev-ecue-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.eCUE.delete({ where: { idCentral: "ecue-i" } });
+    await db.uE.delete({ where: { idCentral: ueId } });
+    await db.semestre.delete({ where: { idCentral: semId } });
+    await db.anneeScolaire.delete({ where: { idCentral: anneeId } });
+    await db.formation.delete({ where: { idCentral: "f-trig-ecue" } });
+  });
+});
