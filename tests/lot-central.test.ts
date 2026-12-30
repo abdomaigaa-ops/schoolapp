@@ -363,13 +363,18 @@ describe("C10 / E — central : période de surveillance, campagnes, enseignants
       2,
     );
     expect(maj.status).toBe(200);
-    const apres = await db.filiere.findMany({ where: { campagneId: PREFIX + "camp1" } });
+    const apres = await db.filiere.findMany({ where: { campagneId: PREFIX + "camp1", annule: false } });
     expect(apres.map((f) => f.nom)).toEqual(["Informatique"]);
+    // La filière retirée n'est pas supprimée : elle reste en base, marquée annulée.
+    const retirees = await db.filiere.findMany({ where: { campagneId: PREFIX + "camp1", annule: true } });
+    expect(retirees.map((f) => f.nom)).toEqual(["Mathématiques"]);
 
-    // Retrait par l'administration : campagne supprimée → plus visible.
+    // Retrait par l'administration : campagne marquée annulée, jamais supprimée.
     const retrait = await evenement("campRetrait", "campagne", "camp1", "annuler", {}, 3);
     expect(retrait.status).toBe(200);
-    expect(await db.campagne.findUnique({ where: { id: PREFIX + "camp1" } })).toBeNull();
+    const campagneAnnulee = await db.campagne.findUnique({ where: { id: PREFIX + "camp1" } });
+    expect(campagneAnnulee?.annule).toBe(true);
+    expect(await db.filiere.count({ where: { campagneId: PREFIX + "camp1", annule: true } })).toBe(2);
   });
 
   it("E : données sans période ni campagne restent masquées (aucune invention)", () => {
