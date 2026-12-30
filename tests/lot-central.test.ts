@@ -734,4 +734,24 @@ describe("F — mots de passe (comptes créés/réinitialisés par le central)",
     const liste = await listerDemandes("en_attente");
     expect(Array.isArray(liste)).toBe(true);
   });
+
+  it("F8 : la simulation est désactivée en production", async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    try {
+      await creerEtudiantCentral("f8", "Provisoire#2026");
+      await demanderReinitialisation({
+        nom: "Diallo",
+        prenom: "Awa",
+        identifiant: "MAT-" + PREFIX + "f8",
+        emailAcademique: "f8@uam.test",
+        emailPersonnel: "f8.perso@mail.test",
+      });
+      const d = await db.demandeReinitialisationMotDePasse.findFirst({ where: { identifiant: "MAT-" + PREFIX + "f8" } });
+      const sim = await simulerDecisionCentrale(d!.id, "accepter");
+      expect(sim).toMatchObject({ ok: false, code: "INDISPONIBLE" });
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = previousNodeEnv ?? "test";
+    }
+  });
 });
