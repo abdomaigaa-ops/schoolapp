@@ -1398,6 +1398,8 @@ model VersionProgramme {
   updatedAt       DateTime @updatedAt
   formation       Formation @relation(fields: [formationId], references: [idCentral])
   annees          VersionProgrammeAnnee[]
+  niveaux         Niveau[]
+  groupes         Groupe[]
 
   @@index([formationId])
 }
@@ -1421,6 +1423,7 @@ model AnneeScolaire {
   inscriptions    InscriptionAnnuelle[]
   groupes         Groupe[]
   evaluations     EvaluationCentrale[]
+  semestres       Semestre[]
 
   @@index([code])
 }
@@ -1443,10 +1446,12 @@ model VersionProgrammeAnnee {
 
 /// Niveau — C# : ProgramLevel
 model Niveau {
-  id              String   @id @default(cuid())
-  idCentral       String   @unique
-  formationId     String
-  code            String
+  id                 String   @id @default(cuid())
+  idCentral          String   @unique
+  formationId        String
+  /// Version de programme à laquelle appartient le niveau (référence centrale).
+  versionProgrammeId String
+  code               String
   libelle         String
   ordre           Int?
   statut          String?
@@ -1456,18 +1461,22 @@ model Niveau {
   version         Int      @default(1)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  formation       Formation @relation(fields: [formationId], references: [idCentral])
-  semestres       NiveauSemestre[]
-  groupes         Groupe[]
-  inscriptions    InscriptionAnnuelle[]
+  formation        Formation @relation(fields: [formationId], references: [idCentral])
+  versionProgramme VersionProgramme @relation(fields: [versionProgrammeId], references: [idCentral])
+  semestres        NiveauSemestre[]
+  groupes          Groupe[]
+  inscriptions     InscriptionAnnuelle[]
 
   @@index([formationId])
+  @@index([versionProgrammeId])
 }
 
 /// Semestre — C# : AcademicPeriod
 model Semestre {
   id              String   @id @default(cuid())
   idCentral       String   @unique
+  /// Année universitaire du semestre (référence centrale).
+  anneeId         String
   code            String
   libelle         String
   ordre           Int?
@@ -1483,8 +1492,10 @@ model Semestre {
   semaines        SemainePedagogique[]
   evaluations     EvaluationCentrale[]
   affectations    TeachingAssignment[]
+  annee           AnneeScolaire @relation(fields: [anneeId], references: [idCentral])
 
   @@index([code])
+  @@index([anneeId])
 }
 
 /// Lien niveau ↔ semestre — ajout validé, C# : LevelSemester
@@ -1555,11 +1566,12 @@ model ECUE {
 
 /// Groupe TD ou TP du référentiel central. Pas de groupe CM ni administratif décidé.
 model Groupe {
-  id              String   @id @default(cuid())
-  idCentral       String   @unique
-  niveauId        String
-  anneeId         String?
-  code            String
+  id                 String   @id @default(cuid())
+  idCentral          String   @unique
+  niveauId           String
+  versionProgrammeId String
+  anneeId            String
+  code               String
   libelle         String
   /// TD | TP
   type            String
@@ -1570,15 +1582,18 @@ model Groupe {
   version         Int      @default(1)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  niveau          Niveau   @relation(fields: [niveauId], references: [idCentral])
-  annee           AnneeScolaire? @relation(fields: [anneeId], references: [idCentral])
+  niveau           Niveau   @relation(fields: [niveauId], references: [idCentral])
+  versionProgramme VersionProgramme @relation(fields: [versionProgrammeId], references: [idCentral])
+  annee            AnneeScolaire @relation(fields: [anneeId], references: [idCentral])
   inscriptionsTd  InscriptionAnnuelle[] @relation("InscriptionGroupeTd")
   inscriptionsTp  InscriptionAnnuelle[] @relation("InscriptionGroupeTp")
   evaluations     EvaluationCentrale[]
   affectations    TeachingAssignment[]
   seances         ScheduleSlot[]
 
+  @@unique([anneeId, versionProgrammeId, niveauId, type, code])
   @@index([niveauId])
+  @@index([versionProgrammeId])
   @@index([type])
 }
 
