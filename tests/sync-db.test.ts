@@ -1232,9 +1232,9 @@ describe("central-source - evaluation", () => {
     const trigger = await recevoirEvenement({ idEvenement: "ev-trig-eval", entite: "formation", idCentral: "f-trig-eval", version: 1, date: "2026-12-05", operation: "creer" as const, donnees: { code: "FTEV", libelle: "FTEV" } });
     const rowDep = await db.evaluationCentrale.findUnique({ where: { id: "eval-dep" } });
     expect(rowDep).not.toBeNull();
-    await db.evaluationCentrale.deleteMany({ where: { id: { in: ["eval-i", "eval-dep"] } } });
     await db.noteEvaluation.deleteMany({ where: { evaluationId: { in: ["eval-i", "eval-dep"] } } });
     await db.evaluationEtudiant.deleteMany({ where: { evaluationId: { in: ["eval-i", "eval-dep"] } } });
+    await db.evaluationCentrale.deleteMany({ where: { id: { in: ["eval-i", "eval-dep"] } } });
     await db.student.deleteMany({ where: { id: { in: [studentId, "stu-missing"] } } });
     await db.formation.delete({ where: { idCentral: "f-trig-eval" } });
   });
