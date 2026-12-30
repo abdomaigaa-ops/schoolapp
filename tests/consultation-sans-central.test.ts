@@ -72,6 +72,31 @@ describe("consultation sans appel au central", () => {
     expect(violations).toEqual([]);
   });
 
+  it("les écrans lisent la base web locale : pas d'adaptateur HTTP ni de configuration centrale directe", () => {
+    const adapter = fs.readFileSync(path.join(SRC_LIB, "adapter.ts"), "utf8");
+    expect(adapter).not.toMatch(/httpAdapter|modeCentral|adapter-http/);
+    expect(adapter).toContain("export const adapter: UniversityAdapter = localAdapter;");
+    const brand = fs.readFileSync(path.join(SRC_LIB, "brand.ts"), "utf8");
+    expect(brand).not.toMatch(/getConfigurationCentrale|modeCentral|central\/configuration/);
+    expect(brand).toContain("lireConfigurationLocale");
+  });
+
+  it("aucun fichier de production n'utilise HttpCentralClient ou adapter-http", () => {
+    const violations: string[] = [];
+    for (const dossier of [SRC_APP, SRC_FEATURES, SRC_LIB]) {
+      for (const fichier of fichiers(dossier)) {
+        const relatif = path.relative(path.resolve(process.cwd(), "src"), fichier).split(path.sep).join("/");
+        if (relatif === "features/doctorant/server/central-client.ts") continue;
+        if (relatif === "lib/adapter-http.ts") continue;
+        const contenu = fs.readFileSync(fichier, "utf8");
+        if (/\bHttpCentralClient\b|@\/lib\/adapter-http|from\s+["']\.\/adapter-http["']/.test(contenu)) {
+          violations.push(relatif);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
   it("les routes de consultation des fichiers officiels n'importent plus le relais", () => {
     const routes = [
       "api/documents/[id]/pdf/route.ts",

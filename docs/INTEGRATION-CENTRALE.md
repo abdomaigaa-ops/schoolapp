@@ -42,14 +42,16 @@
 
 ### Ce qui est déjà branché sur le commutateur
 
-| Domaine | Module | Mode local (démo) | Mode `http` |
-|---|---|---|---|
-| Étudiant : profil, notes, statistiques, emploi du temps, absences, convocations, sanctions, cours, années | `src/lib/adapter.ts` + `src/lib/adapter-http.ts` | Prisma | Endpoints `/etudiants/{id}/…` |
-| Configuration, marque, pieds de page, règles, structure | `src/lib/brand.ts` + `src/lib/central/configuration.ts` | `BRAND_CONFIG_JSON` / défauts | `GET /configuration` |
-| Doctorant : affectations, surveillances, évaluations TP, notes TP, présences, incidents | `src/features/doctorant/server/central-client.ts` | Prisma | Endpoints `/etudiants/…`, `/enseignants/…`, `/evaluations/…`, `/surveillances/…` |
-| Client HTTP, erreurs, délais, clé de service | `src/lib/central/http.ts` | — | Tous les appels |
-| Pieds de page des trois espaces | `src/components/espace-pied.tsx` | `brand.espaces` (défauts) | `GET /configuration` → `espaces` |
-| PDF et fichiers officiels (relevé, attestation, convocation, sanction, annonce, pièce jointe) | `src/lib/central/relais.ts` + routes `api/documents/[id]/pdf`, `api/convocations/[id]/pdf`, `api/sanctions/[id]/pdf`, `api/annonces/[id]/pdf`, `api/v1/fichiers/[id]/contenu`, téléchargements de supports | génération locale `pdf-lib` / stockage local | Relais du contenu central ou redirection vers son stockage |
+**Décision du 30/12/2026 : aucun écran ne lit ni n'écrit directement vers le central.** Les écrans lisent la base web locale (alimentée par la synchronisation entrante) et écrivent dans la file sortante. Les modules HTTP historiques (`adapter-http.ts`, `central/relais.ts`, `HttpCentralClient`) restent disponibles pour les tests uniquement ; ils ne sont plus sélectionnés par les écrans.
+
+| Domaine | Module | Source côté écrans |
+|---|---|---|
+| Étudiant : profil, notes, statistiques, emploi du temps, absences, convocations, sanctions, cours, années | `src/lib/adapter.ts` | Base web locale uniquement (l'adaptateur HTTP n'est plus sélectionné) |
+| Configuration, marque, pieds de page, règles, structure | `src/lib/brand.ts` | Configuration en base (reçue par `configuration`), puis `BRAND_CONFIG_JSON` / défauts locaux |
+| Doctorant : affectations, surveillances, évaluations TP, notes TP, présences, incidents | `src/features/doctorant/server/central-client.ts` | `getLocalCentralClient()` : base web locale + file sortante |
+| Client HTTP, erreurs, délais, clé de service | `src/lib/central/http.ts` | Tests uniquement |
+| Pieds de page des trois espaces | `src/components/espace-pied.tsx` | `brand.espaces` issu de la configuration en base |
+| PDF et fichiers officiels (relevé, attestation, convocation, sanction, annonce, pièce jointe) | Routes de consultation + copies locales | Copie locale, sans appel au central |
 
 ### Ce qui reste à brancher avant la bascule
 
@@ -312,16 +314,18 @@ Contrôle de propriété côté web (même en mode `http`) :
 
 ## 6. Restes de démonstration à retirer (liste de suivi)
 
-1. `src/app/enseignant/notes/demo-data.ts` : `DEMO_STUDENTS` et
-   `DEMO_EVALUATIONS` encore utilisés par la feuille de notes et l'import ;
-   les étudiants doivent venir de l'évaluation/du groupe fournis par le central.
+1. `src/app/enseignant/notes/demo-data.ts` : supprimé (Phase 3). Les étudiants
+   viennent de `EvaluationEtudiant` ou de la liste `etudiants` reçue du central ;
+   aucune liste `DEMO_STUDENTS` / `DEMO_EVALUATIONS` n'est utilisée.
 2. `src/features/doctorant/server/moi.ts` : séances
    reconstituées (`Lundi 08:00`, `Labo info 2`, `Salle B105`), évaluation fixe
    `eval_tp_1`, valeurs par défaut `FAST` / `Mathématiques`.
 3. `src/lib/teacher-schedule.ts` : dates fixes `EDT_SEMESTER_START`,
    `EDT_TODAY`, `EDT_CURRENT_WEEK`, nombre de semaines → `extra.calendrier`.
-4. `src/lib/adapter.ts` / `src/lib/modules.ts` : `REGLES_*`, pondérations
-   40/20/40 et seuil 10 → `extra.reglesNotation` (calcul central en mode http).
+4. `src/lib/modules.ts` : `extra.reglesNotation` est validé strictement, sans
+   valeur par défaut ; si une clé manque ou est invalide, le message
+   « Règles de notation absentes ou incomplètes. » s'affiche et aucun calcul
+   n'est lancé. Les constantes `REGLES_*` restent pour les tests historiques.
 5. `src/lib/matieres.ts` : `anneeScolaireEnCours()` calculée sur l'horloge
    locale → année du central.
 6. `src/lib/structure.ts` : découpage de `program` et `level` en texte →

@@ -1,6 +1,4 @@
 import { db } from "./db";
-import { modeCentral } from "./central/config";
-import { httpAdapter } from "./adapter-http";
 import { codeModuleDe, modulesAffichage, REGLES_UNIVERSITE_LMD } from "./modules";
 import { exigencesParMatiere, type ExigencesMatiere } from "./matieres";
 
@@ -687,12 +685,11 @@ const localAdapter: UniversityAdapter = {
 };
 
 /**
- * Choix de la source :
- * - CENTRAL_CLIENT=http → adaptateur HTTP central (src/lib/adapter-http.ts) ;
- * - sinon → base locale de démonstration.
- * Les écrans ne changent pas : ils consomment toujours UniversityAdapter.
+ * Source unique des écrans : la base web locale (alimentée par la
+ * synchronisation centrale). Aucun écran ne lit ni n'écrit directement vers
+ * le central ; les écritures passent par la file sortante.
  */
-export const adapter: UniversityAdapter = modeCentral() === "http" ? httpAdapter : localAdapter;
+export const adapter: UniversityAdapter = localAdapter;
 
 export function average(grades: GradeView[]) {
   const published = grades.filter((g) => g.final !== null);

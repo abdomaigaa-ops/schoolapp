@@ -1,6 +1,4 @@
 import { cached } from "./cache";
-import { modeCentral } from "./central/config";
-import { getConfigurationCentrale } from "./central/configuration";
 import { lireConfigurationLocale } from "./configuration-locale";
 import { DEFAULT_BRAND, validateBrand, type Brand } from "./brand-base";
 import { calendrierDepuisMarque, setCalendrierActif } from "./calendrier";
@@ -10,20 +8,17 @@ import { calendrierDepuisMarque, setCalendrierActif } from "./calendrier";
  * valeurs par défaut, validation) vit dans `brand-base.ts`, pour que les
  * composants client n'importent jamais la base ni le central.
  *
- * Source : GET /configuration du système central en mode http ; sinon
- * BRAND_CONFIG_JSON, puis configuration en base, puis PROFIL_ETABLISSEMENT,
- * puis valeurs de démonstration.
+ * Source : configuration locale en base (alimentée par la synchronisation
+ * centrale), sinon BRAND_CONFIG_JSON, puis PROFIL_ETABLISSEMENT, puis
+ * valeurs par défaut. Aucun appel réseau direct vers le central.
  */
 export * from "./brand-base";
 
 async function loadBrand(): Promise<Brand> {
-  // 1. Système central (mode CENTRAL_CLIENT=http) : GET /configuration.
-  if (modeCentral() === "http") {
-    const doc = await getConfigurationCentrale();
-    if (doc) return validateBrand(doc);
-  }
-  // 2. Repli local : BRAND_CONFIG_JSON, puis configuration en base,
-  //    puis PROFIL_ETABLISSEMENT, puis défauts de démonstration.
+  // Configuration reçue du central et stockée en base par la synchronisation.
+  const docBase = await lireConfigurationLocale();
+  if (docBase) return validateBrand(docBase);
+  // Repli local : BRAND_CONFIG_JSON, puis PROFIL_ETABLISSEMENT, puis défauts.
   const rawJson = process.env.BRAND_CONFIG_JSON;
   if (rawJson) {
     try {
@@ -32,8 +27,6 @@ async function loadBrand(): Promise<Brand> {
       return DEFAULT_BRAND;
     }
   }
-  const docBase = await lireConfigurationLocale();
-  if (docBase) return validateBrand(docBase);
   if (process.env.PROFIL_ETABLISSEMENT) {
     return validateBrand({ profilEtablissement: process.env.PROFIL_ETABLISSEMENT });
   }

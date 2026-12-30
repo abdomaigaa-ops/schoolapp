@@ -10,7 +10,12 @@ paths:
   /api/v1/central/sync:
     post:
       summary: Recevoir un événement central
-      description: API entrante authentifiée par clé (Bearer ou X-Central-Key). JSON strict limité à 1 Mio; les champs de données requis dépendent de l'entité et de l'opération.
+      description: >-
+        API entrante authentifiée par clé (Bearer ou X-Central-Key). JSON strict limité à 1 Mio;
+        les champs de données requis dépendent de l'entité et de l'opération. Les entités
+        formation, niveau, semestre, ue, ecue, groupe, inscriptionAnnuelle, evaluation et grille
+        sont proposées dans x-propositionsAConfirmerParLeCentral : tous leurs champs sont
+        à confirmer par le central et ne sont pas encore acceptés par la route web.
       security:
         - bearerAuth: []
         - centralKey: []
@@ -441,6 +446,66 @@ components:
       type: object
       required: [idEvenement, entite, idCentral, version, date, operation, donnees]
       additionalProperties: false
+      x-propositionsAConfirmerParLeCentral:
+        description: >-
+          Champs proposés par le web pour le référentiel pédagogique, les évaluations,
+          la grille horaire et l'emploi du temps. Tous ces noms sont à confirmer par le
+          central ; la route web ne les accepte pas encore. Les identifiants sont des
+          identifiants centraux stables (Guid). Crédits et coefficients sont décimaux
+          et nullables : null est conservé tel quel, jamais remplacé par 0 ou 1.
+        formation:
+          requis: [idCentral, code, libelle]
+          facultatifs: [description, statut]
+          statut: à confirmer par le central
+        niveau:
+          requis: [idCentral, formationId, code, libelle]
+          facultatifs: [ordre, statut]
+          statut: à confirmer par le central
+        semestre:
+          requis: [idCentral, code, libelle]
+          facultatifs: [ordre, statut, niveauIds]
+          statut: à confirmer par le central
+        ue:
+          requis: [idCentral, semestreId, code, libelle]
+          facultatifs: [credits, coefficient, statut]
+          statut: à confirmer par le central
+        ecue:
+          requis: [idCentral, ueId, code, libelle]
+          facultatifs: [description, credits, coefficient, statut]
+          statut: à confirmer par le central
+        groupe:
+          requis: [idCentral, niveauId, code, libelle, type]
+          facultatifs: [anneeId, statut]
+          valeurs: {type: [TD, TP]}
+          statut: à confirmer par le central
+        inscriptionAnnuelle:
+          requis: [idCentral, studentId, formationId, niveauId, anneeId, statut]
+          facultatifs: [groupeTdId, groupeTpId, dateDebut, dateFin]
+          valeurs: {statut: [Active, Suspendue, Annulee, Cloturee]}
+          statut: à confirmer par le central
+        evaluation:
+          requis: [idCentral, type, code, course, group, evaluation, responsableId, statut, etudiants, notes]
+          facultatifs: [ecueId, ueId, groupeId, semestreId, anneeId, session, date]
+          valeurs: {type: [CM, TD, TP, EXAMEN]}
+          etudiants:
+            description: Liste des étudiants de l'évaluation, reçue du central.
+            champs: [idCentral, matricule, nom, prenom, groupe]
+          notes:
+            description: Notes par étudiant.
+            champs: [etudiantId, valeur]
+          statut: à confirmer par le central
+        grille:
+          description: Grille horaire officielle (jours, créneaux, pauses).
+          requis: [idCentral, jours, creneaux]
+          facultatifs: [libelle, pauses]
+          jours: [idCentral, libelle, ordre]
+          creneaux: [idCentral, debut, fin, ordre]
+          statut: à confirmer par le central
+        emploiDuTemps:
+          requis: [idCentral, jour, debut, fin, type, salle]
+          facultatifs: [ecueId, groupeId, semainePedagogiqueId, semestreId, anneeId, teacherId, creneauId, semaine, anneeScolaire, statut]
+          note: Les champs historiques courseId, week, day, start, end, kind, room, teacher, group, semester, year restent acceptés pour compatibilité.
+          statut: à confirmer par le central
       properties:
         idEvenement:
           type: string
@@ -448,7 +513,7 @@ components:
           maxLength: 200
         entite:
           type: string
-          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant]
+          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant, formation, niveau, semestre, ue, ecue, groupe, inscriptionAnnuelle, evaluation, grille]
         idCentral:
           type: string
           minLength: 1
@@ -495,6 +560,16 @@ components:
             periodeSurveillance: [du, au]
             campagne: [ouvertureLe, clotureLe, niveauxConcernes, filieres]
             enseignant: [teacherNumber, firstName, lastName, email]
+            # Champs proposés ci-dessous : à confirmer par le central (non encore acceptés par la route web).
+            formation: [idCentral, code, libelle]
+            niveau: [idCentral, formationId, code, libelle]
+            semestre: [idCentral, code, libelle]
+            ue: [idCentral, semestreId, code, libelle]
+            ecue: [idCentral, ueId, code, libelle]
+            groupe: [idCentral, niveauId, code, libelle, type]
+            inscriptionAnnuelle: [idCentral, studentId, formationId, niveauId, anneeId, statut]
+            evaluation: [idCentral, type, code, course, group, evaluation, responsableId, statut, etudiants, notes]
+            grille: [idCentral, jours, creneaux]
           x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, semaine, periodeSurveillance, campagne]
           x-entityConstraints:
             semaine: 'numero entier 1..60, semestre non vide, dateDebut <= dateFin, affichee booleen'
