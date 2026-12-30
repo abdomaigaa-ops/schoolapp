@@ -244,6 +244,8 @@ Les valeurs `0` et `true/false` ci-dessus sont des exemples de type, pas des val
 
 ### Phase 3 — Synchronisation et services
 
+**État au 30/12/2026 : partielle.** Fait dans le code : retrait des suppressions physiques (`campagne`, `semaine`, filières), conflit de semaine explicite sans suppression, annulations par statut (`campagne`, `semaine`, `inscription`, `affectation`), retrait des valeurs inventées (`email @example.com`, `week 12`, heures et type par défaut, `RESPONSABLE`, `[]`, `statut ACTIVE`, `coefficient 1`, `credits 0`), suppression des plafonds de semaines `1..60` et `53`, `resultat` lit `final`/`status`/`validationCode` et n'accepte `publishedAt` que sous statut validé/publié, `Idempotency-Key` sur les écritures HTTP, `publication-notes.ts` supprimé, doc `extra.reglesNotation` alignée. Reste à faire : entités de référentiel dans le sync (noms de champs des charges utiles non confirmés), suppression de `DEMO_*` dans `notes-service.ts` (liste des étudiants d'évaluation à confirmer), validation stricte de `extra.reglesNotation` (point 5), annulation de `cours` legacy sans champ `annule` (point 4), décision clients (point 9).
+
 1. Ajouter les entités manquantes à `POST /api/v1/central/sync`, à `CHAMPS_REQUIS`, à `CHAMPS_ANNULABLES` et à `docs/openapi-central.yaml` : `formation`, `niveau`, `semestre`, `ue`, `ecue`, `groupe`, `inscriptionAnnuelle` (et `inscriptionSemestrielle` si confirmé).
 2. Supprimer les valeurs inventées : `email ${id}@example.com`, `program ""`, `level ""`, `group ""`, `week 12`, `08:00`, `coefficient 1`, `credits 0`, `statut ACTIVE`, `RESPONSABLE`, `[]`.
 3. Supprimer les limites de semaines `1..60` et `53`. Supprimer les suppressions physiques. Traiter un doublon ou un conflit de semaine comme un cas explicite.
@@ -310,11 +312,10 @@ Précision de numérotation : Q-J désigne chez le central la relation version �
 - Une annulation répétée reste sans effet supplémentaire (idempotente) et conserve la ligne.
 - La liste définitive, les champs de statut et les dépendances bloquantes sont à documenter avec chaque module avant la Phase 3.
 
-## 10. Ce qui n'est pas fait maintenant
+## 10. Points encore hors périmètre
 
-- Aucune table Prisma n'est ajoutée ou modifiée.
-- Aucun service de synchronisation n'est modifié.
-- Aucun écran n'est modifié.
-- Aucun client n'est remplacé.
-- Aucun commit, push, merge ou changement de branche n'est effectué.
-- Les réponses du central sont intégrées ici. La Phase 2 attend la validation de cette version et des points ouverts du §8.2.
+- Phase 1 (matrice) et Phase 2 (schéma, migration) : faites et poussées.
+- Phase 3 : partielle (voir l'état ci-dessus et les points ouverts du §8.2).
+- Phases 4 (interfaces) et 5 (vérification) : à faire.
+- Aucun client n'est remplacé (`getLocalCentralClient` reste la voie des écrans).
+- `docs/openapi-central.yaml` n'existe pas dans ce dépôt.

@@ -272,7 +272,7 @@ Contrôle de propriété côté web (même en mode `http`) :
 |---|---|---|
 | Configuration de l'établissement (nom application, université, logo, pieds de page, contacts, mention légale) | `GET /configuration` (`appName`, `schoolName`, `logo`, `espaces`, `legalLine`, `contactScolarite`) | tous les écrans, `<title>`, manifest, connexion, PDF |
 | Profil d'établissement, structure (faculté, département, parcours, niveau) | `GET /configuration` → `extra.structure` ; champs `program`, `level`, `group` du dossier | en-têtes, tiroir, profil, historique |
-| Règles de calcul (pondérations, seuil, compensation, rattrapage, défaillance) | `GET /configuration` → `extra.regles` ; les décisions restent au central | notes, modules, délibération |
+| Règles de calcul (pondérations, seuil, compensation, rattrapage, défaillance) | `GET /configuration` → `extra.reglesNotation` ; les décisions restent au central | notes, modules, délibération |
 | Calendrier (année scolaire, début de semestre, semaine courante, date de référence, nombre de semaines) | `GET /configuration` → `extra.calendrier` | emploi du temps, tableau de bord, absences |
 | Référentiel filières / modules (UE) / matières (ECUE), crédits, coefficients, codes | `GET /etudiants/{id}/cours`, `GET /etudiants/{id}/notes` ; référentiel d'affectations | notes, cours, historique, supports |
 | Création / mise à jour des comptes étudiants, enseignants, doctorants | §4 + `GET /etudiants/{id}`, `GET /enseignants/{id}` | connexion, profils |
@@ -321,13 +321,13 @@ Contrôle de propriété côté web (même en mode `http`) :
 3. `src/lib/teacher-schedule.ts` : dates fixes `EDT_SEMESTER_START`,
    `EDT_TODAY`, `EDT_CURRENT_WEEK`, nombre de semaines → `extra.calendrier`.
 4. `src/lib/adapter.ts` / `src/lib/modules.ts` : `REGLES_*`, pondérations
-   40/20/40 et seuil 10 → `extra.regles` (calcul central en mode http).
+   40/20/40 et seuil 10 → `extra.reglesNotation` (calcul central en mode http).
 5. `src/lib/matieres.ts` : `anneeScolaireEnCours()` calculée sur l'horloge
    locale → année du central.
 6. `src/lib/structure.ts` : découpage de `program` et `level` en texte →
    structure fournie par le central.
-7. `src/lib/publication-notes.ts` : publication immédiate après soumission →
-   attendre la confirmation de publication centrale.
+7. `src/lib/publication-notes.ts` : supprimé (Phase 3). Aucune publication locale ;
+   la publication vient du statut central validé/publié.
 8. Valeurs de repli de `src/lib/brand.ts` (`Université Abdou Moumouni`,
    `CNDP…`) : conservées pour la démonstration uniquement.
 

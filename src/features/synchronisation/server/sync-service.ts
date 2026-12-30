@@ -86,6 +86,19 @@ class DependanceManquante extends Error {
   }
 }
 
+/** Doublon naturel explicite (ex. même semestre et même numéro de semaine). */
+class ConflitDonnee extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConflitDonnee";
+  }
+}
+
+/** Statuts centraux qui autorisent la publication (formes proposées et contrat HTTP). */
+function statutPublie(statut: string | null | undefined): boolean {
+  return statut === "valide" || statut === "publie" || statut === "VALIDATED" || statut === "PUBLISHED";
+}
+
 let rejeuEnCours = false;
 
 async function appliquerSurTables(
@@ -99,8 +112,9 @@ async function appliquerSurTables(
   if (e.entite === "note") {
     const evaluationId = e.idCentral;
     if (annulation) {
-      await db.evaluationCentrale.updateMany({ where: { id: evaluationId }, data: { annule: true } });
-      await db.noteEvaluation.updateMany({ where: { evaluationId }, data: { annule: true } });
+      const quand = new Date();
+      await db.evaluationCentrale.updateMany({ where: { id: evaluationId }, data: { annule: true, annuleLe: quand } });
+      await db.noteEvaluation.updateMany({ where: { evaluationId }, data: { annule: true, annuleLe: quand } });
       return;
     }
     await db.evaluationCentrale.upsert({
@@ -110,7 +124,7 @@ async function appliquerSurTables(
         responsableId: String(d.teacherId ?? ""),
         ue: String(d.code ?? ""),
         ueTitre: String(d.course ?? ""),
-        type: d.type === "TP" ? "TP" : "EVAL",
+        type: String(d.type ?? "TP"),
         groupe: String(d.group ?? ""),
         intitule: String(d.evaluation ?? ""),
         etudiants:
@@ -124,7 +138,7 @@ async function appliquerSurTables(
         responsableId: String(d.teacherId ?? ""),
         ue: String(d.code ?? ""),
         ueTitre: String(d.course ?? ""),
-        type: d.type === "TP" ? "TP" : "EVAL",
+        type: String(d.type ?? "TP"),
         groupe: String(d.group ?? ""),
         intitule: String(d.evaluation ?? ""),
         etudiants:
@@ -133,6 +147,7 @@ async function appliquerSurTables(
             : JSON.stringify(Array.isArray(d.etudiants) ? d.etudiants : []),
         statut: String(d.statut ?? "enregistre"),
         annule: false,
+        annuleLe: null,
       },
     });
     const notes = Array.isArray(d.notes) ? d.notes : [];
@@ -140,7 +155,7 @@ async function appliquerSurTables(
       await db.noteEvaluation.upsert({
         where: { evaluationId_etudiantId: { evaluationId, etudiantId: String(n.etudiantId) } },
         create: { evaluationId, etudiantId: String(n.etudiantId), valeur: n.valeur ?? null, updatedBy: String(d.teacherId ?? ""), annule: false },
-        update: { valeur: n.valeur ?? null, updatedBy: String(d.teacherId ?? ""), annule: false },
+        update: { valeur: n.valeur ?? null, updatedBy: String(d.teacherId ?? ""), annule: false, annuleLe: null },
       });
     }
     return;
@@ -222,7 +237,7 @@ async function appliquerSurTables(
         studentNumber: String(d.studentNumber ?? id),
         firstName: String(d.firstName ?? ""),
         lastName: String(d.lastName ?? ""),
-        email: String(d.email ?? `${id}@example.com`),
+        email: String(d.email ?? ""),
         personalEmail,
         passwordHash: motDePasseCreation,
         mustChangePassword: Boolean(provisoire),
@@ -238,7 +253,7 @@ async function appliquerSurTables(
         studentNumber: String(d.studentNumber ?? id),
         firstName: String(d.firstName ?? ""),
         lastName: String(d.lastName ?? ""),
-        email: String(d.email ?? `${id}@example.com`),
+        email: d.email !== undefined ? String(d.email) : student?.email ?? "",
         personalEmail,
         program: String(d.program ?? ""),
         level: String(d.level ?? ""),
@@ -284,7 +299,7 @@ async function appliquerSurTables(
         teacherNumber: String(d.teacherNumber ?? id),
         firstName: String(d.firstName ?? ""),
         lastName: String(d.lastName ?? ""),
-        email: String(d.email ?? `${id}@example.com`),
+        email: String(d.email ?? ""),
         personalEmail,
         passwordHash: provisoire ?? (d.passwordHash ? String(d.passwordHash) : ""),
         mustChangePassword: Boolean(provisoire),
@@ -302,7 +317,7 @@ async function appliquerSurTables(
         teacherNumber: String(d.teacherNumber ?? id),
         firstName: String(d.firstName ?? ""),
         lastName: String(d.lastName ?? ""),
-        email: String(d.email ?? `${id}@example.com`),
+        email: d.email !== undefined ? String(d.email) : teacher?.email ?? "",
         personalEmail,
         roleCode: String(d.roleCode ?? teacher?.roleCode ?? "ENSEIGNANT"),
         gradeCode: d.gradeCode !== undefined ? (d.gradeCode ? String(d.gradeCode) : null) : teacher?.gradeCode ?? null,
@@ -327,22 +342,26 @@ async function appliquerSurTables(
   if (e.entite === "semaine") {
     const id = e.idCentral;
     if (annulation) {
-      await db.semainePedagogique.updateMany({ where: { id }, data: { annule: true } });
+      await db.semainePedagogique.updateMany({ where: { id }, data: { annule: true, annuleLe: new Date() } });
       return;
     }
     const data = {
       semestre: String(d.semestre ?? ""),
-      numero: Number(d.numero ?? 1),
+      numero: Number(d.numero),
       dateDebut: String(d.dateDebut ?? ""),
       dateFin: String(d.dateFin ?? ""),
       affichee: d.affichee !== undefined ? Boolean(d.affichee) : true,
       annule: false,
+      annuleLe: null,
     };
-    // Doublon naturel (même semestre et même numéro) : la version reçue remplace l'ancienne.
+    // Doublon naturel (même semestre et même numéro, autre identifiant) : conflit explicite.
+    // Aucune suppression physique : la ligne existante est conservée et l'événement est marqué en conflit.
     const autre = await db.semainePedagogique.findUnique({
       where: { semestre_numero: { semestre: data.semestre, numero: data.numero } },
     });
-    if (autre && autre.id !== id) await db.semainePedagogique.delete({ where: { id: autre.id } });
+    if (autre && autre.id !== id) {
+      throw new ConflitDonnee("semaine deja presente pour ce semestre et ce numero");
+    }
     await db.semainePedagogique.upsert({ where: { id }, create: { id, ...data }, update: data });
     return;
   }
@@ -367,8 +386,10 @@ async function appliquerSurTables(
   if (e.entite === "campagne") {
     const id = e.idCentral;
     if (annulation) {
-      await db.filiere.deleteMany({ where: { campagneId: id } });
-      await db.campagne.deleteMany({ where: { id } });
+      // Annulation par statut : campagne et filières conservées, marquées annulées.
+      const quand = new Date();
+      await db.filiere.updateMany({ where: { campagneId: id }, data: { annule: true, annuleLe: quand } });
+      await db.campagne.updateMany({ where: { id }, data: { annule: true, annuleLe: quand } });
       return;
     }
     const niveaux = Array.isArray(d.niveauxConcernes)
@@ -378,17 +399,44 @@ async function appliquerSurTables(
       ouvertureLe: new Date(String(d.ouvertureLe)),
       clotureLe: new Date(String(d.clotureLe)),
       niveauxConcernes: niveaux,
+      annule: false,
+      annuleLe: null,
     };
     await db.campagne.upsert({ where: { id }, create: { id, ...data }, update: data });
     const filieres = Array.isArray(d.filieres) ? d.filieres : [];
-    await db.filiere.deleteMany({ where: { campagneId: id } });
+    const existantes = await db.filiere.findMany({ where: { campagneId: id } });
+    const gardees = new Set<string>();
     let position = 1;
     for (const f of filieres) {
       const item = f as Record<string, unknown>;
-      await db.filiere.create({
-        data: { campagneId: id, nom: String(item.nom ?? ""), position: Number(item.position ?? position) },
-      });
+      const nom = String(item.nom ?? "");
+      const idCentral = item.idCentral ? String(item.idCentral) : null;
+      const pos = Number(item.position ?? position);
+      const existante = existantes.find(
+        (x) => (idCentral !== null && x.idCentral === idCentral) || x.nom === nom,
+      );
+      if (existante) {
+        gardees.add(existante.id);
+        await db.filiere.update({
+          where: { id: existante.id },
+          data: { nom, position: pos, idCentral: idCentral ?? existante.idCentral, annule: false, annuleLe: null },
+        });
+      } else {
+        const creee = await db.filiere.create({
+          data: { campagneId: id, nom, position: pos, idCentral },
+        });
+        gardees.add(creee.id);
+      }
       position += 1;
+    }
+    // Filières retirées : marquées annulées, jamais supprimées.
+    for (const x of existantes) {
+      if (!gardees.has(x.id)) {
+        await db.filiere.update({
+          where: { id: x.id },
+          data: { annule: true, annuleLe: new Date() },
+        });
+      }
     }
     return;
   }
@@ -398,12 +446,17 @@ async function appliquerSurTables(
     const student = await db.student.findUnique({ where: { id: studentId } });
     if (!student) throw new DependanceManquante("etudiant manquant");
     if (annulation) {
-      await db.student.update({ where: { id: studentId }, data: { enrollmentStatus: "ANNULE" } });
+      await db.student.update({
+        where: { id: studentId },
+        data: { enrollmentStatus: "ANNULE", annule: true, annuleLe: new Date() },
+      });
       return;
     }
     await db.student.update({
       where: { id: studentId },
       data: {
+        annule: false,
+        annuleLe: null,
         enrollmentStatus: String(d.enrollmentStatus ?? "INSCRIT"),
         program: d.program ? String(d.program) : student.program,
         level: d.level ? String(d.level) : student.level,
@@ -456,27 +509,39 @@ async function appliquerSurTables(
       where: { teacherId, courseId, groupCode, modality, academicYear, semester },
     });
     if (annulation) {
-      if (existing) await db.teachingAssignment.update({ where: { id: existing.id }, data: { status: "REVOQUEE" } });
+      if (existing) {
+        await db.teachingAssignment.update({
+          where: { id: existing.id },
+          data: { status: "REVOQUEE", annule: true, annuleLe: new Date() },
+        });
+      }
       return;
     }
     if (existing) {
       await db.teachingAssignment.update({
         where: { id: existing.id },
-        data: { status: String(d.status ?? "ACTIVE"), responsibility: String(d.responsibility ?? existing.responsibility), permissionCodes: d.permissionCodes ? JSON.stringify(d.permissionCodes) : existing.permissionCodes },
+        data: {
+          status: String(d.status ?? existing.status),
+          responsibility: String(d.responsibility ?? existing.responsibility),
+          permissionCodes: d.permissionCodes ? JSON.stringify(d.permissionCodes) : existing.permissionCodes,
+          annule: false,
+          annuleLe: null,
+        },
       });
     } else {
       await db.teachingAssignment.create({
         data: {
           id: e.idCentral,
+          idCentral: e.idCentral,
           teacherId,
           courseId,
           groupCode,
           modality,
-          responsibility: String(d.responsibility ?? "RESPONSABLE"),
+          responsibility: String(d.responsibility ?? ""),
           academicYear,
           semester,
-          status: String(d.status ?? "ACTIVE"),
-          permissionCodes: d.permissionCodes ? JSON.stringify(d.permissionCodes) : "[]",
+          status: String(d.status ?? ""),
+          permissionCodes: d.permissionCodes ? JSON.stringify(d.permissionCodes) : "",
         },
       });
     }
@@ -497,11 +562,11 @@ async function appliquerSurTables(
       create: {
         id,
         courseId,
-        week: Number(d.week ?? 12),
-        day: Number(d.day ?? 1),
-        start: String(d.start ?? "08:00"),
-        end: String(d.end ?? "10:00"),
-        kind: String(d.kind ?? "CM"),
+        week: Number(d.week),
+        day: Number(d.day),
+        start: String(d.start ?? ""),
+        end: String(d.end ?? ""),
+        kind: String(d.kind ?? ""),
         room: String(d.room ?? ""),
         teacher: String(d.teacher ?? ""),
         group: String(d.group ?? ""),
@@ -509,14 +574,15 @@ async function appliquerSurTables(
         year: String(d.year ?? ""),
         cancelled: Boolean(d.cancelled ?? false),
         teacherId: d.teacherId ? String(d.teacherId) : null,
+        groupeId: d.groupeId ? String(d.groupeId) : null,
       },
       update: {
         courseId,
-        week: Number(d.week ?? 12),
-        day: Number(d.day ?? 1),
-        start: String(d.start ?? "08:00"),
-        end: String(d.end ?? "10:00"),
-        kind: String(d.kind ?? "CM"),
+        week: Number(d.week),
+        day: Number(d.day),
+        start: String(d.start ?? ""),
+        end: String(d.end ?? ""),
+        kind: String(d.kind ?? ""),
         room: String(d.room ?? ""),
         teacher: String(d.teacher ?? ""),
         group: String(d.group ?? ""),
@@ -524,6 +590,7 @@ async function appliquerSurTables(
         year: String(d.year ?? ""),
         cancelled: Boolean(d.cancelled ?? false),
         teacherId: d.teacherId ? String(d.teacherId) : null,
+        groupeId: d.groupeId ? String(d.groupeId) : null,
       },
     });
     return;
@@ -538,27 +605,48 @@ async function appliquerSurTables(
     const year = String(d.year ?? "");
     const semester = String(d.semester ?? "");
     if (annulation) {
-      await db.grade.updateMany({ where: { studentId, courseId, year, semester }, data: { annule: true } });
+      await db.grade.updateMany({
+        where: { studentId, courseId, year, semester },
+        data: { annule: true, annuleLe: new Date() },
+      });
       return;
     }
-    const existing = await db.grade.findFirst({ where: { studentId, courseId, year, semester } });
+    const existing =
+      (await db.grade.findUnique({ where: { idCentral: e.idCentral } })) ??
+      (await db.grade.findFirst({ where: { studentId, courseId, year, semester } }));
+    const statutCentral =
+      d.status !== undefined ? (d.status === null ? null : String(d.status)) : (existing?.status ?? null);
+    // publishedAt n'est accepté que si le central le fournit avec un statut validé/publié.
+    const publie = statutPublie(statutCentral);
     const data = {
       cc: d.cc !== undefined ? (d.cc === null ? null : Number(d.cc)) : (existing?.cc ?? null),
       tp: d.tp !== undefined ? (d.tp === null ? null : Number(d.tp)) : (existing?.tp ?? null),
       value: d.value !== undefined ? (d.value === null ? null : Number(d.value)) : (existing?.value ?? null),
       retake: d.retake !== undefined ? (d.retake === null ? null : Number(d.retake)) : (existing?.retake ?? null),
       jury: d.jury !== undefined ? (d.jury === null ? null : Number(d.jury)) : (existing?.jury ?? null),
-      coefficient: Number(d.coefficient ?? existing?.coefficient ?? 1),
-      credits: Number(d.credits ?? existing?.credits ?? 0),
+      // Coefficient et crédits : valeurs reçues du central, sans valeur par défaut inventée.
+      coefficient: d.coefficient !== undefined && d.coefficient !== null ? Number(d.coefficient) : (existing?.coefficient as number),
+      credits: d.credits !== undefined && d.credits !== null ? Number(d.credits) : (existing?.credits as number),
+      final: d.final !== undefined ? (d.final === null ? null : Number(d.final)) : (existing?.final ?? null),
+      status: statutCentral,
+      validationCode:
+        d.validationCode !== undefined
+          ? (d.validationCode === null ? null : String(d.validationCode))
+          : (existing?.validationCode ?? null),
       statutDefaillance: String(d.statutDefaillance ?? existing?.statutDefaillance ?? "NORMAL"),
       motifDefaillance: d.motifDefaillance !== undefined ? (d.motifDefaillance === null ? null : String(d.motifDefaillance)) : (existing?.motifDefaillance ?? null),
       sourceDefaillance: d.sourceDefaillance !== undefined ? (d.sourceDefaillance === null ? null : String(d.sourceDefaillance)) : (existing?.sourceDefaillance ?? null),
-      publishedAt: d.publishedAt ? new Date(d.publishedAt) : (existing?.publishedAt ?? null),
+      publishedAt: publie
+        ? (d.publishedAt ? new Date(String(d.publishedAt)) : (existing?.publishedAt ?? null))
+        : null,
+      idCentral: e.idCentral,
+      ecueId: d.ecueId ? String(d.ecueId) : (existing?.ecueId ?? null),
+      inscriptionId: d.inscriptionId ? String(d.inscriptionId) : (existing?.inscriptionId ?? null),
     };
     if (existing) {
-      await db.grade.update({ where: { id: existing.id }, data: { ...data, annule: false } });
+      await db.grade.update({ where: { id: existing.id }, data: { ...data, annule: false, annuleLe: null } });
     } else {
-      await db.grade.create({ data: { id: e.idCentral.startsWith("g") ? e.idCentral : undefined, studentId, courseId, year, semester, ...data, annule: false } });
+      await db.grade.create({ data: { id: e.idCentral.startsWith("g") ? e.idCentral : undefined, studentId, courseId, year, semester, ...data, annule: false, annuleLe: null } });
     }
     return;
   }
@@ -843,6 +931,11 @@ async function rejouerEnAttente() {
         } catch (err: any) {
           if (err?.name === "DependanceManquante") {
             // reste en attente
+          } else if (err?.name === "ConflitDonnee") {
+            await db.syncEvenementEntrant.update({
+              where: { idEvenement: row.idEvenement },
+              data: { statut: "conflit" },
+            });
           } else {
             throw err;
           }
@@ -891,8 +984,13 @@ export async function recevoirEvenement(e: EvenementEntrantInput): Promise<Resul
             try {
               await appliquerSurTables(e, tx);
             } catch (error) {
-              if (!(error instanceof DependanceManquante)) throw error;
-              statut = "en_attente";
+              if (error instanceof ConflitDonnee) {
+                statut = "conflit";
+              } else if (error instanceof DependanceManquante) {
+                statut = "en_attente";
+              } else {
+                throw error;
+              }
               await tx.syncEvenementEntrant.update({
                 where: { idEvenement: e.idEvenement },
                 data: { statut },

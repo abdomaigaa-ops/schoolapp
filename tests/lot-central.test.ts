@@ -117,18 +117,21 @@ describe("B4 — semaines reçues du central", () => {
     expect(rendues.map((s) => s.numero)).toEqual([1]);
     expect(rendues[0].dateDebut).toBe("2026-10-05");
 
-    // Désordre : même semestre/numéro reçu avec un autre identifiant → remplacé, sans doublon.
-    await evenement("sem3", "semaine", "semC", "creer", {
+    // Conflit : même semestre/numéro reçu avec un autre identifiant → conflit explicite, sans suppression.
+    const conflitSem = await evenement("sem3", "semaine", "semC", "creer", {
       semestre: "S3",
       numero: 1,
       dateDebut: "2026-10-05",
       dateFin: "2026-10-11",
       affichee: true,
     });
-    const apresRemplacement = await db.semainePedagogique.findMany({
+    expect(conflitSem.status).toBe(200);
+    expect((await conflitSem.json()).statut).toBe("conflit");
+    const apresConflit = await db.semainePedagogique.findMany({
       where: { semestre: "S3", numero: 1 },
     });
-    expect(apresRemplacement.some((s) => s.id === PREFIX + "semC")).toBe(true);
+    expect(apresConflit.some((s) => s.id === PREFIX + "semA")).toBe(true);
+    expect(apresConflit.some((s) => s.id === PREFIX + "semC")).toBe(false);
 
     // Doublon d'événement : un seul enregistrement.
     const r1 = await recevoirEvenement({

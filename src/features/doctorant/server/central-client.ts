@@ -477,6 +477,10 @@ export class HttpCentralClient implements CentralClient {
           Accept: "application/json",
           ...(corps !== undefined ? { "Content-Type": "application/json" } : {}),
           ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
+          // Toute écriture directe porte une clé d'idempotence (Q11).
+          ...(methode !== "GET" && methode !== "HEAD"
+            ? { "Idempotency-Key": crypto.randomUUID() }
+            : {}),
         },
         body: corps !== undefined ? JSON.stringify(corps) : undefined,
         signal: controleur.signal,

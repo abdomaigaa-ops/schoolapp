@@ -46,7 +46,7 @@ const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   cours: ["code", "title", "teacher", "credits", "semester", "year", "description"],
   affectation: ["teacherId", "courseId", "groupCode", "modality", "academicYear", "semester"],
   emploiDuTemps: ["courseId", "week", "day", "start", "end", "kind", "room", "teacher", "group", "semester", "year"],
-  resultat: ["studentId", "courseId", "year", "semester"],
+  resultat: ["studentId", "courseId", "year", "semester", "coefficient", "credits"],
   absence: ["studentId", "date", "start", "end", "kind"],
   convocation: ["studentId", "date", "location", "object", "status"],
   sanction: ["studentId", "date", "motif", "decision", "status"],
@@ -314,7 +314,8 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
   }
   if (!annulation && entite === "semaine") {
     const numero = donnees.numero;
-    if (typeof numero !== "number" || !Number.isInteger(numero) || numero < 1 || numero > 60) return false;
+    // Semaine pédagogique : numéro à partir de 1, sans plafond (pas une semaine ISO).
+    if (typeof numero !== "number" || !Number.isInteger(numero) || numero < 1) return false;
     if (typeof donnees.semestre !== "string" || donnees.semestre.length > 20) return false;
     if (String(donnees.dateDebut).slice(0, 10) > String(donnees.dateFin).slice(0, 10)) return false;
   }
@@ -333,7 +334,6 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
     if (
       !Number.isInteger(donnees.week) ||
       (donnees.week as number) < 1 ||
-      (donnees.week as number) > 53 ||
       !Number.isInteger(donnees.day) ||
       (donnees.day as number) < 1 ||
       (donnees.day as number) > 7
