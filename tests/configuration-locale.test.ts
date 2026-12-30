@@ -42,7 +42,17 @@ const DOCUMENT = {
       nombreSemaines: 14,
       dateReference: "2026-12-17",
     },
-    reglesNotation: { seuilValidation: 10 },
+    reglesNotation: {
+      schema: { poidsCc: 40, poidsTp: 20, poidsExamen: 40 },
+      seuilValidation: 10,
+      juryPeutRelever: true,
+      meilleureSessionRattrapage: true,
+      compensationModule: true,
+      compensationSemestre: false,
+      seuilCompensationSemestre: null,
+      statutDefaillantActif: true,
+      affichePonderations: false,
+    },
   },
 };
 

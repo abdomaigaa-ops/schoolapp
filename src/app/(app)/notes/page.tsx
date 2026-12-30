@@ -38,7 +38,7 @@ type VBrand = Awaited<ReturnType<typeof getBrand>>;
 
 import { NotesView } from "./notes-view";
 import { NotesModulesView } from "./notes-modules-view";
-import { reglesDepuisMarque } from "@/lib/modules";
+import { MESSAGE_REGLES_ABSENTES, validerReglesDepuisMarque } from "@/lib/modules";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 
 export const dynamic = "force-dynamic";
@@ -106,7 +106,8 @@ export default async function NotesPage({
   const backParent = isPastYear ? "Historique" : "Tableau de bord";
 
   const isLMD = brand.profilEtablissement === "UNIVERSITE_LMD";
-  const regles = reglesDepuisMarque(brand);
+  const resultatRegles = validerReglesDepuisMarque(brand);
+  const regles = resultatRegles.ok ? resultatRegles.regles : null;
 
   return (
     <div className="page bg-white">
@@ -122,7 +123,11 @@ export default async function NotesPage({
         <p className="px-4 py-6 text-[0.875rem] text-[#5f7083]">
           Aucune matière inscrite pour ce semestre.
         </p>
-      ) : isLMD ? (
+      ) : isLMD && !regles ? (
+        <p role="alert" className="px-4 py-6 text-[0.875rem] font-medium text-[#c62828]">
+          {MESSAGE_REGLES_ABSENTES}
+        </p>
+      ) : isLMD && regles ? (
         <NotesModulesView
           grades={grades}
           year={year}

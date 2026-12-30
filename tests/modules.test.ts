@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  MESSAGE_REGLES_ABSENTES,
+  validerReglesNotation,
   modulesAffichage,
   resumeModules,
   analyserCode,
@@ -27,6 +29,31 @@ import {
   type NoteEcue,
 } from "@/lib/modules";
 import { computeFinal } from "@/lib/adapter";
+
+function reglesCompletes(modif: Partial<{
+  schema: { poidsCc: number; poidsTp: number; poidsExamen: number };
+  seuilValidation: number;
+  juryPeutRelever: boolean;
+  meilleureSessionRattrapage: boolean;
+  compensationModule: boolean;
+  compensationSemestre: boolean;
+  seuilCompensationSemestre: number | null;
+  statutDefaillantActif: boolean;
+  affichePonderations: boolean;
+}> = {}) {
+  return {
+    schema: { poidsCc: 40, poidsTp: 20, poidsExamen: 40, ...(modif.schema ?? {}) },
+    seuilValidation: 10,
+    juryPeutRelever: true,
+    meilleureSessionRattrapage: true,
+    compensationModule: true,
+    compensationSemestre: false,
+    seuilCompensationSemestre: null,
+    statutDefaillantActif: true,
+    affichePonderations: false,
+    ...modif,
+  };
+}
 
 function note(partial: Partial<NoteEcue>): NoteEcue {
   return {
@@ -162,7 +189,7 @@ describe("règles école : inchangées (40 % CC + 20 % TP + 40 % examen)", () =>
     expect(decisionEcue(note({ cc: 10, tp: 12, value: 8.5, retake: 11.5 }), r)).toBe("VRAT");
     // Jury sans compensation activée : pas de sigle VC (défaut désactivé).
     expect(decisionEcue(note({ cc: 9, tp: 10, value: 9, jury: 12 }), r)).toBe("VO");
-    const avecComp = resoudreRegles("ECOLE_INGENIEUR", { compensationSemestre: true, seuilCompensationSemestre: 8 });
+    const avecComp = resoudreRegles("ECOLE_INGENIEUR", reglesCompletes({ compensationSemestre: true, seuilCompensationSemestre: 8 }));
     expect(decisionEcue(note({ cc: 9, tp: 10, value: 9, jury: 12 }), avecComp)).toBe("VC");
     expect(decisionEcue(note({ cc: 8, tp: 8, value: 8 }), r)).toBe("NV");
     expect(decisionEcue(note({ value: null }), r)).toBeNull();
@@ -180,17 +207,23 @@ describe("règles configurables (jamais en dur)", () => {
   it("surcharge par la marque : pondérations et seuil", () => {
     const regles = reglesDepuisMarque({
       profilEtablissement: "UNIVERSITE_LMD",
-      extra: { reglesNotation: { schema: { poidsCc: 30, poidsTp: 0, poidsExamen: 70 }, seuilValidation: 10 } },
+      extra: { reglesNotation: reglesCompletes({ schema: { poidsCc: 30, poidsTp: 0, poidsExamen: 70 } }) },
     });
     expect(regles.schema).toEqual({ poidsCc: 30, poidsTp: 0, poidsExamen: 70 });
     expect(computeFinalEcue(note({ cc: 10, tp: 20, value: 10 }), regles)).toBe(10);
     expect(resumeSchemaNotation(regles)).toBe("30 % CC + 70 % examen");
   });
 
-  it("valeurs illisibles : retour au défaut du profil", () => {
-    const regles = resoudreRegles("UNIVERSITE_LMD", { schema: { poidsCc: "x" }, seuilValidation: 99 });
-    expect(regles.schema.poidsCc).toBe(40);
-    expect(regles.seuilValidation).toBe(10);
+  it("règles incomplètes ou illisibles : refus sans valeur par défaut", () => {
+    expect(validerReglesNotation({ schema: { poidsCc: 30, poidsTp: 0, poidsExamen: 70 }, seuilValidation: 10 })).toEqual({
+      ok: false,
+      erreur: MESSAGE_REGLES_ABSENTES,
+    });
+    expect(validerReglesNotation(reglesCompletes({ schema: { poidsCc: "x" as unknown as number, poidsTp: 0, poidsExamen: 70 } })).ok).toBe(false);
+    expect(validerReglesNotation(reglesCompletes({ seuilValidation: 99 })).ok).toBe(false);
+    expect(() => resoudreRegles("UNIVERSITE_LMD", { seuilValidation: 10 })).toThrow(MESSAGE_REGLES_ABSENTES);
+    expect(() => reglesDepuisMarque({ profilEtablissement: "UNIVERSITE_LMD", extra: {} })).toThrow(MESSAGE_REGLES_ABSENTES);
+    expect(validerReglesNotation(reglesCompletes()).ok).toBe(true);
   });
 
   it("compensation semestre désactivée par défaut, activable par configuration", () => {
@@ -199,7 +232,7 @@ describe("règles configurables (jamais en dur)", () => {
       { code: "PHY301", finale: 8.5, decision: "NV" as const, credits: 6, provisoire: false, aDefaillant: false, motifDefaillant: null, sourceDefaillance: null, consigneDefaillant: null, detailEcue: [] },
     ];
     expect(appliquerCompensationSemestre(modules, REGLES_UNIVERSITE_LMD)).toEqual(modules);
-    const regles = resoudreRegles("UNIVERSITE_LMD", { compensationSemestre: true, seuilCompensationSemestre: 8 });
+    const regles = resoudreRegles("UNIVERSITE_LMD", reglesCompletes({ compensationSemestre: true, seuilCompensationSemestre: 8 }));
     const apres = appliquerCompensationSemestre(modules, regles);
     // Moyenne du semestre 10.25 >= seuil 10 -> le module NV à 8.5 passe en VC.
     expect(apres[1].decision).toBe("VC");
@@ -275,7 +308,7 @@ describe("module à trois matières : moyenne pondérée, décision au module", 
   });
 
   it("sans compensation dans le module : une ECUE NV bloque la validation", () => {
-    const regles = resoudreRegles("UNIVERSITE_LMD", { compensationModule: false });
+    const regles = resoudreRegles("UNIVERSITE_LMD", reglesCompletes({ compensationModule: false }));
     const notes = [
       note({ code: "MAT3011", cc: 16, tp: 16, value: 16, coefficient: 2 }),
       note({ code: "MAT3012", cc: 12, tp: 12, value: 12, coefficient: 1 }),
@@ -402,7 +435,7 @@ describe("projection d'affichage étape 3 (modulesAffichage)", () => {
   it("ponderations : affichees ecole, masquees LMD par defaut", () => {
     expect(REGLES_ECOLE_INGENIEUR.affichePonderations).toBe(true);
     expect(REGLES_UNIVERSITE_LMD.affichePonderations).toBe(false);
-    expect(resoudreRegles("UNIVERSITE_LMD", { affichePonderations: true }).affichePonderations).toBe(true);
+    expect(resoudreRegles("UNIVERSITE_LMD", reglesCompletes({ affichePonderations: true })).affichePonderations).toBe(true);
   });
 
   it("VC module : seulement si compensation activee", () => {
@@ -412,7 +445,7 @@ describe("projection d'affichage étape 3 (modulesAffichage)", () => {
     };
     const n = [note({ cc: 9, tp: 10, value: 9, jury: 12 })];
     expect(noteModule(modVC, n, REGLES_UNIVERSITE_LMD).decision).toBe("VO");
-    const avec = resoudreRegles("UNIVERSITE_LMD", { compensationSemestre: true, seuilCompensationSemestre: 8 });
+    const avec = resoudreRegles("UNIVERSITE_LMD", reglesCompletes({ compensationSemestre: true, seuilCompensationSemestre: 8 }));
     expect(noteModule(modVC, n, avec).decision).toBe("VC");
   });
 

@@ -281,60 +281,89 @@ export function reglesParProfil(profil: ProfilEtablissement): ReglesNotation {
   return profil === "UNIVERSITE_LMD" ? REGLES_UNIVERSITE_LMD : REGLES_ECOLE_INGENIEUR;
 }
 
-function nombreValide(v: unknown, min: number, max: number): number | null {
-  return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+export const MESSAGE_REGLES_ABSENTES = "Règles de notation absentes ou incomplètes.";
+
+export type ResultatReglesNotation =
+  | { ok: true; regles: ReglesNotation }
+  | { ok: false; erreur: string };
+
+function nombreDansPlage(v: unknown, min: number, max: number): v is number {
+  return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 }
 
 /**
- * Applique une surcharge venant de la configuration (ex. extra.reglesNotation
- * de la marque). Toute valeur illisible retombe sur le défaut du profil.
+ * Valide strictement extra.reglesNotation. Aucune valeur par défaut n'est
+ * ajoutée : chaque clé officielle est requise avec son type et ses bornes.
  */
-export function resoudreRegles(
-  profil: ProfilEtablissement,
-  surcharge?: unknown,
-): ReglesNotation {
-  const base = reglesParProfil(profil);
-  if (!surcharge || typeof surcharge !== "object") return base;
+export function validerReglesNotation(surcharge: unknown): ResultatReglesNotation {
+  if (!surcharge || typeof surcharge !== "object" || Array.isArray(surcharge)) {
+    return { ok: false, erreur: MESSAGE_REGLES_ABSENTES };
+  }
   const s = surcharge as Record<string, unknown>;
-  const schemaSrc = (s.schema ?? {}) as Record<string, unknown>;
-  const poidsCc = nombreValide(schemaSrc.poidsCc ?? s.poidsCc, 0, 100);
-  const poidsTp = nombreValide(schemaSrc.poidsTp ?? s.poidsTp, 0, 100);
-  const poidsExamen = nombreValide(schemaSrc.poidsExamen ?? s.poidsExamen, 0, 100);
-  const seuil = nombreValide(s.seuilValidation, 0, 20);
-  const seuilComp = nombreValide(s.seuilCompensationSemestre, 0, 20);
+  const schema = s.schema;
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
+    return { ok: false, erreur: MESSAGE_REGLES_ABSENTES };
+  }
+  const sc = schema as Record<string, unknown>;
+  if (
+    !nombreDansPlage(sc.poidsCc, 0, 100) ||
+    !nombreDansPlage(sc.poidsTp, 0, 100) ||
+    !nombreDansPlage(sc.poidsExamen, 0, 100) ||
+    !nombreDansPlage(s.seuilValidation, 0, 20) ||
+    !(s.seuilCompensationSemestre === null || nombreDansPlage(s.seuilCompensationSemestre, 0, 20)) ||
+    typeof s.juryPeutRelever !== "boolean" ||
+    typeof s.meilleureSessionRattrapage !== "boolean" ||
+    typeof s.compensationModule !== "boolean" ||
+    typeof s.compensationSemestre !== "boolean" ||
+    typeof s.statutDefaillantActif !== "boolean" ||
+    typeof s.affichePonderations !== "boolean"
+  ) {
+    return { ok: false, erreur: MESSAGE_REGLES_ABSENTES };
+  }
   return {
-    schema: {
-      poidsCc: poidsCc ?? base.schema.poidsCc,
-      poidsTp: poidsTp ?? base.schema.poidsTp,
-      poidsExamen: poidsExamen ?? base.schema.poidsExamen,
+    ok: true,
+    regles: {
+      schema: { poidsCc: sc.poidsCc, poidsTp: sc.poidsTp, poidsExamen: sc.poidsExamen },
+      seuilValidation: s.seuilValidation,
+      juryPeutRelever: s.juryPeutRelever,
+      meilleureSessionRattrapage: s.meilleureSessionRattrapage,
+      compensationModule: s.compensationModule,
+      compensationSemestre: s.compensationSemestre,
+      seuilCompensationSemestre: s.seuilCompensationSemestre,
+      statutDefaillantActif: s.statutDefaillantActif,
+      affichePonderations: s.affichePonderations,
     },
-    seuilValidation: seuil ?? base.seuilValidation,
-    juryPeutRelever: typeof s.juryPeutRelever === "boolean" ? s.juryPeutRelever : base.juryPeutRelever,
-    meilleureSessionRattrapage:
-      typeof s.meilleureSessionRattrapage === "boolean"
-        ? s.meilleureSessionRattrapage
-        : base.meilleureSessionRattrapage,
-    compensationModule:
-      typeof s.compensationModule === "boolean" ? s.compensationModule : base.compensationModule,
-    compensationSemestre:
-      typeof s.compensationSemestre === "boolean"
-        ? s.compensationSemestre
-        : base.compensationSemestre,
-    seuilCompensationSemestre:
-      s.seuilCompensationSemestre === null ? null : (seuilComp ?? base.seuilCompensationSemestre),
-    statutDefaillantActif:
-      typeof s.statutDefaillantActif === "boolean" ? s.statutDefaillantActif : base.statutDefaillantActif,
-    affichePonderations:
-      typeof s.affichePonderations === "boolean" ? s.affichePonderations : base.affichePonderations,
   };
 }
 
-/** Règles lues depuis la marque (profil + surcharge éventuelle). */
+/**
+ * Applique extra.reglesNotation sans repli : une règle absente ou illisible
+ * lève une erreur claire et aucun calcul n'est lancé.
+ */
+export function resoudreRegles(
+  _profil: ProfilEtablissement,
+  surcharge?: unknown,
+): ReglesNotation {
+  const resultat = validerReglesNotation(surcharge);
+  if (!resultat.ok) throw new Error(resultat.erreur);
+  return resultat.regles;
+}
+
+export function validerReglesDepuisMarque(brand: {
+  profilEtablissement: ProfilEtablissement;
+  extra?: Record<string, unknown>;
+}): ResultatReglesNotation {
+  return validerReglesNotation(brand.extra?.reglesNotation);
+}
+
+/** Règles lues depuis la marque (stricte, sans valeur par défaut). */
 export function reglesDepuisMarque(brand: {
   profilEtablissement: ProfilEtablissement;
   extra?: Record<string, unknown>;
 }): ReglesNotation {
-  return resoudreRegles(brand.profilEtablissement, brand.extra?.reglesNotation);
+  const resultat = validerReglesDepuisMarque(brand);
+  if (!resultat.ok) throw new Error(resultat.erreur);
+  return resultat.regles;
 }
 
 /** Texte de la formule, généré depuis le schéma (pour l'écran Notes, étape 3). */
