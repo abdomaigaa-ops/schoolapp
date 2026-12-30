@@ -139,7 +139,9 @@ async function appliquerSurTables(
       statutRecu && !statutsCentraux.has(statutRecu)
         ? statutRecu
         : (existante?.statut ?? "a_saisir");
-    const type = d.type !== undefined ? String(d.type).trim().toUpperCase() : (existante?.type ?? "TP");
+    const typeBrute = d.type !== undefined ? String(d.type).trim().toUpperCase() : (existante?.type ?? "");
+    if (!typeBrute) throw new ConflitDonnee("type d'evaluation manquant");
+    const type = typeBrute;
     const etudiantsJson =
       typeof d.etudiants === "string"
         ? d.etudiants
@@ -149,11 +151,16 @@ async function appliquerSurTables(
       ue: String(d.code ?? ""),
       ueTitre: String(d.course ?? ""),
       type,
+      version: d.version !== undefined && d.version !== null ? Number(d.version) : (existante?.version ?? null),
+      session: d.session !== undefined ? (d.session === null ? null : String(d.session)) : (existante?.session ?? null),
+      sequence: d.sequence !== undefined && d.sequence !== null ? Number(d.sequence) : (existante?.sequence ?? null),
       groupe: String(d.group ?? ""),
       intitule: String(d.evaluation ?? ""),
       etudiants: etudiantsJson,
       statut: statutLocal,
       statutCentral,
+      targetType: d.targetType !== undefined ? (d.targetType === null ? null : String(d.targetType).trim().toUpperCase()) : (existante?.targetType ?? null),
+      targetId: d.targetId !== undefined ? (d.targetId === null ? null : String(d.targetId)) : (existante?.targetId ?? null),
       annule: false,
       annuleLe: null,
     };
@@ -674,6 +681,8 @@ async function appliquerSurTables(
         ? (d.publishedAt ? new Date(String(d.publishedAt)) : (existing?.publishedAt ?? null))
         : null,
       idCentral: e.idCentral,
+      targetType: d.targetType !== undefined ? (d.targetType === null ? null : String(d.targetType).trim().toUpperCase()) : (existing?.targetType ?? null),
+      targetId: d.targetId !== undefined ? (d.targetId === null ? null : String(d.targetId)) : (existing?.targetId ?? null),
       ecueId: d.ecueId ? String(d.ecueId) : (existing?.ecueId ?? null),
       inscriptionId: d.inscriptionId ? String(d.inscriptionId) : (existing?.inscriptionId ?? null),
     };

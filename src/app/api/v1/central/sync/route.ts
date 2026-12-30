@@ -51,7 +51,7 @@ const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   convocation: ["studentId", "date", "location", "object", "status"],
   sanction: ["studentId", "date", "motif", "decision", "status"],
   annonce: ["title", "body", "category", "audience"],
-  note: ["teacherId", "code", "course", "group", "evaluation", "statut", "notes"],
+  note: ["teacherId", "code", "course", "group", "evaluation", "type", "statut", "notes"],
   appel: ["slotId", "teacherId", "entries"],
   message: ["conversationId", "texte"],
   signalement: ["slotId", "teacherId", "type", "motif"],
@@ -96,12 +96,12 @@ const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
   cours: ["code", "title", "teacher", "semester", "year", "description"],
   affectation: ["teacherId", "courseId", "groupCode", "modality", "academicYear", "semester", "status", "responsibility"],
   emploiDuTemps: ["courseId", "kind", "room", "teacher", "group", "semester", "year", "teacherId"],
-  resultat: ["studentId", "courseId", "year", "semester", "statutDefaillance", "motifDefaillance", "sourceDefaillance"],
+  resultat: ["studentId", "courseId", "year", "semester", "statutDefaillance", "motifDefaillance", "sourceDefaillance", "targetType", "targetId"],
   absence: ["studentId", "courseCode", "ecueCode", "modalite", "statutLmd", "justificatifCode", "kind", "reason"],
   convocation: ["studentId", "reference", "location", "object", "status", "origin", "convenedBy"],
   sanction: ["studentId", "reference", "motif", "decision", "status", "detailedMotif", "appealDelay"],
   annonce: ["title", "body", "category", "audience", "program", "level", "group", "attachmentName", "attachmentUrl", "actionLabel", "actionUrl"],
-  note: ["teacherId", "code", "course", "group", "evaluation", "statut", "type"],
+  note: ["teacherId", "code", "course", "group", "evaluation", "statut", "type", "targetType", "targetId", "session"],
   appel: ["slotId", "teacherId"],
   message: ["conversationId", "auteurRole", "auteurId", "texte"],
   signalement: ["slotId", "teacherId", "type", "motif", "status", "proposedRoom", "proposedStart", "proposedEnd", "makeupInfo"],
@@ -137,6 +137,7 @@ const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
   surveillance: ["effectif"],
   absence: [],
   semaine: ["numero"],
+  note: ["version", "sequence"],
 };
 
 const CHAMPS_BOOLEEN: Partial<Record<Entite, readonly string[]>> = {
@@ -148,6 +149,16 @@ const CHAMPS_BOOLEEN: Partial<Record<Entite, readonly string[]>> = {
 
 function estObjet(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Cible d'un résultat ou d'une évaluation : UE ou ECUE, toujours avec son identifiant. */
+function cibleValide(donnees: Record<string, unknown>): boolean {
+  const aType = "targetType" in donnees && donnees.targetType !== null && donnees.targetType !== undefined;
+  const aId = "targetId" in donnees && donnees.targetId !== null && donnees.targetId !== undefined;
+  if (!aType && !aId) return true;
+  if (!aType || !aId) return false;
+  if (!["UE", "ECUE"].includes(String(donnees.targetType).trim().toUpperCase())) return false;
+  return typeof donnees.targetId === "string" && donnees.targetId.trim().length > 0 && donnees.targetId.length <= MAX_ID_LENGTH;
 }
 
 function dateIsoValide(value: unknown): value is string {
@@ -340,12 +351,12 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
       (donnees.day as number) > 7
     ) return false;
   }
+  if ((entite === "resultat" || entite === "note") && !cibleValide(donnees)) return false;
   if (entite === "note") {
-    if (
-      "type" in donnees &&
-      donnees.type !== null &&
-      !["CM", "TD", "TP", "EXAMEN", "EVAL"].includes(String(donnees.type).trim().toUpperCase())
-    ) return false;
+    if (!["CM", "TD", "TP", "EXAMEN", "EVAL"].includes(String(donnees.type).trim().toUpperCase())) return false;
+    for (const cle of ["version", "sequence"] as const) {
+      if (cle in donnees && donnees[cle] !== null && (!Number.isInteger(donnees[cle]) || (donnees[cle] as number) < 1)) return false;
+    }
     if (
       !Array.isArray(donnees.notes) ||
       donnees.notes.some(

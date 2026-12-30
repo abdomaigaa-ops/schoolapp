@@ -90,6 +90,7 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
         course: "C",
         group: "G",
         evaluation: "E",
+        type: "CM",
         statut: "enregistre",
         notes: [
           { etudiantId: "e-atomic-retry", valeur: 10 },
@@ -242,6 +243,7 @@ describe("5.1 - API entrante authentifiée (base réelle)", () => {
           course: "Cours API",
           group: "G1",
           evaluation: "Devoir",
+          type: "TD",
           statut: "enregistre",
           notes: [{ etudiantId: "student-api", valeur: 7 }],
         },
@@ -317,6 +319,10 @@ describe("4.x - données reçues mettent à jour les tables lues", () => {
         course: "Cours",
         group: "G1",
         evaluation: "CC1",
+        type: "CM",
+        version: 2,
+        session: "ordinaire",
+        sequence: 1,
         etudiants: "[]",
         statut: "soumis",
         notes: [{ etudiantId: "etu-1", valeur: 12.5 }],
@@ -326,6 +332,10 @@ describe("4.x - données reçues mettent à jour les tables lues", () => {
     expect(r.statut).toBe("applique");
     const evalRow = await db.evaluationCentrale.findUnique({ where: { id: "eval-table-1" } });
     expect(evalRow?.statut).toBe("soumis");
+    expect(evalRow?.type).toBe("CM");
+    expect(evalRow?.version).toBe(2);
+    expect(evalRow?.session).toBe("ordinaire");
+    expect(evalRow?.sequence).toBe(1);
     const note = await db.noteEvaluation.findUnique({ where: { evaluationId_etudiantId: { evaluationId: "eval-table-1", etudiantId: "etu-1" } } });
     expect(note?.valeur).toBe(12.5);
     await db.noteEvaluation.deleteMany({ where: { evaluationId: "eval-table-1" } });
@@ -348,6 +358,8 @@ describe("4.x - données reçues mettent à jour les tables lues", () => {
         group: "G1",
         evaluation: "Examen",
         type: "EXAMEN",
+        targetType: "UE",
+        targetId: "ue-liste-1",
         statut: "en_controle",
         etudiants: [{ idCentral: stu.id, matricule: stu.studentNumber, nom: "B", prenom: "A", groupe: "G1" }],
         notes: [{ etudiantId: stu.id, valeur: 14 }],
@@ -358,6 +370,8 @@ describe("4.x - données reçues mettent à jour les tables lues", () => {
     const evalRow = await db.evaluationCentrale.findUnique({ where: { id: "eval-liste-1" } });
     expect(evalRow?.statutCentral).toBe("en_controle");
     expect(evalRow?.type).toBe("EXAMEN");
+    expect(evalRow?.targetType).toBe("UE");
+    expect(evalRow?.targetId).toBe("ue-liste-1");
     const inscrit = await db.evaluationEtudiant.findUnique({
       where: { evaluationId_studentId: { evaluationId: "eval-liste-1", studentId: stu.id } },
     });
@@ -577,8 +591,8 @@ describe("central-source - toutes données", () => {
   });
 
   it("conflit : note reçue avec même version mais données différentes", async () => {
-    await recevoirEvenement({ idEvenement: "ev-n1", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-01", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", statut: "enregistre", notes: [{ etudiantId: "e1", valeur: 10 }] } });
-    const r = await recevoirEvenement({ idEvenement: "ev-n2", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-02", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", statut: "soumis", notes: [{ etudiantId: "e1", valeur: 12 }] } });
+    await recevoirEvenement({ idEvenement: "ev-n1", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-01", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", type: "CM", statut: "enregistre", notes: [{ etudiantId: "e1", valeur: 10 }] } });
+    const r = await recevoirEvenement({ idEvenement: "ev-n2", entite: "note", idCentral: "n-conf", version: 1, date: "2026-12-02", operation: "mettre_a_jour", donnees: { teacherId: "t", code: "UE", course: "C", group: "G", evaluation: "E", type: "CM", statut: "soumis", notes: [{ etudiantId: "e1", valeur: 12 }] } });
     expect(r.statut).toBe("conflit");
     const note = await db.noteEvaluation.findUnique({
       where: { evaluationId_etudiantId: { evaluationId: "n-conf", etudiantId: "e1" } },
@@ -712,12 +726,14 @@ describe("central-source - resultats, emploi, affectations, convocations, sancti
   it("resultat : modification, annulation, doublon, desordre", async () => {
     const student = await db.student.create({ data: { id: "stu-res", studentNumber: "SRES", firstName: "A", lastName: "B", email: "sres@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
     const course = await db.course.create({ data: { id: "c-res", code: "CRES", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
-    const v1 = { idEvenement: "ev-res-1", entite: "resultat", idCentral: "g-res", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: "stu-res", courseId: "c-res", year: "2026", semester: "S1", value: 10, coefficient: 1, credits: 1 } };
+    const v1 = { idEvenement: "ev-res-1", entite: "resultat", idCentral: "g-res", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: "stu-res", courseId: "c-res", year: "2026", semester: "S1", value: 10, coefficient: 1, credits: 1, targetType: "ecue", targetId: "ecue-res" } };
     await recevoirEvenement(v1);
     const v2 = { idEvenement: "ev-res-2", entite: "resultat", idCentral: "g-res", version: 2, date: "2026-12-02", operation: "mettre_a_jour" as const, donnees: { studentId: "stu-res", courseId: "c-res", year: "2026", semester: "S1", value: 14, coefficient: 1, credits: 1 } };
     await recevoirEvenement(v2);
     let grade = await db.grade.findFirst({ where: { studentId: "stu-res", courseId: "c-res" } });
     expect(grade?.value).toBe(14);
+    expect(grade?.targetType).toBe("ECUE");
+    expect(grade?.targetId).toBe("ecue-res");
     const ann = { idEvenement: "ev-res-a", entite: "resultat", idCentral: "g-res", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: { studentId: "stu-res", courseId: "c-res", year: "2026", semester: "S1" }, annule: true };
     await recevoirEvenement(ann);
     grade = await db.grade.findFirst({ where: { studentId: "stu-res", courseId: "c-res" } });

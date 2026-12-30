@@ -24,6 +24,7 @@ const BASE_EVENT = {
     course: "Cours",
     group: "G1",
     evaluation: "Devoir",
+    type: "CM",
     statut: "enregistre",
     notes: [{ etudiantId: "student-1", valeur: 12 }],
   },
@@ -112,6 +113,59 @@ describe("POST /api/v1/central/sync — validation", () => {
     });
 
     expect(response.status).toBe(400);
+    expect(recevoirEvenementMock).not.toHaveBeenCalled();
+  });
+
+  it("accepte version, session et séquence sur une évaluation", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      donnees: { ...BASE_EVENT.donnees, version: 2, session: "ordinaire", sequence: 1 },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ["type d'évaluation absent", { type: undefined }],
+    ["version non entière", { version: 1.5 }],
+    ["séquence nulle", { sequence: 0 }],
+    ["session non textuelle", { session: 3 }],
+  ])("refuse une évaluation avec %s", async (_label, champs) => {
+    const donnees: Record<string, unknown> = { ...BASE_EVENT.donnees, ...champs };
+    if (champs.type === undefined && "type" in champs) delete donnees.type;
+    const response = await post({ ...BASE_EVENT, donnees });
+    expect(response.status).toBe(400);
+    expect(recevoirEvenementMock).not.toHaveBeenCalled();
+  });
+
+  it("accepte une cible UE ou ECUE sur un résultat et une évaluation", async () => {
+    for (const [entite, base] of [
+      ["note", BASE_EVENT.donnees],
+      ["resultat", { studentId: "student-1", courseId: "course-1", year: "2026", semester: "S1", coefficient: 1, credits: 1 }],
+    ] as const) {
+      for (const targetType of ["UE", "ECUE"]) {
+        const response = await post({
+          ...BASE_EVENT,
+          entite,
+          donnees: { ...base, targetType, targetId: "cible-1" },
+        });
+        expect(response.status, `${entite}/${targetType}`).toBe(200);
+      }
+    }
+  });
+
+  it.each([
+    ["type de cible inconnu", { targetType: "FORMATION", targetId: "cible-1" }],
+    ["cible sans identifiant", { targetType: "UE" }],
+    ["identifiant sans type de cible", { targetId: "cible-1" }],
+  ])("refuse une cible invalide sur une évaluation : %s", async (_label, cible) => {
+    for (const entite of ["note", "resultat"] as const) {
+      const donnees =
+        entite === "note"
+          ? { ...BASE_EVENT.donnees, ...cible }
+          : { studentId: "student-1", courseId: "course-1", year: "2026", semester: "S1", coefficient: 1, credits: 1, ...cible };
+      const response = await post({ ...BASE_EVENT, entite, donnees });
+      expect(response.status, entite).toBe(400);
+    }
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });
 

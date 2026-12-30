@@ -123,6 +123,9 @@ model Grade {
   sourceDefaillance String?
   /// Champs reçus du central (Phase 2). final/status/validationCode ne sont pas recalculés par le web.
   idCentral         String?   @unique
+  /// Cible du résultat : UE | ECUE.
+  targetType        String?
+  targetId          String?
   ecueId            String?
   inscriptionId     String?
   final             Float?
@@ -1123,8 +1126,12 @@ model EvaluationCentrale {
   responsableId String
   ue            String
   ueTitre       String
-  /// Type fourni par le central (TP, EVAL...). TP reste le défaut historique.
-  type          String    @default("TP")
+  /// Type fourni par le central : CM, TD, TP ou EXAMEN. Aucun type par défaut.
+  type          String
+  /// Version, session et séquence de l'évaluation fournies par le central.
+  version       Int?
+  session       String?
+  sequence      Int?
   groupe        String
   intitule      String
   /// JSON legacy [{ id, matricule, nom }]. La relation cible est EvaluationEtudiant.
@@ -1137,6 +1144,9 @@ model EvaluationCentrale {
   annule        Boolean   @default(false)
   annuleLe      DateTime?
   /// Références centrales (Phase 2).
+  /// Cible de l'évaluation : UE | ECUE.
+  targetType    String?
+  targetId      String?
   ecueId        String?
   groupeId      String?
   semestreId    String?
@@ -1187,8 +1197,8 @@ model EvaluationEtudiant {
   studentId     String
   inscriptionId String?
   createdAt     DateTime @default(now())
-  evaluation    EvaluationCentrale @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
-  student       Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  evaluation    EvaluationCentrale @relation(fields: [evaluationId], references: [id])
+  student       Student @relation(fields: [studentId], references: [id])
   inscription   InscriptionAnnuelle? @relation(fields: [inscriptionId], references: [idCentral])
 
   @@unique([evaluationId, studentId])
