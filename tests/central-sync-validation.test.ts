@@ -130,8 +130,9 @@ describe("POST /api/v1/central/sync — validation", () => {
     ["séquence nulle", { sequence: 0 }],
     ["session non textuelle", { session: 3 }],
   ])("refuse une évaluation avec %s", async (_label, champs) => {
-    const donnees: Record<string, unknown> = { ...BASE_EVENT.donnees, ...champs };
-    if (champs.type === undefined && "type" in champs) delete donnees.type;
+    const valeurs = champs as Record<string, unknown>;
+    const donnees: Record<string, unknown> = { ...BASE_EVENT.donnees, ...valeurs };
+    if (valeurs.type === undefined && "type" in valeurs) delete donnees.type;
     const response = await post({ ...BASE_EVENT, donnees });
     expect(response.status).toBe(400);
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
