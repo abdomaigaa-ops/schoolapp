@@ -1201,3 +1201,41 @@ describe("central-source - groupe", () => {
     await db.formation.deleteMany({ where: { idCentral: { in: ["f-grp", "f-trig-grp"] } } });
   });
 });
+
+describe("central-source - evaluation", () => {
+  it("evaluation : creation, modification, annulation, doublon, desordre, dep etudiant puis rejouee", async () => {
+    const studentId = "stu-eval";
+    await db.student.create({ data: { id: studentId, studentNumber: "SEVAL", firstName: "A", lastName: "B", email: "seval@test.com", passwordHash: "x", program: "", level: "", group: "", enrollmentStatus: "INSCRIT", startYear: "" } });
+    const ev = { idEvenement: "ev-eval-1", entite: "evaluation", idCentral: "eval-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { responsableId: "teacher-1", code: "UE-1", course: "Cours", group: "G1", evaluation: "Devoir", type: "CM", statut: "enregistre", targetType: "UE", targetId: "ue-i", version: 1, session: "S1", sequence: 1, etudiants: [{ idCentral: studentId, matricule: "SEVAL" }], notes: [{ etudiantId: studentId, valeur: 12 }] } };
+    const r1 = await recevoirEvenement(ev);
+    expect(r1.statut).toBe("applique");
+    let row = await db.evaluationCentrale.findUnique({ where: { id: "eval-i" } });
+    expect(row).not.toBeNull();
+    expect(row?.responsableId).toBe("teacher-1");
+    const v2 = { ...ev, idEvenement: "ev-eval-2", version: 2, operation: "mettre_a_jour" as const, donnees: { responsableId: "teacher-1", code: "UE-1", course: "Cours 2", group: "G1", evaluation: "Devoir", type: "CM", statut: "enregistre", targetType: "UE", targetId: "ue-i", version: 1, session: "S1", sequence: 1, etudiants: [{ idCentral: studentId, matricule: "SEVAL" }], notes: [{ etudiantId: studentId, valeur: 14 }] } };
+    await recevoirEvenement(v2);
+    row = await db.evaluationCentrale.findUnique({ where: { id: "eval-i" } });
+    expect(row?.ueTitre).toBe("Cours 2");
+    const ann = { idEvenement: "ev-eval-a", entite: "evaluation", idCentral: "eval-i", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.evaluationCentrale.findUnique({ where: { id: "eval-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...ev, idEvenement: "ev-eval-old" });
+    expect(old.statut).toBe("obsolete");
+    // dep manquante puis rejouee
+    const ev2 = { idEvenement: "ev-eval-dep", entite: "evaluation", idCentral: "eval-dep", version: 1, date: "2026-12-04", operation: "creer" as const, donnees: { responsableId: "teacher-1", code: "UE-2", course: "Cours", group: "G2", evaluation: "TP", type: "TP", statut: "enregistre", targetType: "UE", targetId: "ue-i", version: 1, session: "S1", sequence: 2, etudiants: [{ idCentral: "stu-missing", matricule: "SMISS" }], notes: [] } };
+    const rdep = await recevoirEvenement(ev2);
+    expect(rdep.statut).toBe("en_attente");
+    await db.student.create({ data: { id: "stu-missing", studentNumber: "SMISS", firstName: "X", lastName: "Y", email: "smiss@test.com", passwordHash: "x", program: "", level: "", group: "", enrollmentStatus: "INSCRIT", startYear: "" } });
+    const trigger = await recevoirEvenement({ idEvenement: "ev-trig-eval", entite: "formation", idCentral: "f-trig-eval", version: 1, date: "2026-12-05", operation: "creer" as const, donnees: { code: "FTEV", libelle: "FTEV" } });
+    const rowDep = await db.evaluationCentrale.findUnique({ where: { id: "eval-dep" } });
+    expect(rowDep).not.toBeNull();
+    await db.evaluationCentrale.deleteMany({ where: { id: { in: ["eval-i", "eval-dep"] } } });
+    await db.noteEvaluation.deleteMany({ where: { evaluationId: { in: ["eval-i", "eval-dep"] } } });
+    await db.evaluationEtudiant.deleteMany({ where: { evaluationId: { in: ["eval-i", "eval-dep"] } } });
+    await db.student.deleteMany({ where: { id: { in: [studentId, "stu-missing"] } } });
+    await db.formation.delete({ where: { idCentral: "f-trig-eval" } });
+  });
+});

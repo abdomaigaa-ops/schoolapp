@@ -170,6 +170,25 @@ describe("POST /api/v1/central/sync — validation", () => {
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });
 
+  it("accepte une evaluation conforme", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "evaluation",
+      idCentral: "eval-i",
+      donnees: {
+        responsableId: "teacher-1",
+        code: "UE-1",
+        course: "Cours",
+        group: "G1",
+        evaluation: "Devoir",
+        type: "CM",
+        statut: "enregistre",
+        notes: [{ etudiantId: "student-1", valeur: 12 }],
+      },
+    });
+    expect(response.status).toBe(200);
+  });
+
   it("accepte un groupe conforme", async () => {
     const response = await post({
       ...BASE_EVENT,

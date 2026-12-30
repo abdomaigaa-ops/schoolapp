@@ -182,7 +182,7 @@ async function appliquerSurTables(
     return;
   }
 
-  if (e.entite === "note") {
+  if (e.entite === "note" || e.entite === "evaluation") {
     const evaluationId = e.idCentral;
     if (annulation) {
       const quand = new Date();
@@ -212,7 +212,7 @@ async function appliquerSurTables(
         ? d.etudiants
         : JSON.stringify(Array.isArray(d.etudiants) ? d.etudiants : []);
     const data = {
-      responsableId: String(d.teacherId ?? ""),
+      responsableId: String(d.responsableId ?? d.teacherId ?? ""),
       ue: String(d.code ?? ""),
       ueTitre: String(d.course ?? ""),
       type,
