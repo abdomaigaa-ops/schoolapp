@@ -909,3 +909,23 @@ describe("central-source - resultats, emploi, affectations, convocations, sancti
     await db.student.delete({ where: { id: "stu-san2" } });
   });
 });
+
+describe("central-source - referentiel pedagogique", () => {
+  it("formation : creation, modification, annulation, doublon, desordre", async () => {
+    const v1 = { idEvenement: "ev-form-1", entite: "formation", idCentral: "f-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { code: "F1", libelle: "Formation 1" } };
+    await recevoirEvenement(v1);
+    const v2 = { idEvenement: "ev-form-2", entite: "formation", idCentral: "f-i", version: 2, date: "2026-12-02", operation: "mettre_a_jour" as const, donnees: { code: "F1", libelle: "Formation 2" } };
+    await recevoirEvenement(v2);
+    let row = await db.formation.findUnique({ where: { idCentral: "f-i" } });
+    expect(row?.libelle).toBe("Formation 2");
+    const ann = { idEvenement: "ev-form-a", entite: "formation", idCentral: "f-i", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.formation.findUnique({ where: { idCentral: "f-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...v1, idEvenement: "ev-form-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.formation.delete({ where: { idCentral: "f-i" } });
+  });
+});

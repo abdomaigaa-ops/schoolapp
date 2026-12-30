@@ -170,6 +170,15 @@ describe("POST /api/v1/central/sync — validation", () => {
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });
 
+  it("accepte une formation conforme", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "formation",
+      donnees: { code: "F1", libelle: "Formation 1" },
+    });
+    expect(response.status).toBe(200);
+  });
+
   it("accepte une identité étudiante sans champs académiques", async () => {
     const response = await post({
       ...BASE_EVENT,

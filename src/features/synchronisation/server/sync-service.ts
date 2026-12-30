@@ -381,6 +381,37 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "formation") {
+    const id = e.idCentral;
+    const existante = await db.formation.findUnique({ where: { idCentral: id } });
+    if (annulation) {
+      await db.formation.updateMany({
+        where: { idCentral: id },
+        data: {
+          annule: true,
+          annuleLe: new Date(),
+          motifAnnulation: d.motifAnnulation !== undefined && d.motifAnnulation !== null ? String(d.motifAnnulation) : (existante?.motifAnnulation ?? null),
+        },
+      });
+      return;
+    }
+    const data = {
+      code: String(d.code ?? existante?.code ?? ""),
+      libelle: String(d.libelle ?? existante?.libelle ?? ""),
+      description: d.description !== undefined ? (d.description === null ? null : String(d.description)) : (existante?.description ?? null),
+      statut: d.statut !== undefined ? (d.statut === null ? null : String(d.statut)) : (existante?.statut ?? null),
+      annule: false,
+      annuleLe: null,
+      motifAnnulation: d.motifAnnulation !== undefined ? (d.motifAnnulation === null ? null : String(d.motifAnnulation)) : (existante?.motifAnnulation ?? null),
+    };
+    await db.formation.upsert({
+      where: { idCentral: id },
+      create: { idCentral: id, ...data },
+      update: data,
+    });
+    return;
+  }
+
   if (e.entite === "etudiant" || e.entite === "compte") {
     const id = e.idCentral;
     const student = await db.student.findUnique({ where: { id } });
