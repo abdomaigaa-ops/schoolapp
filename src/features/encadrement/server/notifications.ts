@@ -137,12 +137,10 @@ export async function createTeacherNotification(input: CreateTeacherNotification
 }
 
 export async function getTeacherUnreadCount(teacherId: string): Promise<number> {
-  const teacher = await db.teacher.findUnique({
-    where: { id: teacherId },
-    select: { unreadNotifs: true },
-  });
-  if (!teacher) return 0;
-  return Math.max(0, teacher.unreadNotifs);
+  // Compteur tiré de la base des notifications réelles (jamais du compteur
+  // dénormalisé, qui peut être désynchronisé). Ainsi, aucune notification ne
+  // donne un compteur nul.
+  return db.teacherNotification.count({ where: { teacherId, readAt: null } });
 }
 
 export async function getTeacherUnreadCountCached(teacherId: string): Promise<number> {

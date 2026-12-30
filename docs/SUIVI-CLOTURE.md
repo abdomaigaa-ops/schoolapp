@@ -13,12 +13,17 @@
 - Refus côté contrat conservé : `POST /evaluations/{id}/soumission` propage les 4xx (test `tests/central-http.test.ts`).
 - Tests : `tests/sync-espaces-travail-db.test.ts` (7), `tests/central-http.test.ts` (5) verts. Typecheck OK.
 
+## Cloche enseignant — notifications réelles (point 2)
+- `getTeacherUnreadCount` lit désormais le compte réel des notifications non lues en base (`TeacherNotification`), plus le compteur dénormalisé.
+- Sans notification, le compteur est nul et la page affiche l'état vide.
+- Tests/typecheck : OK (local).
+
 ## Point 2 — « Enregistrer sur Drive / Cloud »
 - Masqué partout : bouton, icône, toast « enregistré », option modale.
 - Route `POST /api/v1/fichiers/[id]/cloud` : 501 `DRIVE_NON_CONFIGURE` (plus de `enregistre: true`).
 - Test : `tests/cloud-route-disabled.test.ts` ✅.
 - Note : le Drive réel est une évolution à décider (voir `docs/PASSATION.md`).
-- Autres actions simulées encore présentes : cloche enseignant (texte statique), route `simuler` du central (démo uniquement).
+- Autres actions simulées encore présentes : route `simuler` du central (démo uniquement).
 - Commit : `211024e83ff75119205ec735a716357cf5c17489`.
 - Workflows sur ce commit : harmonisation CI ✅, captures ✅, recette ✅, charge ✅.
 
