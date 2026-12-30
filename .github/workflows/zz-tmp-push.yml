@@ -17,7 +17,7 @@ jobs:
           fetch-depth: 0
       - name: Appliquer le patch et pousser
         run: |
-          { cat tmp-patch/part1.b64; printf '5'; cat tmp-patch/part2.b64; cat tmp-patch/part3.b64; printf 'lwAA'; } | tr -d '\n' | base64 -d | gunzip > /tmp/p.patch
+          { cat tmp-patch/part1.b64; printf 'S'; cat tmp-patch/part2.b64; cat tmp-patch/part3.b64; printf 'lwAA'; } | tr -d '\n' | base64 -d | gunzip > /tmp/p.patch
           git apply --whitespace=nowarn /tmp/p.patch
           git rm -r -q tmp-patch
           git config user.name "freebuff"
