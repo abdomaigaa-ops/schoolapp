@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { enqueuerSortant } from "@/features/synchronisation/server/sync-service";
 import { ErreurApi } from "@/features/encadrement/server/http";
@@ -17,10 +18,9 @@ function statutRow(s: string): StatutFeuille {
 
 const STATUTS_CENTRAUX_VERROU = new Set([
   "en_controle",
-  "valide",
-  "publie",
-  "VALIDATED",
-  "PUBLISHED",
+  "validee",
+  "publiee",
+  "annulee",
 ]);
 
 function statutCentralDe(row: { statutCentral: string | null }): string | null {
@@ -28,7 +28,7 @@ function statutCentralDe(row: { statutCentral: string | null }): string | null {
 }
 
 export function estRejetee(statutCentral: string | null): boolean {
-  return statutCentral === "rejete" || statutCentral === "REJECTED";
+  return statutCentral === "rejetee";
 }
 
 /** La saisie est verrouillée dès en_controle (ou validé/publié), sauf rejet. */
@@ -299,7 +299,7 @@ async function ecrireFeuille(
     }));
     await enqueuerSortant(
       {
-        cle: `note:${evaluationId}`,
+        cle: `note:${evaluationId}:${randomUUID()}`,
         entite: "note",
         idCentral: evaluationId,
         operation: "mettre_a_jour",
@@ -310,8 +310,14 @@ async function ecrireFeuille(
           course: ev.course,
           group: ev.group,
           evaluation: ev.evaluation,
+          type: row.type,
+          version: row.version,
+          session: row.session,
+          sequence: row.sequence,
+          targetType: row.targetType,
+          targetId: row.targetId,
           etudiants: listeEtudiants,
-          statut: statutFinal,
+          statut: statutFinal === "soumis" ? "en_controle" : "recue",
           notes: notesEnvoyees,
         } as Record<string, unknown>,
       },

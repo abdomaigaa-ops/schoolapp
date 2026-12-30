@@ -432,6 +432,11 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
         intitule: "TP1",
         etudiants: JSON.stringify([{ id: ETU, matricule: "M1", nom: "Test" }]),
         statut: "a_saisir",
+        version: 2,
+        session: "ordinaire",
+        sequence: 1,
+        targetType: "ECUE",
+        targetId: "ecue-inf303",
       },
     });
     await creerSurveillance();
@@ -447,7 +452,18 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
     const noteFile = await db.syncFileSortante.findFirst({
       where: { entite: "note", idCentral: EVAL },
     });
-    expect((noteFile?.donnees as { notes?: { valeur?: number }[] })?.notes?.[0]?.valeur).toBe(14);
+    const charge = noteFile?.donnees as Record<string, unknown>;
+    expect((charge.notes as { valeur?: number }[])?.[0]?.valeur).toBe(14);
+    expect(charge).toMatchObject({
+      evaluationId: EVAL,
+      type: "TP",
+      version: 2,
+      session: "ordinaire",
+      sequence: 1,
+      targetType: "ECUE",
+      targetId: "ecue-inf303",
+      statut: "recue",
+    });
 
     await client.soumettreEvaluation(EVAL, meta);
     expect(await db.syncFileSortante.count({ where: { entite: "note", idCentral: EVAL } })).toBe(2);
@@ -455,7 +471,14 @@ describe("synchro entrante PostgreSQL : espaces doctorant et enseignant", () => 
       where: { entite: "note", idCentral: EVAL },
       orderBy: { creeLe: "desc" },
     });
-    expect((soumissionFile?.donnees as { statut?: string })?.statut).toBe("soumis");
+    expect(soumissionFile?.donnees).toMatchObject({
+      evaluationId: EVAL,
+      type: "TP",
+      version: 2,
+      targetType: "ECUE",
+      targetId: "ecue-inf303",
+      statut: "en_controle",
+    });
 
     await client.enregistrerPresences(SURV, { [ETU]: "ABSENT" }, ENS);
     const presenceFile = await db.syncFileSortante.findFirst({

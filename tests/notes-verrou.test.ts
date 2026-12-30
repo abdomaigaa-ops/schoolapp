@@ -13,17 +13,16 @@ function fichiers(dir: string): string[] {
 }
 
 describe("verrouillage de la saisie des notes", () => {
-  it("verrouille dès en_controle, valide ou publie", () => {
-    for (const statutCentral of ["en_controle", "valide", "publie", "VALIDATED", "PUBLISHED"]) {
+  it("verrouille dès en_controle, validee, publiee ou annulee", () => {
+    for (const statutCentral of ["en_controle", "validee", "publiee", "annulee"]) {
       expect(feuilleVerrouillee({ statut: "a_saisir", statutCentral }), statutCentral).toBe(true);
     }
   });
 
-  it("laisse la saisie ouverte si rejetée, absente ou seulement brouillon", () => {
-    expect(feuilleVerrouillee({ statut: "soumis", statutCentral: "rejete" })).toBe(false);
-    expect(feuilleVerrouillee({ statut: "soumis", statutCentral: "REJECTED" })).toBe(false);
+  it("laisse la saisie ouverte si rejetee, absente ou seulement recue", () => {
+    expect(feuilleVerrouillee({ statut: "soumis", statutCentral: "rejetee" })).toBe(false);
     expect(feuilleVerrouillee({ statut: "enregistre", statutCentral: null })).toBe(false);
-    expect(feuilleVerrouillee({ statut: "a_saisir", statutCentral: "recu" })).toBe(false);
+    expect(feuilleVerrouillee({ statut: "a_saisir", statutCentral: "recue" })).toBe(false);
   });
 
   it("verrouille une feuille locale déjà transmise", () => {

@@ -96,7 +96,39 @@ class ConflitDonnee extends Error {
 
 /** Statuts centraux qui autorisent la publication (formes proposées et contrat HTTP). */
 function statutPublie(statut: string | null | undefined): boolean {
-  return statut === "valide" || statut === "publie" || statut === "VALIDATED" || statut === "PUBLISHED";
+  return statut === "validee" || statut === "publiee" || statut === "valide" || statut === "publie" || statut === "VALIDATED" || statut === "PUBLISHED";
+}
+
+/** Statuts centraux exacts d'une note. */
+const STATUTS_CENTRAUX_NOTE = new Set([
+  "recue",
+  "en_controle",
+  "validee",
+  "rejetee",
+  "publiee",
+  "annulee",
+]);
+
+/** Convertit les anciennes formes reçues vers les statuts exacts. */
+function normaliserStatutCentralNote(valeur: unknown): string | null {
+  if (valeur === null || valeur === undefined) return null;
+  const brut = String(valeur).trim();
+  if (!brut) return null;
+  const minuscule = brut.toLowerCase();
+  if (STATUTS_CENTRAUX_NOTE.has(minuscule)) return minuscule;
+  const aliases: Record<string, string> = {
+    recu: "recue",
+    received: "recue",
+    valide: "validee",
+    validated: "validee",
+    rejete: "rejetee",
+    rejected: "rejetee",
+    publie: "publiee",
+    published: "publiee",
+    annule: "annulee",
+    cancelled: "annulee",
+  };
+  return aliases[minuscule] ?? brut;
 }
 
 let rejeuEnCours = false;
@@ -118,25 +150,17 @@ async function appliquerSurTables(
       return;
     }
     const existante = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
-    const statutsCentraux = new Set([
-      "recu",
-      "en_controle",
-      "valide",
-      "rejete",
-      "publie",
-      "VALIDATED",
-      "PUBLISHED",
-      "REJECTED",
-    ]);
     const statutRecu = d.statut !== undefined ? String(d.statut) : undefined;
+    const statutRecuNormalise = normaliserStatutCentralNote(d.statut);
+    const recuEstCentral = statutRecuNormalise !== null && STATUTS_CENTRAUX_NOTE.has(statutRecuNormalise);
     const statutCentral =
       d.statutCentral !== undefined
-        ? (d.statutCentral === null ? null : String(d.statutCentral))
-        : statutRecu && statutsCentraux.has(statutRecu)
-          ? statutRecu
+        ? normaliserStatutCentralNote(d.statutCentral)
+        : recuEstCentral
+          ? statutRecuNormalise
           : (existante?.statutCentral ?? null);
     const statutLocal =
-      statutRecu && !statutsCentraux.has(statutRecu)
+      statutRecu !== undefined && !recuEstCentral
         ? statutRecu
         : (existante?.statut ?? "a_saisir");
     const typeBrute = d.type !== undefined ? String(d.type).trim().toUpperCase() : (existante?.type ?? "");

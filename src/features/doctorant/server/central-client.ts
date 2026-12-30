@@ -170,16 +170,15 @@ async function evaluationView(
 
 const STATUTS_CENTRAUX_VERROU = new Set([
   "en_controle",
-  "valide",
-  "publie",
-  "VALIDATED",
-  "PUBLISHED",
+  "validee",
+  "publiee",
+  "annulee",
 ]);
 
 /** Saisie verrouillée dès en_controle (ou validé/publié), sauf rejet. */
 function saisieVerrouillee(r: { statut: string; statutCentral: string | null }): boolean {
   const central = r.statutCentral?.trim() || null;
-  if (central === "rejete" || central === "REJECTED") return false;
+  if (central === "rejetee") return false;
   return r.statut === "soumis" || (central !== null && STATUTS_CENTRAUX_VERROU.has(central));
 }
 
@@ -272,7 +271,6 @@ class LocalCentralClient implements CentralClient {
   ): Promise<EvaluationTpView> {
     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
     if (!r || r.annule) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
-    if (r.type !== "TP") throw new ErreurApi(403, "ACCES_REFUSE", "Seules les évaluations de TP ont des notes.");
     if (saisieVerrouillee(r)) {
       throw new ErreurApi(409, "EVALUATION_VERROUILLEE", "La saisie est verrouillée : cette évaluation est en contrôle ou validée.");
     }
@@ -314,12 +312,19 @@ class LocalCentralClient implements CentralClient {
           idCentral: evaluationId,
           operation: "mettre_a_jour",
           donnees: {
+            evaluationId: r.id,
             teacherId: meta.acteurId,
             code: r.ue,
             course: r.ueTitre,
             group: r.groupe,
             evaluation: r.intitule,
-            statut: "enregistre",
+            type: r.type,
+            version: r.version,
+            session: r.session,
+            sequence: r.sequence,
+            targetType: r.targetType,
+            targetId: r.targetId,
+            statut: "recue",
             notes: etudiants.map((etu) => ({ etudiantId: etu.id, valeur: notes[etu.id] ?? null })),
           },
         },
@@ -362,12 +367,19 @@ class LocalCentralClient implements CentralClient {
           idCentral: evaluationId,
           operation: "mettre_a_jour",
           donnees: {
+            evaluationId: r.id,
             teacherId: meta.acteurId,
             code: r.ue,
             course: r.ueTitre,
             group: r.groupe,
             evaluation: r.intitule,
-            statut: "soumis",
+            type: r.type,
+            version: r.version,
+            session: r.session,
+            sequence: r.sequence,
+            targetType: r.targetType,
+            targetId: r.targetId,
+            statut: "en_controle",
             notes: etudiants.map((etu) => ({ etudiantId: etu.id, valeur: notes[etu.id] ?? null })),
           },
         },
