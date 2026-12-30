@@ -7,12 +7,18 @@
 - captures-espaces : ✅ success
 - charge : ✅ success (sur 700deab09af4497abbb7a3dd8cf6580186474ecd)
 
+## Notes — transmission sans publication immédiate (point 1)
+- Supprimé l'appel à `publierNotesAuxEtudiants` dans `src/features/notes/server/notes-service.ts` (feuille enseignant) et dans `src/app/doctorant/actions.ts` (notes TP).
+- L'enseignant transmet ; la feuille passe en "soumis" (en attente de validation). L'étudiant ne voit le résultat officiel qu'après validation/publication du central.
+- Refus côté contrat conservé : `POST /evaluations/{id}/soumission` propage les 4xx (test `tests/central-http.test.ts`).
+- Tests : `tests/sync-espaces-travail-db.test.ts` (7), `tests/central-http.test.ts` (5) verts. Typecheck OK.
+
 ## Point 2 — « Enregistrer sur Drive / Cloud »
 - Masqué partout : bouton, icône, toast « enregistré », option modale.
 - Route `POST /api/v1/fichiers/[id]/cloud` : 501 `DRIVE_NON_CONFIGURE` (plus de `enregistre: true`).
 - Test : `tests/cloud-route-disabled.test.ts` ✅.
 - Note : le Drive réel est une évolution à décider (voir `docs/PASSATION.md`).
-- Autres actions simulées encore présentes : cloche enseignant (texte statique), publication immédiate des notes (validation admin simulée), route `simuler` du central (démo uniquement).
+- Autres actions simulées encore présentes : cloche enseignant (texte statique), route `simuler` du central (démo uniquement).
 - Commit : `211024e83ff75119205ec735a716357cf5c17489`.
 - Workflows sur ce commit : harmonisation CI ✅, captures ✅, recette ✅, charge ✅.
 

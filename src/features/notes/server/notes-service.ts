@@ -2,7 +2,6 @@ import "server-only";
 import { db } from "@/lib/db";
 import { enqueuerSortant } from "@/features/synchronisation/server/sync-service";
 import { ErreurApi } from "@/features/encadrement/server/http";
-import { publierNotesAuxEtudiants } from "@/lib/publication-notes";
 import { DEMO_EVALUATIONS, DEMO_STUDENTS, type DemoEvaluation } from "@/app/enseignant/notes/demo-data";
 
 export type StatutFeuille = "a_saisir" | "enregistre" | "soumis";
@@ -177,11 +176,9 @@ async function ecrireFeuille(
     );
   });
 
-  // Transmission = publication immédiate pour les étudiants (validation administrative simulée).
-  // À terme, la publication attendra la validation de l'administration.
-  if (statutFinal === "soumis") {
-    await publierNotesAuxEtudiants(evaluationId);
-  }
+  // Transmission par l'enseignant : la feuille passe en "soumis" (en attente
+  // de validation). La publication officielle attend la validation ou la
+  // publication du central ; aucune note n'est publiée ici.
 
   const lignes = await db.noteEvaluation.findMany({ where: { evaluationId } });
   const idVersNumero = new Map<string, string>();
