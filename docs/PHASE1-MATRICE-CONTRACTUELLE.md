@@ -319,7 +319,12 @@ Précision de numérotation : Q-J désigne chez le central la relation version �
 - Phase 1 (matrice) et Phase 2 (schéma, migration) : faites et poussées.
 - Phase 3 : partielle (voir l'état ci-dessus et les points ouverts du §8.2).
 - Phase 4 (interfaces) : faite pour le périmètre web (voir l'état ci-dessus).
-- Phase 5 (vérification) : partielle. Fait : `tests/phase4-interfaces.test.ts` (inscription, matière sans note, coefficient absent, crédits décimaux, `getCourses`, en-têtes dynamiques, options d'accueil, registre d'appel). Restent : tests de contrat (champs manquants, types faux, règles incomplètes), tests de synchronisation et de publication complémentaires, tests de panne.
+- Phase 5 (vérification) : faite pour le périmètre web.
+  - `tests/phase4-interfaces.test.ts` (9 tests) : inscription, matière sans note, coefficient absent, crédits décimaux, `getCourses`, en-têtes dynamiques, options d'accueil, registre d'appel.
+  - `tests/phase5-contrat.test.ts` (44 tests) : champs manquants, types faux, crédits non décimaux refusés, crédits décimaux et coefficient `null` acceptés, règles de notation incomplètes ou invalides refusées sans valeur par défaut, ancienne clé `extra.regles` refusée.
+  - `tests/phase5-synchronisation.test.ts` (11 tests) : annulations idempotentes sans suppression, publication seulement sur statut central validé/publié (`publishedAt` absent sinon), soumission locale sans publication, dépendance manquante mise en attente puis rejouée, file sortante (réponse perdue, rejeu sans doublon, ordre).
+  - `tests/phase5-panne.test.ts` (5 tests) : configuration incomplète, central non configuré (503), central injoignable (502), clé d'idempotence et propagation d'erreur sur écriture directe.
+- Les tests sur base réelle (`tests/sync-db.test.ts`, etc.) restent exécutés par la CI avec PostgreSQL.
 - Aucun client n'est remplacé (`getLocalCentralClient` reste la voie des écrans).
 - `docs/openapi-central.yaml` existe : il contient les entités acceptées, sous `x-champsConfirmesEquipeCentrale` les champs confirmés par l'équipe centrale, et sous `x-aConfirmerParLeCentral` uniquement les affectations, les campagnes et l'emploi du temps.
 
