@@ -957,3 +957,40 @@ describe("central-source - versionProgramme", () => {
     await db.formation.delete({ where: { idCentral: "f-i" } });
   });
 });
+
+describe("central-source - versionProgrammeAnnee", () => {
+  it("versionProgrammeAnnee : dep manquante puis rejouee, doublon naturel, modification, annulation, desordre", async () => {
+    const vpId = "vp-vpa";
+    const anneeId = "annee-vpa";
+    const vpa1 = { idEvenement: "ev-vpa-1", entite: "versionProgrammeAnnee", idCentral: "vpa-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { versionProgrammeId: vpId, anneeId } };
+    const r1 = await recevoirEvenement(vpa1);
+    expect(r1.statut).toBe("en_attente");
+    await recevoirEvenement({ idEvenement: "ev-f-vpa", entite: "formation", idCentral: "f-vpa", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { code: "FVPA", libelle: "F VPA" } });
+    await recevoirEvenement({ idEvenement: "ev-vp-vpa", entite: "versionProgramme", idCentral: vpId, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { formationId: "f-vpa", code: "VPVPA", libelle: "VP VPA" } });
+    await db.anneeScolaire.create({ data: { idCentral: anneeId, code: "2026/2027" } });
+    // replay via a new event
+    await recevoirEvenement({ idEvenement: "ev-trigger-vpa", entite: "formation", idCentral: "f-trigger", version: 1, date: "2026-12-02", operation: "creer" as const, donnees: { code: "FT", libelle: "FT" } });
+    let row = await db.versionProgrammeAnnee.findUnique({ where: { idCentral: "vpa-i" } });
+    expect(row).not.toBeNull();
+    expect(row?.versionId).toBe(vpId);
+    const v2 = { ...vpa1, idEvenement: "ev-vpa-2", version: 2, operation: "mettre_a_jour" as const, donnees: { versionProgrammeId: vpId, anneeId, statut: "ACTIF" } };
+    await recevoirEvenement(v2);
+    row = await db.versionProgrammeAnnee.findUnique({ where: { idCentral: "vpa-i" } });
+    expect(row?.statut).toBe("ACTIF");
+    // doublon naturel
+    const dupNat = await recevoirEvenement({ idEvenement: "ev-vpa-dup", entite: "versionProgrammeAnnee", idCentral: "vpa-dup", version: 1, date: "2026-12-03", operation: "creer" as const, donnees: { versionProgrammeId: vpId, anneeId } });
+    expect(dupNat.statut).toBe("conflit");
+    const ann = { idEvenement: "ev-vpa-a", entite: "versionProgrammeAnnee", idCentral: "vpa-i", version: 3, date: "2026-12-04", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.versionProgrammeAnnee.findUnique({ where: { idCentral: "vpa-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...vpa1, idEvenement: "ev-vpa-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.versionProgrammeAnnee.deleteMany({ where: { idCentral: { in: ["vpa-i", "vpa-dup"] } } });
+    await db.anneeScolaire.delete({ where: { idCentral: anneeId } });
+    await db.versionProgramme.delete({ where: { idCentral: vpId } });
+    await db.formation.deleteMany({ where: { idCentral: { in: ["f-vpa", "f-trigger"] } } });
+  });
+});

@@ -381,6 +381,34 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "versionProgrammeAnnee") {
+    const id = e.idCentral;
+    const existante = await db.versionProgrammeAnnee.findUnique({ where: { idCentral: id } });
+    const versionProgrammeId = String(d.versionProgrammeId ?? d.versionId ?? existante?.versionId ?? "");
+    const anneeId = String(d.anneeId ?? existante?.anneeId ?? "");
+    if (!annulation) {
+      const vp = await db.versionProgramme.findUnique({ where: { idCentral: versionProgrammeId } });
+      if (!vp) throw new DependanceManquante("versionProgramme manquant");
+      const annee = await db.anneeScolaire.findUnique({ where: { idCentral: anneeId } });
+      if (!annee) throw new DependanceManquante("annee manquante");
+      const autre = await db.versionProgrammeAnnee.findUnique({ where: { versionId_anneeId: { versionId: versionProgrammeId, anneeId } } });
+      if (autre && autre.idCentral !== id) throw new ConflitDonnee("versionProgrammeAnnee deja presente");
+    }
+    if (annulation) {
+      await db.versionProgrammeAnnee.updateMany({ where: { idCentral: id }, data: { annule: true, annuleLe: new Date() } });
+      return;
+    }
+    const data = {
+      versionId: versionProgrammeId,
+      anneeId,
+      statut: d.statut !== undefined ? (d.statut === null ? null : String(d.statut)) : (existante?.statut ?? null),
+      annule: false,
+      annuleLe: null,
+    };
+    await db.versionProgrammeAnnee.upsert({ where: { idCentral: id }, create: { idCentral: id, ...data }, update: data });
+    return;
+  }
+
   if (e.entite === "versionProgramme") {
     const id = e.idCentral;
     const existante = await db.versionProgramme.findUnique({ where: { idCentral: id } });
