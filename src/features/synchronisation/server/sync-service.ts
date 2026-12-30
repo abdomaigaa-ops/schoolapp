@@ -381,6 +381,32 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "semestre") {
+    const id = e.idCentral;
+    const existante = await db.semestre.findUnique({ where: { idCentral: id } });
+    const anneeId = String(d.anneeId ?? existante?.anneeId ?? "");
+    if (!annulation) {
+      const annee = await db.anneeScolaire.findUnique({ where: { idCentral: anneeId } });
+      if (!annee) throw new DependanceManquante("annee manquante");
+    }
+    if (annulation) {
+      await db.semestre.updateMany({ where: { idCentral: id }, data: { annule: true, annuleLe: new Date(), motifAnnulation: d.motifAnnulation !== undefined && d.motifAnnulation !== null ? String(d.motifAnnulation) : (existante?.motifAnnulation ?? null) } });
+      return;
+    }
+    const data = {
+      anneeId,
+      code: String(d.code ?? existante?.code ?? ""),
+      libelle: String(d.libelle ?? existante?.libelle ?? ""),
+      ordre: d.ordre !== undefined ? (d.ordre === null ? null : Number(d.ordre)) : (existante?.ordre ?? null),
+      statut: d.statut !== undefined ? (d.statut === null ? null : String(d.statut)) : (existante?.statut ?? null),
+      annule: false,
+      annuleLe: null,
+      motifAnnulation: d.motifAnnulation !== undefined ? (d.motifAnnulation === null ? null : String(d.motifAnnulation)) : (existante?.motifAnnulation ?? null),
+    };
+    await db.semestre.upsert({ where: { idCentral: id }, create: { idCentral: id, ...data }, update: data });
+    return;
+  }
+
   if (e.entite === "niveauSemestre") {
     const id = e.idCentral;
     const existante = await db.niveauSemestre.findUnique({ where: { idCentral: id } });

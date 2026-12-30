@@ -1064,3 +1064,32 @@ describe("central-source - niveauSemestre", () => {
     await db.formation.deleteMany({ where: { idCentral: { in: ["f-ns", "f-trig-ns"] } } });
   });
 });
+
+describe("central-source - semestre", () => {
+  it("semestre : dep manquante puis rejouee, modification, annulation, doublon, desordre", async () => {
+    const anneeId = "a-sem";
+    const sem = { idEvenement: "ev-sem-1", entite: "semestre", idCentral: "sem-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { anneeId, code: "S1", libelle: "Semestre 1" } };
+    const r1 = await recevoirEvenement(sem);
+    expect(r1.statut).toBe("en_attente");
+    await db.anneeScolaire.create({ data: { idCentral: anneeId, code: "2026/2027" } });
+    const trigger = await recevoirEvenement({ idEvenement: "ev-trig-sem", entite: "formation", idCentral: "f-trig-sem", version: 1, date: "2026-12-02", operation: "creer" as const, donnees: { code: "FTS", libelle: "FTS" } });
+    let row = await db.semestre.findUnique({ where: { idCentral: "sem-i" } });
+    expect(row).not.toBeNull();
+    expect(row?.code).toBe("S1");
+    const v2 = { ...sem, idEvenement: "ev-sem-2", version: 2, operation: "mettre_a_jour" as const, donnees: { anneeId, code: "S1", libelle: "Semestre 1 bis" } };
+    await recevoirEvenement(v2);
+    row = await db.semestre.findUnique({ where: { idCentral: "sem-i" } });
+    expect(row?.libelle).toBe("Semestre 1 bis");
+    const ann = { idEvenement: "ev-sem-a", entite: "semestre", idCentral: "sem-i", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.semestre.findUnique({ where: { idCentral: "sem-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...sem, idEvenement: "ev-sem-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.semestre.delete({ where: { idCentral: "sem-i" } });
+    await db.anneeScolaire.delete({ where: { idCentral: anneeId } });
+    await db.formation.delete({ where: { idCentral: "f-trig-sem" } });
+  });
+});
