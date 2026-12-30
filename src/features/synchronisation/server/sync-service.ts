@@ -381,6 +381,31 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "versionProgramme") {
+    const id = e.idCentral;
+    const existante = await db.versionProgramme.findUnique({ where: { idCentral: id } });
+    const formationId = String(d.formationId ?? existante?.formationId ?? "");
+    if (!annulation) {
+      const formation = await db.formation.findUnique({ where: { idCentral: formationId } });
+      if (!formation) throw new DependanceManquante("formation manquante");
+    }
+    if (annulation) {
+      await db.versionProgramme.updateMany({ where: { idCentral: id }, data: { annule: true, annuleLe: new Date(), motifAnnulation: d.motifAnnulation !== undefined && d.motifAnnulation !== null ? String(d.motifAnnulation) : (existante?.motifAnnulation ?? null) } });
+      return;
+    }
+    const data = {
+      formationId,
+      code: d.code !== undefined ? (d.code === null ? null : String(d.code)) : (existante?.code ?? null),
+      libelle: d.libelle !== undefined ? (d.libelle === null ? null : String(d.libelle)) : (existante?.libelle ?? null),
+      statut: d.statut !== undefined ? (d.statut === null ? null : String(d.statut)) : (existante?.statut ?? null),
+      annule: false,
+      annuleLe: null,
+      motifAnnulation: d.motifAnnulation !== undefined ? (d.motifAnnulation === null ? null : String(d.motifAnnulation)) : (existante?.motifAnnulation ?? null),
+    };
+    await db.versionProgramme.upsert({ where: { idCentral: id }, create: { idCentral: id, ...data }, update: data });
+    return;
+  }
+
   if (e.entite === "formation") {
     const id = e.idCentral;
     const existante = await db.formation.findUnique({ where: { idCentral: id } });

@@ -929,3 +929,33 @@ describe("central-source - referentiel pedagogique", () => {
     await db.formation.delete({ where: { idCentral: "f-i" } });
   });
 });
+
+describe("central-source - versionProgramme", () => {
+  it("versionProgramme : dep manquante puis rejouee, modification, annulation, doublon, desordre", async () => {
+    // manquante d'abord
+    const vp1 = { idEvenement: "ev-vp-1", entite: "versionProgramme", idCentral: "vp-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { formationId: "f-i", code: "VP1", libelle: "VP 1" } };
+    const r1 = await recevoirEvenement(vp1);
+    expect(r1.statut).toBe("en_attente");
+    // creer formation puis rejouer
+    await recevoirEvenement({ idEvenement: "ev-f-1", entite: "formation", idCentral: "f-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { code: "F1", libelle: "Formation 1" } });
+    const replay = await rejouerEnAttente();
+    expect(replay.rejoues).toBeGreaterThanOrEqual(1);
+    let row = await db.versionProgramme.findUnique({ where: { idCentral: "vp-i" } });
+    expect(row).not.toBeNull();
+    expect(row?.formationId).toBe("f-i");
+    const v2 = { ...vp1, idEvenement: "ev-vp-2", version: 2, operation: "mettre_a_jour" as const, donnees: { formationId: "f-i", code: "VP1", libelle: "VP 2" } };
+    await recevoirEvenement(v2);
+    row = await db.versionProgramme.findUnique({ where: { idCentral: "vp-i" } });
+    expect(row?.libelle).toBe("VP 2");
+    const ann = { idEvenement: "ev-vp-a", entite: "versionProgramme", idCentral: "vp-i", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.versionProgramme.findUnique({ where: { idCentral: "vp-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...vp1, idEvenement: "ev-vp-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.versionProgramme.delete({ where: { idCentral: "vp-i" } });
+    await db.formation.delete({ where: { idCentral: "f-i" } });
+  });
+});
