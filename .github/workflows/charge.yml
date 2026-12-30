@@ -46,6 +46,8 @@ jobs:
       - run: npx prisma migrate deploy
       - name: Charger les donnees de demonstration
         run: node prisma/seed.mjs
+      - name: Generer des sessions de charge authentifiees
+        run: node scripts/create-load-sessions.mjs >> "$GITHUB_ENV"
       - run: npm run build
       - name: Demarrer le serveur
         run: |
@@ -60,18 +62,24 @@ jobs:
         run: |
           k6 run --vus 50 --duration 2m \
             -e BASE_URL=http://127.0.0.1:3000 \
+            -e STUDENT_SESSION=${{ env.STUDENT_SESSION }} \
+            -e TEACHER_SESSION=${{ env.TEACHER_SESSION }} \
             tests/load/load-test.js || true
         continue-on-error: true
       - name: Mesure pic (200 utilisateurs)
         run: |
           k6 run --vus 200 --duration 2m \
             -e BASE_URL=http://127.0.0.1:3000 \
+            -e STUDENT_SESSION=${{ env.STUDENT_SESSION }} \
+            -e TEACHER_SESSION=${{ env.TEACHER_SESSION }} \
             tests/load/load-test.js || true
         continue-on-error: true
       - name: Mesure rupture (500 utilisateurs)
         run: |
           k6 run --vus 500 --duration 2m \
             -e BASE_URL=http://127.0.0.1:3000 \
+            -e STUDENT_SESSION=${{ env.STUDENT_SESSION }} \
+            -e TEACHER_SESSION=${{ env.TEACHER_SESSION }} \
             tests/load/load-test.js || true
         continue-on-error: true
       - uses: actions/upload-artifact@v4
