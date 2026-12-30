@@ -1239,3 +1239,64 @@ describe("central-source - evaluation", () => {
     await db.formation.delete({ where: { idCentral: "f-trig-eval" } });
   });
 });
+
+describe("central-source - chaine complete desordonnee", () => {
+  it("formation -> note validee puis publiee, envoyee dans le desordre", async () => {
+    const ids = {
+      formation: "f-chain",
+      versionProgramme: "vp-chain",
+      annee: "a-chain",
+      niveau: "niv-chain",
+      semestre: "sem-chain",
+      ue: "ue-chain",
+      ecue: "ecue-chain",
+      groupe: "grp-chain",
+      student: "stu-chain",
+    };
+    await db.student.create({ data: { id: ids.student, studentNumber: "SCHAIN", firstName: "Chain", lastName: "Test", email: "chain@test.com", passwordHash: "x", program: "", level: "", group: "", enrollmentStatus: "INSCRIT", startYear: "" } });
+    const events = [
+      { idEvenement: "ev-chain-formation", entite: "formation", idCentral: ids.formation, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { code: "FCHAIN", libelle: "Formation Chain" } },
+      { idEvenement: "ev-chain-vp", entite: "versionProgramme", idCentral: ids.versionProgramme, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { formationId: ids.formation, code: "VPCHAIN", libelle: "VP Chain" } },
+      { idEvenement: "ev-chain-vpa", entite: "versionProgrammeAnnee", idCentral: "vpa-chain", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { versionProgrammeId: ids.versionProgramme, anneeId: ids.annee } },
+      { idEvenement: "ev-chain-niv", entite: "niveau", idCentral: ids.niveau, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { formationId: ids.formation, versionProgrammeId: ids.versionProgramme, code: "L1", libelle: "Licence 1" } },
+      { idEvenement: "ev-chain-sem", entite: "semestre", idCentral: ids.semestre, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { anneeId: ids.annee, code: "S1", libelle: "Sem 1" } },
+      { idEvenement: "ev-chain-ns", entite: "niveauSemestre", idCentral: "ns-chain", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { niveauId: ids.niveau, semestreId: ids.semestre } },
+      { idEvenement: "ev-chain-ue", entite: "ue", idCentral: ids.ue, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { semestreId: ids.semestre, code: "UE1", libelle: "UE 1", credits: 3, coefficient: 1 } },
+      { idEvenement: "ev-chain-ecue", entite: "ecue", idCentral: ids.ecue, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { ueId: ids.ue, code: "ECUE1", libelle: "ECUE 1" } },
+      { idEvenement: "ev-chain-grp", entite: "groupe", idCentral: ids.groupe, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { niveauId: ids.niveau, versionProgrammeId: ids.versionProgramme, anneeId: ids.annee, code: "TD1", libelle: "TD 1", type: "TD" } },
+      { idEvenement: "ev-chain-insc", entite: "inscriptionAnnuelle", idCentral: "insc-chain", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { studentId: ids.student, formationId: ids.formation, niveauId: ids.niveau, anneeId: ids.annee, groupeTdId: ids.groupe, statut: "Active" } },
+      { idEvenement: "ev-chain-eval", entite: "evaluation", idCentral: "eval-chain", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { responsableId: "teacher-chain", code: ids.ecue, course: "Cours", group: "TD1", evaluation: "Devoir", type: "CM", statut: "publiee", targetType: "ECUE", targetId: ids.ecue, version: 1, session: "S1", sequence: 1, etudiants: [{ idCentral: ids.student, matricule: "SCHAIN" }], notes: [{ etudiantId: ids.student, valeur: 15 }] } },
+    ];
+    // annee must exist for semestre/vpa/groupe/inscription
+    await db.anneeScolaire.create({ data: { idCentral: ids.annee, code: "2026/2027" } });
+    // send in reverse order
+    for (let i = events.length - 1; i >= 0; i--) {
+      await recevoirEvenement(events[i]);
+    }
+    // final checks
+    const formation = await db.formation.findUnique({ where: { idCentral: ids.formation } });
+    expect(formation).not.toBeNull();
+    const evalRow = await db.evaluationCentrale.findUnique({ where: { id: "eval-chain" } });
+    expect(evalRow).not.toBeNull();
+    expect(evalRow?.statutCentral).toBe("publiee");
+    const note = await db.noteEvaluation.findUnique({ where: { evaluationId_etudiantId: { evaluationId: "eval-chain", etudiantId: ids.student } } });
+    expect(note).not.toBeNull();
+    expect(Number(note?.valeur)).toBe(15);
+    // cleanup
+    await db.noteEvaluation.deleteMany({ where: { evaluationId: "eval-chain" } });
+    await db.evaluationEtudiant.deleteMany({ where: { evaluationId: "eval-chain" } });
+    await db.evaluationCentrale.delete({ where: { id: "eval-chain" } });
+    await db.inscriptionAnnuelle.deleteMany({ where: { idCentral: "insc-chain" } });
+    await db.groupe.delete({ where: { idCentral: ids.groupe } });
+    await db.eCUE.delete({ where: { idCentral: ids.ecue } });
+    await db.uE.delete({ where: { idCentral: ids.ue } });
+    await db.niveauSemestre.delete({ where: { idCentral: "ns-chain" } });
+    await db.niveau.delete({ where: { idCentral: ids.niveau } });
+    await db.semestre.delete({ where: { idCentral: ids.semestre } });
+    await db.versionProgrammeAnnee.delete({ where: { idCentral: "vpa-chain" } });
+    await db.versionProgramme.delete({ where: { idCentral: ids.versionProgramme } });
+    await db.formation.delete({ where: { idCentral: ids.formation } });
+    await db.anneeScolaire.delete({ where: { idCentral: ids.annee } });
+    await db.student.delete({ where: { id: ids.student } });
+  });
+});
