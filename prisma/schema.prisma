@@ -20,6 +20,10 @@ model Student {
   mustChangePassword         Boolean                     @default(false)
   /// Expiration du mot de passe provisoire (fixée par le central).
   passwordExpiresAt          DateTime?
+  /**
+   * Champs académiques hérités (Phase 2) : ils restent pour la compatibilité des
+   * écrans et de la synchronisation actuelle. La source cible est InscriptionAnnuelle.
+   */
   program                    String
   level                      String
   /**
@@ -29,6 +33,9 @@ model Student {
   group                      String
   enrollmentStatus           String
   startYear                  String
+  /// Annulation reçue du central : la ligne est conservée.
+  annule                     Boolean                     @default(false)
+  annuleLe                   DateTime?
   /**
    * Photo du dossier d'inscription (URL versionnée). Null : initiales.
    */
@@ -52,8 +59,12 @@ model Student {
   sessionAttendances         SessionAttendance[]
   encadrements               Encadrement[]
   sessions                   StudentSession[]
+  inscriptions               InscriptionAnnuelle[]
+  evaluationsInscrites      EvaluationEtudiant[]
 }
 
+/// Legacy (Phase 2) : Course est remplacé progressivement par UE / ECUE.
+/// Il reste en place pour la compatibilité des écrans et des données.
 model Course {
   id           String               @id @default(cuid())
   code         String               @unique
@@ -101,16 +112,28 @@ model Grade {
   statutDefaillance String    @default("NORMAL")
   /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
   annule            Boolean   @default(false)
+  annuleLe          DateTime?
   motifDefaillance  String?
   /**
    * EXAMEN_ABSENT | EXCLUSION_TD | SAISIE_SCOLARITE
    */
   sourceDefaillance String?
+  /// Champs reçus du central (Phase 2). final/status/validationCode ne sont pas recalculés par le web.
+  idCentral         String?   @unique
+  ecueId            String?
+  inscriptionId     String?
+  final             Float?
+  status            String?
+  validationCode    String?
   student           Student   @relation(fields: [studentId], references: [id])
   course            Course    @relation(fields: [courseId], references: [id])
+  ecue              ECUE?     @relation(fields: [ecueId], references: [idCentral])
+  inscription       InscriptionAnnuelle? @relation(fields: [inscriptionId], references: [idCentral])
 
   @@index([studentId, year])
   @@index([studentId, year, semester])
+  @@index([ecueId])
+  @@index([inscriptionId])
 }
 
 model ScheduleSlot {
@@ -149,6 +172,8 @@ model ScheduleSlot {
    * Enseignant propriétaire de la séance (espace enseignant). Null : séance étudiante seule.
    */
   teacherId      String?
+  /// Référence au groupe central (Phase 2). Le champ texte group reste pour la compatibilité.
+  groupeId       String?
   /**
    * Libelle public affiche (« Tous les etudiants », « Groupe A »...). Null : groupe de la seance.
    */
@@ -160,6 +185,7 @@ model ScheduleSlot {
   conductedById  String?
   course         Course                  @relation(fields: [courseId], references: [id])
   teacherAccount Teacher?                @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  groupeRef      Groupe?                 @relation(fields: [groupeId], references: [idCentral])
   attendances    SessionAttendance[]
   changeRequests ScheduleChangeRequest[]
 
@@ -412,6 +438,11 @@ model Campagne {
   ouvertureLe      DateTime
   clotureLe        DateTime
   niveauxConcernes String
+  /// Annulation reçue du central : la campagne et ses filières sont conservées.
+  statut           String?
+  annule           Boolean   @default(false)
+  annuleLe         DateTime?
+  motifAnnulation  String?
   filieres         Filiere[]
 }
 
@@ -420,6 +451,9 @@ model Filiere {
   campagneId String
   nom        String
   position   Int
+  idCentral  String?  @unique
+  annule     Boolean  @default(false)
+  annuleLe   DateTime?
   campagne   Campagne @relation(fields: [campagneId], references: [id])
 
   @@index([campagneId])
@@ -617,6 +651,8 @@ model Teacher {
   conversations      Conversation[]
   notifications      TeacherNotification[]
   announcementReads  AnnouncementReadTeacher[]
+  annule             Boolean                   @default(false)
+  annuleLe           DateTime?
 
   @@index([profileDonnees, accountStatus])
 }
@@ -1006,12 +1042,27 @@ model TeachingAssignment {
   validTo          DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+  /// Références centrales (Phase 2). Les champs texte restent pour la compatibilité.
+  idCentral        String?   @unique
+  ueId             String?
+  ecueId           String?
+  groupeId         String?
+  semestreId       String?
+  annule           Boolean   @default(false)
+  annuleLe         DateTime?
   teacher          Teacher   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   course           Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  ue               UE?       @relation(fields: [ueId], references: [idCentral])
+  ecue             ECUE?     @relation(fields: [ecueId], references: [idCentral])
+  groupe           Groupe?   @relation(fields: [groupeId], references: [idCentral])
+  semestreRef      Semestre? @relation(fields: [semestreId], references: [idCentral])
 
   @@unique([teacherId, courseId, groupCode, modality, academicYear, semester])
   @@index([teacherId, status, academicYear, semester])
   @@index([courseId, groupCode, academicYear, semester])
+  @@index([ecueId])
+  @@index([groupeId])
+  @@index([semestreId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1069,37 +1120,77 @@ model EvaluationCentrale {
   responsableId String
   ue            String
   ueTitre       String
-  /// TP uniquement (les TD n'ont pas de notes).
+  /// Type fourni par le central (TP, EVAL...). TP reste le défaut historique.
   type          String    @default("TP")
   groupe        String
   intitule      String
-  /// JSON [{ id, matricule, nom }]
+  /// JSON legacy [{ id, matricule, nom }]. La relation cible est EvaluationEtudiant.
   etudiants     String    @default("[]")
-  /// a_saisir | enregistre | soumis
+  /// Statut local web : a_saisir | enregistre | soumis
   statut        String    @default("a_saisir")
+  /// Statut de traitement central (proposé, non validé) : recu | en_controle | valide | rejete | publie
+  statutCentral String?
   /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
   annule        Boolean   @default(false)
+  annuleLe      DateTime?
+  /// Références centrales (Phase 2).
+  ecueId        String?
+  groupeId      String?
+  semestreId    String?
+  anneeId       String?
+  valideLe      DateTime?
+  publieLe      DateTime?
+  motifCorrection String?
   enregistreLe  DateTime?
   enregistrePar String?
   soumisLe      DateTime?
   soumisPar     String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  ecue          ECUE?     @relation(fields: [ecueId], references: [idCentral])
+  groupeRef     Groupe?   @relation(fields: [groupeId], references: [idCentral])
+  semestre      Semestre? @relation(fields: [semestreId], references: [idCentral])
+  annee         AnneeScolaire? @relation(fields: [anneeId], references: [idCentral])
+  etudiantsInscrits EvaluationEtudiant[]
 
   @@index([ue, groupe])
+  @@index([ecueId])
+  @@index([groupeId])
+  @@index([semestreId])
 }
 
 model NoteEvaluation {
   id           String   @id @default(cuid())
+  idCentral    String?  @unique
   evaluationId String
   etudiantId   String
+  inscriptionId String?
   valeur       Float?
   updatedBy    String
   /// Note annulée par une annulation reçue du central (conservée, masquée à l'écran).
   annule       Boolean  @default(false)
+  annuleLe     DateTime?
   updatedAt    DateTime @updatedAt
+  inscription  InscriptionAnnuelle? @relation(fields: [inscriptionId], references: [idCentral])
 
   @@unique([evaluationId, etudiantId])
+  @@index([inscriptionId])
+}
+
+/// Étudiant inscrit à une évaluation (remplace le JSON EvaluationCentrale.etudiants).
+model EvaluationEtudiant {
+  id            String   @id @default(cuid())
+  evaluationId  String
+  studentId     String
+  inscriptionId String?
+  createdAt     DateTime @default(now())
+  evaluation    EvaluationCentrale @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  student       Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  inscription   InscriptionAnnuelle? @relation(fields: [inscriptionId], references: [idCentral])
+
+  @@unique([evaluationId, studentId])
+  @@index([studentId])
+  @@index([inscriptionId])
 }
 
 /// Journal d'audit : qui a enregistré ou soumis des notes, quand, sous quelle affectation.
@@ -1180,17 +1271,24 @@ model PresenceSeanceDoctorant {
 /// Semaine pédagogique reçue du central (semestre, numéro, dates, affichée).
 model SemainePedagogique {
   id        String   @id
+  /// Code semestre historique conservé pour la compatibilité.
   semestre  String
+  /// Référence centrale du semestre (Phase 2).
+  semestreId String?
+  /// Numéro de semaine pédagogique dans le semestre, à partir de 1. Ce n'est pas une semaine ISO.
   numero    Int
   dateDebut String
   dateFin   String
   affichee  Boolean  @default(true)
   annule    Boolean  @default(false)
+  annuleLe  DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  semestreRef Semestre? @relation(fields: [semestreId], references: [idCentral])
 
   @@unique([semestre, numero])
   @@index([semestre])
+  @@index([semestreId])
 }
 
 /// Période de surveillance activée par le central (bornes incluses).
@@ -1251,6 +1349,270 @@ model EmailSimule {
   /// mot_de_passe_provisoire | information
   type         String
   creeLe       DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Référentiel pédagogique central (Phase 2).
+// Chaque entité garde idCentral (Guid stable, unique) comme référence métier.
+// Les relations utilisent idCentral. Crédits et coefficients sont décimaux et
+// nullables : null est conservé tel quel, jamais remplacé par 0 ou 1.
+// ---------------------------------------------------------------------------
+
+/// Formation — C# : AcademicProgram
+model Formation {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  code            String
+  libelle         String
+  description     String?
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  versions        VersionProgramme[]
+  niveaux         Niveau[]
+  inscriptions    InscriptionAnnuelle[]
+
+  @@index([code])
+}
+
+/// Version d'une formation — C# : ProgramVersion
+model VersionProgramme {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  formationId     String
+  code            String?
+  libelle         String?
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  formation       Formation @relation(fields: [formationId], references: [idCentral])
+  annees          VersionProgrammeAnnee[]
+
+  @@index([formationId])
+}
+
+/// Année universitaire — C# : AcademicYear
+model AnneeScolaire {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  code            String
+  libelle         String?
+  dateDebut       DateTime?
+  dateFin         DateTime?
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  versions        VersionProgrammeAnnee[]
+  inscriptions    InscriptionAnnuelle[]
+  groupes         Groupe[]
+  evaluations     EvaluationCentrale[]
+
+  @@index([code])
+}
+
+/// Lien version ↔ année — ajout validé, C# : ProgramVersionYear
+model VersionProgrammeAnnee {
+  id        String   @id @default(cuid())
+  idCentral String?  @unique
+  versionId String
+  anneeId   String
+  statut    String?
+  annule    Boolean  @default(false)
+  annuleLe  DateTime?
+  version   VersionProgramme @relation(fields: [versionId], references: [idCentral])
+  annee     AnneeScolaire @relation(fields: [anneeId], references: [idCentral])
+
+  @@unique([versionId, anneeId])
+  @@index([anneeId])
+}
+
+/// Niveau — C# : ProgramLevel
+model Niveau {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  formationId     String
+  code            String
+  libelle         String
+  ordre           Int?
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  formation       Formation @relation(fields: [formationId], references: [idCentral])
+  semestres       NiveauSemestre[]
+  groupes         Groupe[]
+  inscriptions    InscriptionAnnuelle[]
+
+  @@index([formationId])
+}
+
+/// Semestre — C# : AcademicPeriod
+model Semestre {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  code            String
+  libelle         String
+  ordre           Int?
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  niveaux         NiveauSemestre[]
+  ues             UE[]
+  semaines        SemainePedagogique[]
+  evaluations     EvaluationCentrale[]
+  affectations    TeachingAssignment[]
+
+  @@index([code])
+}
+
+/// Lien niveau ↔ semestre — ajout validé, C# : LevelSemester
+model NiveauSemestre {
+  id         String   @id @default(cuid())
+  idCentral  String?  @unique
+  niveauId   String
+  semestreId String
+  ordre      Int?
+  annule     Boolean  @default(false)
+  annuleLe   DateTime?
+  niveau     Niveau   @relation(fields: [niveauId], references: [idCentral])
+  semestre   Semestre @relation(fields: [semestreId], references: [idCentral])
+
+  @@unique([niveauId, semestreId])
+  @@index([semestreId])
+}
+
+/// UE — C# : TeachingUnit. Ajout validé à créer côté central : TeachingUnit.PeriodId.
+model UE {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  semestreId      String
+  code            String
+  libelle         String
+  credits         Decimal?
+  coefficient     Decimal?
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  semestre        Semestre @relation(fields: [semestreId], references: [idCentral])
+  ecues           ECUE[]
+  affectations    TeachingAssignment[]
+
+  @@index([semestreId])
+  @@index([code])
+}
+
+/// ECUE — C# : CourseElement, rattachée à l'UE par UnitId.
+model ECUE {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  ueId            String
+  code            String
+  libelle         String
+  description     String?
+  credits         Decimal?
+  coefficient     Decimal?
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  ue              UE       @relation(fields: [ueId], references: [idCentral])
+  evaluations     EvaluationCentrale[]
+  affectations    TeachingAssignment[]
+  resultats       Grade[]
+
+  @@index([ueId])
+  @@index([code])
+}
+
+/// Groupe TD ou TP du référentiel central. Pas de groupe CM ni administratif décidé.
+model Groupe {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  niveauId        String
+  anneeId         String?
+  code            String
+  libelle         String
+  /// TD | TP
+  type            String
+  statut          String?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  niveau          Niveau   @relation(fields: [niveauId], references: [idCentral])
+  annee           AnneeScolaire? @relation(fields: [anneeId], references: [idCentral])
+  inscriptionsTd  InscriptionAnnuelle[] @relation("InscriptionGroupeTd")
+  inscriptionsTp  InscriptionAnnuelle[] @relation("InscriptionGroupeTp")
+  evaluations     EvaluationCentrale[]
+  affectations    TeachingAssignment[]
+  seances         ScheduleSlot[]
+
+  @@index([niveauId])
+  @@index([type])
+}
+
+/// Inscription académique annuelle — C# : StudentEnrollment (nouvelle entité).
+/// Distincte de la fiche permanente Student.
+model InscriptionAnnuelle {
+  id              String   @id @default(cuid())
+  idCentral       String   @unique
+  studentId       String
+  formationId     String
+  niveauId        String
+  anneeId         String
+  groupeTdId      String?
+  groupeTpId      String?
+  /// Active | Suspendue | Annulee | Cloturee
+  statut          String
+  dateDebut       DateTime?
+  dateFin         DateTime?
+  annule          Boolean  @default(false)
+  annuleLe        DateTime?
+  motifAnnulation String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  student         Student  @relation(fields: [studentId], references: [id])
+  formation       Formation @relation(fields: [formationId], references: [idCentral])
+  niveau          Niveau   @relation(fields: [niveauId], references: [idCentral])
+  annee           AnneeScolaire @relation(fields: [anneeId], references: [idCentral])
+  groupeTd        Groupe?  @relation("InscriptionGroupeTd", fields: [groupeTdId], references: [idCentral])
+  groupeTp        Groupe?  @relation("InscriptionGroupeTp", fields: [groupeTpId], references: [idCentral])
+  evaluations     EvaluationEtudiant[]
+  resultats       Grade[]
+  notesEvaluation NoteEvaluation[]
+
+  @@unique([studentId, anneeId])
+  @@index([niveauId, anneeId])
+  @@index([formationId])
 }
 
 model ConfigurationEtablissement {
