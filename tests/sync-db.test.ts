@@ -1033,7 +1033,10 @@ describe("central-source - niveauSemestre", () => {
     const ns = { idEvenement: "ev-ns-1", entite: "niveauSemestre", idCentral: "ns-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { niveauId: nivId, semestreId: semId } };
     const r1 = await recevoirEvenement(ns);
     expect(r1.statut).toBe("en_attente");
+    await db.formation.create({ data: { idCentral: "f-ns", code: "FNS", libelle: "FNS" } });
+    await db.versionProgramme.create({ data: { idCentral: "vp-ns", formationId: "f-ns", code: "VPN", libelle: "VPN" } });
     await db.niveau.create({ data: { idCentral: nivId, formationId: "f-ns", versionProgrammeId: "vp-ns", code: "L1", libelle: "L1" } });
+    await db.anneeScolaire.create({ data: { idCentral: "a-ns", code: "2026/2027" } });
     await db.semestre.create({ data: { idCentral: semId, anneeId: "a-ns", code: "S1", libelle: "Sem 1" } });
     const trigger = await recevoirEvenement({ idEvenement: "ev-trig-ns", entite: "formation", idCentral: "f-trig-ns", version: 1, date: "2026-12-02", operation: "creer" as const, donnees: { code: "FTNS", libelle: "FTNS" } });
     let row = await db.niveauSemestre.findUnique({ where: { idCentral: "ns-i" } });
@@ -1056,6 +1059,8 @@ describe("central-source - niveauSemestre", () => {
     await db.niveauSemestre.deleteMany({ where: { idCentral: { in: ["ns-i", "ns-dup"] } } });
     await db.niveau.delete({ where: { idCentral: nivId } });
     await db.semestre.delete({ where: { idCentral: semId } });
-    await db.formation.delete({ where: { idCentral: "f-trig-ns" } });
+    await db.versionProgramme.delete({ where: { idCentral: "vp-ns" } });
+    await db.anneeScolaire.delete({ where: { idCentral: "a-ns" } });
+    await db.formation.deleteMany({ where: { idCentral: { in: ["f-ns", "f-trig-ns"] } } });
   });
 });
