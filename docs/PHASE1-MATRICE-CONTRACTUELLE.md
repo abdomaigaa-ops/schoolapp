@@ -74,11 +74,11 @@ Légende des statuts : **Principe validé** = orientation validée par vos soins
 | Entité cible | Champs web proposés | Identifiant | Relations | Synchronisation et annulation | C# exact | Statut |
 |---|---|---|---|---|---|---|
 | `Formation` | `code`, `libelle`, `description?`, `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `niveaux[]`, `inscriptions[]`, `groupes[]?` | Entité à ajouter à `/api/v1/central/sync` et à l'OpenAPI. Création/mise à jour par identifiant central. Annulation par statut, sans suppression. Un `Niveau` reçu avant sa `Formation` reste en attente. | C# : `AcademicProgram`, avec `ProgramVersion` et `ProgramVersionYear` (à créer). Q-J désigne la relation version ↔ année (`ProgramVersionYear`), pas le cas « UE sans ECUE ». | Confirmé par le central |
-| `Niveau` | `formationId`, `code`, `libelle`, `ordre`, `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `formation`, `semestres[]`, `inscriptions[]`, `groupes[]?` | Même mécanisme. Le niveau n'est plus déduit du texte `Student.level`. Aucun semestre n'est déduit par regex. Les deux semestres d'une année se trouvent par le niveau. | C# : `ProgramLevel`. Lien niveau-semestre : `LevelSemester` (à créer). | Confirmé par le central |
-| `Semestre` | `niveauId`, `code`, `libelle`, `ordre`, `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `niveau`, `ues[]`, `semaines[]`, `evaluations[]`, `inscriptionsSemestrielles[]?` | Entité structurelle. Le semestre d'une année est porté par `AcademicPeriod` et le lien `LevelSemester` / `ProgramVersionYear`. Aucun `S1..S6` inventé. | C# : `AcademicPeriod` ; liens `LevelSemester` et `ProgramVersionYear` (à créer). | Confirmé par le central |
+| `Niveau` | `formationId`, `versionProgrammeId`, `code`, `libelle`, `ordre`, `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `formation`, `versionProgramme`, `semestres[]`, `inscriptions[]`, `groupes[]?` | Même mécanisme. Le niveau n'est plus déduit du texte `Student.level`. Aucun semestre n'est déduit par regex. Les deux semestres d'une année se trouvent par le niveau. | C# : `ProgramLevel`. Lien niveau-semestre : `LevelSemester` (à créer). | Confirmé par le central |
+| `Semestre` | `anneeId`, `code`, `libelle`, `ordre`, `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `annee`, `niveaux[]` via `NiveauSemestre`, `ues[]`, `semaines[]`, `evaluations[]` | Entité structurelle. Le semestre d'une année est porté par `AcademicPeriod` et le lien `LevelSemester` / `ProgramVersionYear`. Aucun `S1..S6` inventé. | C# : `AcademicPeriod` ; liens `LevelSemester` et `ProgramVersionYear` (à créer). | Confirmé par le central |
 | `UE` | `semestreId`, `code`, `libelle`, `credits? Decimal`, `coefficient? Decimal`, `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `semestre`, `ecues[]`, `resultats[]?`, `affectations[]?` | Entité à ajouter. Crédits et coefficient sont portés à la fois par l'UE et par l'ECUE, en `decimal?`. `null` est transmis tel quel, jamais `1`. Le `Course.teacher` plat n'est pas repris. | C# : `TeachingUnit`. Ajout validé : `TeachingUnit.PeriodId`. Crédits/coefficient `decimal?`. | Confirmé par le central ; `PeriodId` à créer |
 | `ECUE` | `ueId`, `code`, `libelle`, `credits? Decimal`, `coefficient? Decimal`, `description?`, `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `ue`, `evaluations[]`, `resultats[]`, `seances[]`, `notes[]`, `supports[]?` | Remplace `Course` comme unité pédagogique de référence. Le coefficient est disponible sans note et sans résultat. Les crédits sont décimaux. La ligne `cours` web actuelle correspond à une ECUE. L'UE parente est transmise par relation. | C# : `CourseElement`, rattachée par `UnitId`. Cas d'une UE sans ECUE : **non tranché (R-19)**. | Confirmé par le central ; R-19 ouvert |
-| `Groupe` | `code`, `libelle`, `formationId?`, `niveauId?`, `anneeId?`, `type` (`TD` ou `TP`), `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable) | `niveau?`, `inscriptions[]?`, `affectationsEnseignant[]?`, `affectationsEtudiant[]?`, `evaluations[]?`, `seances[]?` | Remplace les textes `group`, `groupCode` et les JSON `groupes`. Groupes `TD` et `TP` = entités distinctes. Une inscription annuelle est liée aux deux groupes séparément. Pas de groupe CM ni administratif décidé. Proposition du central : un groupe appartient à un niveau (formation + niveau) et à une année ; partageable entre les ECUE de ce niveau, pas entre formations ou niveaux différents. | C# : référentiel central ; identifiant stable, code, libellé, rattachement pédagogique. Rattachement exact et partage : **non défini (R-15)**. | Confirmé pour TD/TP ; R-15 ouvert |
+| `Groupe` | `code`, `libelle`, `niveauId`, `versionProgrammeId`, `anneeId` obligatoire, `type` (`TD` ou `TP`), `statut?`, `annule`, `annuleLe?` | `idCentral` (`Guid` stable), unicité `(anneeId, versionProgrammeId, niveauId, type, code)` | `niveau`, `versionProgramme`, `annee`, `inscriptions[]?`, `affectationsEnseignant[]?`, `affectationsEtudiant[]?`, `evaluations[]?`, `seances[]?` | Remplace les textes `group`, `groupCode` et les JSON `groupes`. Groupes `TD` et `TP` = entités distinctes. Une inscription annuelle est liée aux deux groupes séparément. Pas de groupe CM ni administratif décidé. Proposition du central : un groupe appartient à un niveau (formation + niveau) et à une année ; partageable entre les ECUE de ce niveau, pas entre formations ou niveaux différents. | C# : référentiel central ; identifiant stable, code, libellé, rattachement pédagogique. Rattachement exact et partage : **non défini (R-15)**. | Confirmé pour TD/TP ; R-15 ouvert |
 
 ### 3.2 Ce que devient `Course`
 
@@ -299,10 +299,10 @@ Précision de numérotation : Q-J désigne chez le central la relation version �
 2. **R-16, R-17, R-18, R-20** : points ouverts côté central, à documenter quand le central les tranche.
 3. **R-19** : cas d'une UE sans ECUE (transmission et notation).
 4. **Identifiant d'évaluation** : central ou web (option recommandée : central).
-5. **Extension du contrat `note` à `EVAL`** : à valider par les deux équipes.
-6. **Transmission de la grille horaire** : entité `HoraireGrille` ou document `configuration`.
-7. **Statuts M07** : proposition non validée ; statuts de résultat à définir.
-8. **Annulations** : liste définitive des 13 entités et champs de statut par entité.
+5. **Extension du contrat `note` à `EVAL`** : conservée pour compatibilité ; les types confirmés sont `CM`, `TD`, `TP`, `EXAMEN`, sans type par défaut.
+6. **Transmission de la grille horaire** : entité `grille` structurée (jours, créneaux, pauses, sans valeur par défaut).
+7. **Statuts M07** : statuts exacts de note `recue`, `en_controle`, `validee`, `rejetee`, `publiee`, `annulee`.
+8. **Annulations** : liste définitive des entités et champs de statut par entité ; les affectations et les campagnes restent à confirmer par le central.
 9. **Formes exactes** : le fichier `docs/Reponses-questions-web-phase1.md` reste chez le central ; les extraits utiles sont repris au §5.4.
 
 ## 9. Points d'annulation et de statut (réponse Q9)
@@ -318,4 +318,16 @@ Précision de numérotation : Q-J désigne chez le central la relation version �
 - Phase 3 : partielle (voir l'état ci-dessus et les points ouverts du §8.2).
 - Phases 4 (interfaces) et 5 (vérification) : à faire.
 - Aucun client n'est remplacé (`getLocalCentralClient` reste la voie des écrans).
-- `docs/openapi-central.yaml` existe : il contient les entités acceptées et, sous `x-propositionsAConfirmerParLeCentral`, les champs proposés pour le référentiel pédagogique, les évaluations, la grille horaire et l'emploi du temps.
+- `docs/openapi-central.yaml` existe : il contient les entités acceptées, sous `x-champsConfirmesEquipeCentrale` les champs confirmés par l'équipe centrale, et sous `x-aConfirmerParLeCentral` uniquement les affectations, les campagnes et l'emploi du temps.
+
+## 11. Complément du 30/12/2026 (relecture de l'équipe centrale)
+
+1. `Niveau` porte `versionProgrammeId` ; `Semestre` porte `anneeId` ; `Groupe` porte `versionProgrammeId`, un `anneeId` obligatoire et l'unicité `(anneeId, versionProgrammeId, niveauId, type, code)`.
+2. `Resultat` et `Evaluation` portent `targetType` (`UE` ou `ECUE`) et `targetId`.
+3. `Evaluation` porte `version`, `session`, `sequence` ; aucun type `TP` par défaut ; aucune suppression en cascade.
+4. La note sortante porte tous les types, l'`evaluationId` central, la cible, la version, la session et la séquence. Statuts exacts : `recue`, `en_controle`, `validee`, `rejetee`, `publiee`, `annulee`.
+5. La grille porte `idCentral`, `version`, `fuseau`, `jours`, des créneaux et des pauses structurés, sans valeur par défaut.
+6. L'identité (`etudiant` / `compte`) ne porte que les champs d'identité ; les champs académiques passent par `inscriptionAnnuelle`.
+7. `docs/openapi-central.yaml` et ce contrat sont à jour. Les affectations et les campagnes restent « à confirmer par le central ».
+
+Migrations : additives, sans suppression de ligne ni de colonne ; les anciens statuts de note sont convertis vers les statuts exacts.

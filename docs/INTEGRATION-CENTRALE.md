@@ -304,7 +304,7 @@ Contrôle de propriété côté web (même en mode `http`) :
 | Action du web | Endpoint central | Remarque |
 |---|---|---|
 | Enregistrer un brouillon de notes | `PUT /evaluations/{id}/notes` | rien n'est publié à ce stade |
-| Soumettre une feuille | `POST /evaluations/{id}/soumission` | statut central fait foi (`NEEDS_CORRECTION`, `VALIDATED`, `PUBLISHED`…) |
+| Soumettre une feuille | `POST /evaluations/{id}/soumission` | statut central fait foi (`recue`, `en_controle`, `validee`, `rejetee`, `publiee`, `annulee`) ; la note sortante porte `evaluationId`, `type`, `version`, `session`, `sequence`, `targetType` et `targetId` |
 | Appel de séance / surveillance | `PUT /seances/{id}/presences`, `PUT /surveillances/{id}/presences` | idempotent |
 | Signalement d'incident / changement de séance | `POST /surveillances/{id}/incidents`, `POST /seances/{id}/signalements` | pièce jointe par `/fichiers` |
 | Demande de document, justificatif d'absence | `POST /etudiants/{id}/documents`, `POST /etudiants/{id}/absences/{id}/justificatifs` | validation par la scolarité centrale |
@@ -388,7 +388,11 @@ Contrôle de propriété côté web (même en mode `http`) :
   413 au-delà de 1 Mio, 415 si le type de contenu n'est pas JSON.
 - Persistance : table `SyncEvenementEntrant` (déduplication par `idEvenement`, journal avec `dateReception`, `auteur`, `statut`).
 - Rejeu par entité/idCentral pour reconstruire l'état local sans doublon ni écrasement silencieux.
-- Entités reçues : configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant.
+- Entités reçues : configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant, grille, inscriptionAnnuelle.
+- `etudiant` / `compte` ne porte que l'identité ; les champs académiques passent par `inscriptionAnnuelle` (formation, niveau, année, groupes, statut), puis sont projetés sur `Student` pour les écrans.
+- `note` exige un type `CM`, `TD`, `TP` ou `EXAMEN` (sans défaut), accepte `version`, `session`, `sequence`, `targetType` (`UE`/`ECUE`) et `targetId` ; les statuts centraux exacts sont `recue`, `en_controle`, `validee`, `rejetee`, `publiee`, `annulee`.
+- `grille` porte `idCentral`, `version`, `fuseau`, `jours`, des créneaux et des pauses structurés, sans valeur par défaut.
+- Les affectations et les campagnes restent « à confirmer par le central » dans `docs/openapi-central.yaml`.
 - Dépendance manquante : l'événement est persisté avec le statut `en_attente` puis rejoué automatiquement quand la dépendance arrive (ex. resultat avant etudiant).
 - File sortante persistante : table `SyncFileSortante` (clé unique, statut `en_attente`/`envoye`/`acquitte`/`echec`, tentatives, erreur).
 - Reprise après coupure : `reinitialiserEnvoyeNonAcquittes` repasse les envoyés non acquittés en attente.

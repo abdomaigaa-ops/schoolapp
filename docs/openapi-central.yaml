@@ -446,60 +446,79 @@ components:
       type: object
       required: [idEvenement, entite, idCentral, version, date, operation, donnees]
       additionalProperties: false
-      x-propositionsAConfirmerParLeCentral:
+      x-champsConfirmesEquipeCentrale:
         description: >-
-          Champs proposés par le web pour le référentiel pédagogique, les évaluations,
-          la grille horaire et l'emploi du temps. Tous ces noms sont à confirmer par le
-          central ; la route web ne les accepte pas encore. Les identifiants sont des
-          identifiants centraux stables (Guid). Crédits et coefficients sont décimaux
-          et nullables : null est conservé tel quel, jamais remplacé par 0 ou 1.
+          Décisions de l'équipe centrale du 30/12/2026 (complément après relecture).
+          Les identifiants sont des identifiants centraux stables (Guid). Crédits et
+          coefficients sont décimaux et nullables : null est conservé tel quel, jamais
+          remplacé par 0 ou 1. Aucune suppression en cascade ; une annulation conserve
+          la ligne et sa trace.
         formation:
           requis: [idCentral, code, libelle]
           facultatifs: [description, statut]
-          statut: à confirmer par le central
         niveau:
-          requis: [idCentral, formationId, code, libelle]
+          requis: [idCentral, formationId, versionProgrammeId, code, libelle]
           facultatifs: [ordre, statut]
-          statut: à confirmer par le central
         semestre:
-          requis: [idCentral, code, libelle]
+          requis: [idCentral, anneeId, code, libelle]
           facultatifs: [ordre, statut, niveauIds]
-          statut: à confirmer par le central
         ue:
           requis: [idCentral, semestreId, code, libelle]
           facultatifs: [credits, coefficient, statut]
-          statut: à confirmer par le central
         ecue:
           requis: [idCentral, ueId, code, libelle]
           facultatifs: [description, credits, coefficient, statut]
-          statut: à confirmer par le central
         groupe:
-          requis: [idCentral, niveauId, code, libelle, type]
-          facultatifs: [anneeId, statut]
+          requis: [idCentral, niveauId, versionProgrammeId, anneeId, code, libelle, type]
+          facultatifs: [statut]
           valeurs: {type: [TD, TP]}
-          statut: à confirmer par le central
+          unicite: [anneeId, versionProgrammeId, niveauId, type, code]
         inscriptionAnnuelle:
           requis: [idCentral, studentId, formationId, niveauId, anneeId, statut]
           facultatifs: [groupeTdId, groupeTpId, dateDebut, dateFin]
           valeurs: {statut: [Active, Suspendue, Annulee, Cloturee]}
-          statut: à confirmer par le central
+          note: Les champs académiques (formation, niveau, année, groupes, statut) passent par cette entité ; l'entité etudiant/compte ne porte que l'identité.
         evaluation:
-          requis: [idCentral, type, code, course, group, evaluation, responsableId, statut, etudiants, notes]
-          facultatifs: [ecueId, ueId, groupeId, semestreId, anneeId, session, date]
-          valeurs: {type: [CM, TD, TP, EXAMEN]}
+          requis: [idCentral, type, version, session, sequence, targetType, targetId, code, course, group, evaluation, responsableId, statut, etudiants, notes]
+          facultatifs: [ecueId, ueId, groupeId, semestreId, anneeId, date]
+          valeurs:
+            type: [CM, TD, TP, EXAMEN]
+            targetType: [UE, ECUE]
+          sansDefaut: type, aucun type TP par défaut
+          cible: targetType (UE ou ECUE) et targetId
           etudiants:
             description: Liste des étudiants de l'évaluation, reçue du central.
             champs: [idCentral, matricule, nom, prenom, groupe]
           notes:
             description: Notes par étudiant.
             champs: [etudiantId, valeur]
-          statut: à confirmer par le central
+        resultat:
+          requis: [targetType, targetId]
+          valeurs: {targetType: [UE, ECUE]}
+          cible: targetType (UE ou ECUE) et targetId
+        noteSortante:
+          description: Élément de la file sortante (entite=note).
+          requis: [evaluationId, teacherId, code, course, group, evaluation, type, version, session, sequence, targetType, targetId, statut, notes]
+          valeurs:
+            type: [CM, TD, TP, EXAMEN]
+            targetType: [UE, ECUE]
+            statut: [recue, en_controle, validee, rejetee, publiee, annulee]
+          notes: 'Tous les types sont transmis ; evaluationId est l identifiant central de l evaluation.'
         grille:
-          description: Grille horaire officielle (jours, créneaux, pauses).
-          requis: [idCentral, jours, creneaux]
-          facultatifs: [libelle, pauses]
-          jours: [idCentral, libelle, ordre]
-          creneaux: [idCentral, debut, fin, ordre]
+          description: Grille horaire officielle (jours, créneaux, pauses structurés, sans valeur par défaut).
+          requis: [idCentral, version, fuseau, jours, creneaux, pauses, valideDu, valideAu]
+          facultatifs: [etablissement, faculte, departement, periode]
+          jours: '[idCentral, libelle, ordre] ou entier 1..7'
+          creneaux: '[idCentral, libelle, debut, fin, ordre]'
+          pauses: '[idCentral, libelle, debut, fin, ordre]'
+          sansDefaut: 'fuseau, jours, aucun créneau ni pause par défaut'
+      x-aConfirmerParLeCentral:
+        description: Ces deux points restent à confirmer par le central.
+        affectations:
+          description: Noms et portée des champs d'affectation restent à confirmer par le central.
+          statut: à confirmer par le central
+        campagnes:
+          description: Champs et règles de campagne restent à confirmer par le central.
           statut: à confirmer par le central
         emploiDuTemps:
           requis: [idCentral, jour, debut, fin, type, salle]
@@ -537,18 +556,18 @@ components:
           maxProperties: 512
           x-requiredFieldsByEntity:
             configuration: [document]
-            etudiant: [studentNumber, firstName, lastName, email, program, level, group, startYear, enrollmentStatus]
-            compte: [studentNumber, firstName, lastName, email, program, level, group, startYear, enrollmentStatus]
+            etudiant: [studentNumber, firstName, lastName, email]
+            compte: [studentNumber, firstName, lastName, email]
             inscription: [enrollmentStatus]
             cours: [code, title, teacher, credits, semester, year, description]
             affectation: [teacherId, courseId, groupCode, modality, academicYear, semester]
             emploiDuTemps: [courseId, week, day, start, end, kind, room, teacher, group, semester, year]
-            resultat: [studentId, courseId, year, semester]
+            resultat: [studentId, courseId, year, semester, targetType, targetId]
             absence: [studentId, date, start, end, kind]
             convocation: [studentId, date, location, object, status]
             sanction: [studentId, date, motif, decision, status]
             annonce: [title, body, category, audience]
-            note: [teacherId, code, course, group, evaluation, statut, notes]
+            note: [teacherId, code, course, group, evaluation, type, version, session, sequence, targetType, targetId, statut, notes]
             appel: [slotId, teacherId, entries]
             message: [conversationId, texte]
             signalement: [slotId, teacherId, type, motif]
@@ -560,22 +579,26 @@ components:
             periodeSurveillance: [du, au]
             campagne: [ouvertureLe, clotureLe, niveauxConcernes, filieres]
             enseignant: [teacherNumber, firstName, lastName, email]
-            # Champs proposés ci-dessous : à confirmer par le central (non encore acceptés par la route web).
+            # Champs confirmés par l'équipe centrale (voir x-champsConfirmesEquipeCentrale).
             formation: [idCentral, code, libelle]
-            niveau: [idCentral, formationId, code, libelle]
-            semestre: [idCentral, code, libelle]
+            niveau: [idCentral, formationId, versionProgrammeId, code, libelle]
+            semestre: [idCentral, anneeId, code, libelle]
             ue: [idCentral, semestreId, code, libelle]
             ecue: [idCentral, ueId, code, libelle]
-            groupe: [idCentral, niveauId, code, libelle, type]
+            groupe: [idCentral, niveauId, versionProgrammeId, anneeId, code, libelle, type]
             inscriptionAnnuelle: [idCentral, studentId, formationId, niveauId, anneeId, statut]
-            evaluation: [idCentral, type, code, course, group, evaluation, responsableId, statut, etudiants, notes]
-            grille: [idCentral, jours, creneaux]
-          x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, semaine, periodeSurveillance, campagne]
+            evaluation: [idCentral, type, version, session, sequence, targetType, targetId, code, course, group, evaluation, responsableId, statut, etudiants, notes]
+            grille: [version, fuseau, jours, creneaux, pauses, valideDu, valideAu]
+          x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, semaine, periodeSurveillance, campagne, inscriptionAnnuelle]
           x-entityConstraints:
             semaine: 'numero entier 1..60, semestre non vide, dateDebut <= dateFin, affichee booleen'
             periodeSurveillance: 'du <= au, active booleen, libelle facultatif'
             campagne: 'ouvertureLe < clotureLe, niveauxConcernes texte ou liste non vide, filieres liste non vide de {nom, position}'
             compte/enseignant: 'email valide, personalEmail valide ou null, motDePasseProvisoire (10..200 caracteres) accompagne de motDePasseExpireLe ISO; un mot de passe provisoire recu est hache immediatement et n apparait jamais dans le journal'
+            evaluation/note: 'type obligatoire parmi CM, TD, TP, EXAMEN sans defaut; version, session, sequence; targetType UE ou ECUE avec targetId; aucun statut TP par defaut'
+            resultat: 'targetType UE ou ECUE avec targetId'
+            inscriptionAnnuelle: 'studentId, formationId, niveauId, anneeId obligatoires; statut Active, Suspendue, Annulee ou Cloturee'
+            grille: 'version, fuseau, jours, creneaux, pauses, valideDu et valideAu obligatoires; aucune valeur par defaut; creneaux et pauses structures avec debut < fin; valideDu <= valideAu'
           x-entityExamples:
             semaine:
               semestre: S3
@@ -688,6 +711,56 @@ components:
         statut:
           type: string
           enum: [en_attente, envoye, echec, acquitte]
+    NoteSortante:
+      type: object
+      description: Contenu de l'élément de file sortante pour entite=note.
+      required: [evaluationId, teacherId, code, course, group, evaluation, type, version, session, sequence, targetType, targetId, statut, notes]
+      properties:
+        evaluationId:
+          type: string
+          description: Identifiant central de l'évaluation.
+        teacherId:
+          type: string
+        code:
+          type: string
+        course:
+          type: string
+        group:
+          type: string
+        evaluation:
+          type: string
+        type:
+          type: string
+          enum: [CM, TD, TP, EXAMEN]
+        version:
+          type: integer
+          minimum: 1
+        session:
+          type: string
+        sequence:
+          type: integer
+          minimum: 1
+        targetType:
+          type: string
+          enum: [UE, ECUE]
+        targetId:
+          type: string
+        statut:
+          type: string
+          enum: [recue, en_controle, validee, rejetee, publiee, annulee]
+        notes:
+          type: array
+          items:
+            type: object
+            required: [etudiantId, valeur]
+            properties:
+              etudiantId:
+                type: string
+              valeur:
+                type: number
+                nullable: true
+                minimum: 0
+                maximum: 20
     AccuseReception:
       type: object
       required: [cle]
