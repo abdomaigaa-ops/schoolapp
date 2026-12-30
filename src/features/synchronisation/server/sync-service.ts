@@ -141,6 +141,47 @@ async function appliquerSurTables(
   const d = (e.donnees ?? {}) as Record<string, any>;
   const annulation = e.operation === "annuler" || e.annule === true;
 
+  if (e.entite === "grille") {
+    const lireStructure = (valeur: unknown): Record<string, unknown>[] =>
+      Array.isArray(valeur) ? (valeur as Record<string, unknown>[]) : [];
+    const normaliser = (valeur: unknown, defautLibelle: string) =>
+      lireStructure(valeur).map((item, index) => ({
+        idCentral: String(item.idCentral ?? ""),
+        libelle: item.libelle !== undefined && item.libelle !== null ? String(item.libelle) : defautLibelle,
+        debut: String(item.debut ?? ""),
+        fin: String(item.fin ?? ""),
+        ordre: item.ordre !== undefined && item.ordre !== null ? Number(item.ordre) : index + 1,
+      }));
+    const creneaux = normaliser(d.creneaux, "");
+    const pauses = normaliser(d.pauses, "");
+    const jours = Array.isArray(d.jours) ? d.jours : [];
+    const elements = [
+      ...creneaux.map((c) => ({ id: c.idCentral, type: "creneau", ordre: c.ordre, libelle: c.libelle, debut: c.debut, fin: c.fin })),
+      ...pauses.map((p) => ({ id: p.idCentral, type: "pause", ordre: p.ordre, libelle: p.libelle, debut: p.debut, fin: p.fin })),
+    ].sort((a, b) => a.ordre - b.ordre);
+    const data = {
+      idCentral: e.idCentral,
+      version: String(d.version ?? ""),
+      fuseau: String(d.fuseau ?? ""),
+      etablissement: d.etablissement !== undefined ? (d.etablissement === null ? null : String(d.etablissement)) : null,
+      faculte: d.faculte !== undefined ? (d.faculte === null ? null : String(d.faculte)) : null,
+      departement: d.departement !== undefined ? (d.departement === null ? null : String(d.departement)) : null,
+      periode: d.periode !== undefined ? (d.periode === null ? null : String(d.periode)) : null,
+      valideDu: String(d.valideDu ?? ""),
+      valideAu: String(d.valideAu ?? ""),
+      jours: JSON.stringify(jours),
+      creneaux: JSON.stringify(creneaux),
+      pauses: JSON.stringify(pauses),
+      elements: JSON.stringify(elements),
+    };
+    await db.horaireGrille.upsert({
+      where: { idCentral: e.idCentral },
+      create: { id: e.idCentral, ...data },
+      update: data,
+    });
+    return;
+  }
+
   if (e.entite === "note") {
     const evaluationId = e.idCentral;
     if (annulation) {

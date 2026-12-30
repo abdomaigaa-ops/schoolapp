@@ -600,15 +600,23 @@ model CompteurAbsence {
 /// et par période de validité. Jamais écrite en dur dans l'interface.
 model HoraireGrille {
   id            String   @id @default(cuid())
+  /// Identifiant central stable de la grille.
+  idCentral     String?  @unique
   version       String
-  fuseau        String   @default("Africa/Niamey")
+  fuseau        String
   etablissement String?
   faculte       String?
   departement   String?
   periode       String?
   valideDu      String
   valideAu      String
-  jours         String   @default("[1,2,3,4,5,6]")
+  /// JSON structuré des jours (fourni par le central, sans défaut).
+  jours         String
+  /// JSON structuré des créneaux : [{ idCentral, libelle, debut, fin, ordre }].
+  creneaux      String?
+  /// JSON structuré des pauses : [{ idCentral, libelle, debut, fin, ordre }].
+  pauses        String?
+  /// Compatibilité de lecture avec l'ancien format fusionné.
   elements      String
   createdAt     DateTime @default(now())
 

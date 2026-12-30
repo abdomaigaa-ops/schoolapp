@@ -723,6 +723,37 @@ describe("central-source - réactivation après annulation", () => {
 });
 
 describe("central-source - resultats, emploi, affectations, convocations, sanctions", () => {
+  it("grille : identifiant central, jours, creneaux et pauses structurés", async () => {
+    const idCentral = "grille-sync-test";
+    await db.horaireGrille.deleteMany({ where: { idCentral } });
+    const res = await recevoirEvenement({
+      idEvenement: "ev-grille-1",
+      entite: "grille",
+      idCentral,
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer",
+      donnees: {
+        version: "2026-12-01",
+        fuseau: "Africa/Niamey",
+        jours: [1, 2],
+        creneaux: [{ idCentral: "cr1", libelle: "Créneau 1", debut: "08:00", fin: "10:00", ordre: 1 }],
+        pauses: [{ idCentral: "pa1", libelle: "Pause", debut: "10:00", fin: "10:30", ordre: 2 }],
+        valideDu: "2026-09-28",
+        valideAu: "2027-02-06",
+      },
+    });
+    expect(res.statut).toBe("applique");
+    const row = await db.horaireGrille.findUnique({ where: { idCentral } });
+    expect(row?.fuseau).toBe("Africa/Niamey");
+    expect(JSON.parse(row?.jours ?? "[]")).toEqual([1, 2]);
+    expect(JSON.parse(row?.creneaux ?? "[]")[0]).toMatchObject({ idCentral: "cr1", debut: "08:00", fin: "10:00" });
+    expect(JSON.parse(row?.pauses ?? "[]")[0]).toMatchObject({ idCentral: "pa1", debut: "10:00", fin: "10:30" });
+    expect(JSON.parse(row?.elements ?? "[]").map((e: { id: string }) => e.id)).toEqual(["cr1", "pa1"]);
+    await db.horaireGrille.deleteMany({ where: { idCentral } });
+    await db.syncEvenementEntrant.deleteMany({ where: { idCentral } });
+  });
+
   it("resultat : modification, annulation, doublon, desordre", async () => {
     const student = await db.student.create({ data: { id: "stu-res", studentNumber: "SRES", firstName: "A", lastName: "B", email: "sres@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
     const course = await db.course.create({ data: { id: "c-res", code: "CRES", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });

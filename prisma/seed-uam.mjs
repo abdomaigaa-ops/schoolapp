@@ -51,9 +51,21 @@ export async function seedUAM(db){
   // Grille horaire centralisée (données de test uniquement) : créneaux et
   // pauses résolus par portée établissement/faculté/département/période.
   await db.horaireGrille.create({data:{
+    idCentral:"grille-uam-fast-2026",
     version:"2026-12-01T08:00:00Z", fuseau:"Africa/Niamey",
     etablissement:"UAM", faculte:"FAST", departement:null, periode:null,
     valideDu:"2026-09-28", valideAu:"2027-02-06", jours:"[1,2,3,4,5,6]",
+    creneaux:JSON.stringify([
+      {idCentral:"cr1",libelle:"Créneau 1",debut:"08:00",fin:"10:00",ordre:1},
+      {idCentral:"cr2",libelle:"Créneau 2",debut:"10:30",fin:"12:30",ordre:3},
+      {idCentral:"cr3",libelle:"Créneau 3",debut:"14:00",fin:"16:00",ordre:5},
+      {idCentral:"cr4",libelle:"Créneau 4",debut:"16:30",fin:"18:30",ordre:7},
+    ]),
+    pauses:JSON.stringify([
+      {idCentral:"pa1",libelle:"Pause du matin",debut:"10:00",fin:"10:30",ordre:2},
+      {idCentral:"pa2",libelle:"Pause méridienne",debut:"12:30",fin:"14:00",ordre:4},
+      {idCentral:"pa3",libelle:"Pause de l'après-midi",debut:"16:00",fin:"16:30",ordre:6},
+    ]),
     elements:JSON.stringify([
       {id:"cr1",type:"creneau",ordre:1,libelle:"Créneau 1",debut:"08:00",fin:"10:00"},
       {id:"pa1",type:"pause",ordre:2,libelle:"Pause du matin",debut:"10:00",fin:"10:30"},

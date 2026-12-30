@@ -17,6 +17,7 @@ type TeacherScope = {
 
 type GrilleRow = {
   id: string;
+  idCentral?: string | null;
   version: string;
   fuseau: string;
   etablissement: string | null;
@@ -26,17 +27,50 @@ type GrilleRow = {
   valideDu: string;
   valideAu: string;
   jours: string;
+  creneaux?: string | null;
+  pauses?: string | null;
   elements: string;
 };
 
 function parseJours(raw: string): number[] {
   try {
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed.filter((n) => Number.isInteger(n) && n >= 1 && n <= 7);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((item) =>
+          typeof item === "number" ? item : item && typeof item === "object" ? Number((item as { ordre?: unknown }).ordre) : NaN,
+        )
+        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 7);
+    }
   } catch {
     console.warn("[grille] Champ jours invalide :", raw);
   }
-  return [1, 2, 3, 4, 5, 6];
+  return [];
+}
+
+function parseStructures(creneauxRaw: string | null | undefined, pausesRaw: string | null | undefined): GrilleElement[] | null {
+  if (!creneauxRaw && !pausesRaw) return null;
+  const lire = (raw: string | null | undefined, type: "creneau" | "pause"): GrilleElement[] => {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((item) => item && typeof item.idCentral === "string" && typeof item.debut === "string" && typeof item.fin === "string")
+        .map((item) => ({
+          id: String(item.idCentral),
+          type,
+          ordre: Number(item.ordre) || 0,
+          libelle: String(item.libelle ?? ""),
+          debut: String(item.debut),
+          fin: String(item.fin),
+        }));
+    } catch {
+      console.warn("[grille] Structure invalide :", raw);
+      return [];
+    }
+  };
+  return [...lire(creneauxRaw, "creneau"), ...lire(pausesRaw, "pause")].sort((a, b) => a.ordre - b.ordre);
 }
 
 function parseElements(raw: string): GrilleElement[] {
@@ -112,7 +146,7 @@ export function toGrilleResponse(row: GrilleRow, changementAu?: string | null): 
     valide_du: row.valideDu,
     valide_au: row.valideAu,
     jours: parseJours(row.jours),
-    elements: parseElements(row.elements),
+    elements: parseStructures(row.creneaux, row.pauses) ?? parseElements(row.elements),
     ...(changementAu ? { changement_au: changementAu } : {}),
   };
 }

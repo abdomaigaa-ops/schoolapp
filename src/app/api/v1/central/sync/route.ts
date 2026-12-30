@@ -33,6 +33,7 @@ const ENTITES = [
   "periodeSurveillance",
   "campagne",
   "enseignant",
+  "grille",
 ] as const;
 
 type Entite = (typeof ENTITES)[number];
@@ -63,6 +64,7 @@ const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   periodeSurveillance: ["du", "au"],
   campagne: ["ouvertureLe", "clotureLe", "niveauxConcernes", "filieres"],
   enseignant: ["teacherNumber", "firstName", "lastName", "email"],
+  grille: ["version", "fuseau", "jours", "creneaux", "pauses", "valideDu", "valideAu"],
 };
 
 const CHAMPS_ANNULATION_REQUIS: Partial<Record<Entite, readonly string[]>> = {
@@ -113,6 +115,7 @@ const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
   periodeSurveillance: ["libelle"],
   campagne: [],
   enseignant: ["teacherNumber", "firstName", "lastName", "email", "personalEmail", "roleCode", "gradeCode", "accountStatus", "profilDonnees", "etablissement", "faculte", "departement", "periode"],
+  grille: ["version", "fuseau", "etablissement", "faculte", "departement", "periode"],
 };
 
 const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
@@ -127,6 +130,7 @@ const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
   periodeSurveillance: ["du", "au"],
   campagne: ["ouvertureLe", "clotureLe"],
   enseignant: ["motDePasseExpireLe"],
+  grille: ["valideDu", "valideAu"],
 };
 
 const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
@@ -352,6 +356,27 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
     ) return false;
   }
   if ((entite === "resultat" || entite === "note") && !cibleValide(donnees)) return false;
+  if (!annulation && entite === "grille") {
+    const jours = donnees.jours;
+    const jourValide = (j: unknown): boolean => {
+      if (typeof j === "number") return Number.isInteger(j) && j >= 1 && j <= 7;
+      if (!estObjet(j)) return false;
+      if (typeof j.idCentral !== "string" || !j.idCentral.trim()) return false;
+      if (typeof j.libelle !== "string" || !j.libelle.trim()) return false;
+      return Number.isInteger(j.ordre) && (j.ordre as number) >= 1 && (j.ordre as number) <= 7;
+    };
+    if (!Array.isArray(jours) || jours.length === 0 || jours.some((j) => !jourValide(j))) return false;
+    const trancheValide = (t: unknown): boolean => {
+      if (!estObjet(t)) return false;
+      if (typeof t.idCentral !== "string" || !t.idCentral.trim()) return false;
+      if ("libelle" in t && t.libelle !== null && (typeof t.libelle !== "string" || t.libelle.length > 100_000)) return false;
+      if (!heureValide(t.debut) || !heureValide(t.fin) || String(t.debut) >= String(t.fin)) return false;
+      return Number.isInteger(t.ordre) && (t.ordre as number) >= 0;
+    };
+    if (!Array.isArray(donnees.creneaux) || donnees.creneaux.length === 0 || donnees.creneaux.some((c) => !trancheValide(c))) return false;
+    if (!Array.isArray(donnees.pauses) || donnees.pauses.some((p) => !trancheValide(p))) return false;
+    if (String(donnees.valideDu).slice(0, 10) > String(donnees.valideAu).slice(0, 10)) return false;
+  }
   if (entite === "note") {
     if (!["CM", "TD", "TP", "EXAMEN", "EVAL"].includes(String(donnees.type).trim().toUpperCase())) return false;
     for (const cle of ["version", "sequence"] as const) {

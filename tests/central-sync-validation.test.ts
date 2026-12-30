@@ -170,6 +170,47 @@ describe("POST /api/v1/central/sync — validation", () => {
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });
 
+  it("accepte une grille horaire structurée sans valeur par défaut", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "grille",
+      donnees: {
+        version: "2026-12-01",
+        fuseau: "Africa/Niamey",
+        jours: [1, 2, 3, { idCentral: "j4", libelle: "Jeudi", ordre: 4 }],
+        creneaux: [{ idCentral: "cr1", libelle: "Créneau 1", debut: "08:00", fin: "10:00", ordre: 1 }],
+        pauses: [{ idCentral: "pa1", libelle: "Pause", debut: "10:00", fin: "10:30", ordre: 2 }],
+        valideDu: "2026-09-28",
+        valideAu: "2027-02-06",
+      },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ["fuseau absent", { fuseau: undefined }],
+    ["jour hors plage", { jours: [8] }],
+    ["créneau inversé", { creneaux: [{ idCentral: "cr1", debut: "10:00", fin: "09:00", ordre: 1 }] }],
+    ["pause sans identifiant", { pauses: [{ idCentral: "", debut: "10:00", fin: "10:30", ordre: 2 }] }],
+    ["validité inversée", { valideDu: "2027-01-01", valideAu: "2026-01-01" }],
+  ])("refuse une grille invalide : %s", async (_label, champs) => {
+    const valeurs = champs as Record<string, unknown>;
+    const donnees: Record<string, unknown> = {
+      version: "2026-12-01",
+      fuseau: "Africa/Niamey",
+      jours: [1, 2],
+      creneaux: [{ idCentral: "cr1", debut: "08:00", fin: "10:00", ordre: 1 }],
+      pauses: [],
+      valideDu: "2026-09-28",
+      valideAu: "2027-02-06",
+      ...valeurs,
+    };
+    if (valeurs.fuseau === undefined && "fuseau" in valeurs) delete donnees.fuseau;
+    const response = await post({ ...BASE_EVENT, entite: "grille", donnees });
+    expect(response.status).toBe(400);
+    expect(recevoirEvenementMock).not.toHaveBeenCalled();
+  });
+
   it("accepte l'annulation d'un cours sans suppression", async () => {
     const response = await post({
       ...BASE_EVENT,
