@@ -320,6 +320,67 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "inscriptionAnnuelle") {
+    const id = e.idCentral;
+    if (annulation) {
+      await db.inscriptionAnnuelle.updateMany({ where: { idCentral: id }, data: { annule: true, annuleLe: new Date() } });
+      return;
+    }
+    const studentId = String(d.studentId ?? "");
+    const [student, formation, niveau, annee] = await Promise.all([
+      db.student.findUnique({ where: { id: studentId } }),
+      db.formation.findUnique({ where: { idCentral: String(d.formationId ?? "") } }),
+      db.niveau.findUnique({ where: { idCentral: String(d.niveauId ?? "") } }),
+      db.anneeScolaire.findUnique({ where: { idCentral: String(d.anneeId ?? "") } }),
+    ]);
+    if (!student || !formation || !niveau || !annee) throw new DependanceManquante("inscription annuelle : dependance manquante");
+    const groupeTdId = d.groupeTdId ? String(d.groupeTdId) : null;
+    const groupeTpId = d.groupeTpId ? String(d.groupeTpId) : null;
+    const groupes = await db.groupe.findMany({
+      where: { idCentral: { in: [groupeTdId, groupeTpId].filter((x): x is string => Boolean(x)) } },
+      select: { idCentral: true, code: true },
+    });
+    if ((groupeTdId && !groupes.some((g) => g.idCentral === groupeTdId)) || (groupeTpId && !groupes.some((g) => g.idCentral === groupeTpId))) {
+      throw new DependanceManquante("inscription annuelle : groupe manquant");
+    }
+    const data = {
+      studentId,
+      formationId: formation.idCentral,
+      niveauId: niveau.idCentral,
+      anneeId: annee.idCentral,
+      groupeTdId,
+      groupeTpId,
+      statut: String(d.statut ?? "Active"),
+      dateDebut: d.dateDebut ? new Date(String(d.dateDebut)) : null,
+      dateFin: d.dateFin ? new Date(String(d.dateFin)) : null,
+      annule: false,
+      annuleLe: null,
+    };
+    await db.inscriptionAnnuelle.upsert({
+      where: { idCentral: id },
+      create: { idCentral: id, ...data },
+      update: data,
+    });
+    // Projection de compatibilité : les écrans lisent encore la fiche Student.
+    const statutStudent: Record<string, string> = {
+      Active: "INSCRIT",
+      Suspendue: "SUSPENDU",
+      Annulee: "ANNULE",
+      Cloturee: "CLOTURE",
+    };
+    await db.student.update({
+      where: { id: studentId },
+      data: {
+        program: formation.libelle,
+        level: niveau.libelle,
+        group: groupes.map((g) => g.code).join(", "),
+        startYear: annee.code,
+        enrollmentStatus: statutStudent[data.statut] ?? "INSCRIT",
+      },
+    });
+    return;
+  }
+
   if (e.entite === "etudiant" || e.entite === "compte") {
     const id = e.idCentral;
     const student = await db.student.findUnique({ where: { id } });
@@ -364,12 +425,17 @@ async function appliquerSurTables(
         lastName: String(d.lastName ?? ""),
         email: d.email !== undefined ? String(d.email) : student?.email ?? "",
         personalEmail,
-        program: String(d.program ?? ""),
-        level: String(d.level ?? ""),
-        group: String(d.group ?? ""),
-        profilDonnees: String(d.profilDonnees ?? "UNIVERSITE_LMD"),
-        enrollmentStatus: String(d.enrollmentStatus ?? "INSCRIT"),
-        startYear: String(d.startYear ?? ""),
+        // Les champs académiques viennent d'inscriptionAnnuelle ; une synchro
+        // d'identité ne les efface pas.
+        program: d.program !== undefined ? String(d.program) : (student?.program ?? ""),
+        level: d.level !== undefined ? String(d.level) : (student?.level ?? ""),
+        group: d.group !== undefined ? String(d.group) : (student?.group ?? ""),
+        profilDonnees: String(d.profilDonnees ?? student?.profilDonnees ?? "UNIVERSITE_LMD"),
+        enrollmentStatus:
+          d.enrollmentStatus !== undefined
+            ? String(d.enrollmentStatus)
+            : (student?.enrollmentStatus ?? "INSCRIT"),
+        startYear: d.startYear !== undefined ? String(d.startYear) : (student?.startYear ?? ""),
         ...(provisoire
           ? { passwordHash: provisoire, mustChangePassword: true, passwordExpiresAt: expiration }
           : {}),

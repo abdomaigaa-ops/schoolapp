@@ -170,6 +170,25 @@ describe("POST /api/v1/central/sync — validation", () => {
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });
 
+  it("accepte une identité étudiante sans champs académiques", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "etudiant",
+      donnees: { studentNumber: "MAT-1", firstName: "Awa", lastName: "Diallo", email: "awa@test.local" },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("accepte une inscription annuelle conforme et refuse un statut inconnu", async () => {
+    const base = { studentId: "etu-1", formationId: "form-1", niveauId: "niv-1", anneeId: "annee-1" };
+    const ok = await post({ ...BASE_EVENT, entite: "inscriptionAnnuelle", donnees: { ...base, statut: "Active" } });
+    expect(ok.status).toBe(200);
+    recevoirEvenementMock.mockClear();
+    const ko = await post({ ...BASE_EVENT, entite: "inscriptionAnnuelle", donnees: { ...base, statut: "Inconnu" } });
+    expect(ko.status).toBe(400);
+    expect(recevoirEvenementMock).not.toHaveBeenCalled();
+  });
+
   it("accepte une grille horaire structurée sans valeur par défaut", async () => {
     const response = await post({
       ...BASE_EVENT,

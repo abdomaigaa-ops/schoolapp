@@ -34,6 +34,7 @@ const ENTITES = [
   "campagne",
   "enseignant",
   "grille",
+  "inscriptionAnnuelle",
 ] as const;
 
 type Entite = (typeof ENTITES)[number];
@@ -41,8 +42,8 @@ type Operation = EvenementEntrantInput["operation"];
 
 const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   configuration: ["document"],
-  etudiant: ["studentNumber", "firstName", "lastName", "email", "program", "level", "group", "startYear", "enrollmentStatus"],
-  compte: ["studentNumber", "firstName", "lastName", "email", "program", "level", "group", "startYear", "enrollmentStatus"],
+  etudiant: ["studentNumber", "firstName", "lastName", "email"],
+  compte: ["studentNumber", "firstName", "lastName", "email"],
   inscription: ["enrollmentStatus"],
   cours: ["code", "title", "teacher", "credits", "semester", "year", "description"],
   affectation: ["teacherId", "courseId", "groupCode", "modality", "academicYear", "semester"],
@@ -65,6 +66,7 @@ const CHAMPS_REQUIS: Record<Entite, readonly string[]> = {
   campagne: ["ouvertureLe", "clotureLe", "niveauxConcernes", "filieres"],
   enseignant: ["teacherNumber", "firstName", "lastName", "email"],
   grille: ["version", "fuseau", "jours", "creneaux", "pauses", "valideDu", "valideAu"],
+  inscriptionAnnuelle: ["studentId", "formationId", "niveauId", "anneeId", "statut"],
 };
 
 const CHAMPS_ANNULATION_REQUIS: Partial<Record<Entite, readonly string[]>> = {
@@ -88,6 +90,7 @@ const ENTITES_ANNULABLES = new Set<Entite>([
   "semaine",
   "periodeSurveillance",
   "campagne",
+  "inscriptionAnnuelle",
 ]);
 
 const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
@@ -116,6 +119,7 @@ const CHAMPS_TEXTE: Partial<Record<Entite, readonly string[]>> = {
   campagne: [],
   enseignant: ["teacherNumber", "firstName", "lastName", "email", "personalEmail", "roleCode", "gradeCode", "accountStatus", "profilDonnees", "etablissement", "faculte", "departement", "periode"],
   grille: ["version", "fuseau", "etablissement", "faculte", "departement", "periode"],
+  inscriptionAnnuelle: ["studentId", "formationId", "niveauId", "anneeId", "groupeTdId", "groupeTpId", "statut"],
 };
 
 const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
@@ -131,6 +135,7 @@ const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
   campagne: ["ouvertureLe", "clotureLe"],
   enseignant: ["motDePasseExpireLe"],
   grille: ["valideDu", "valideAu"],
+  inscriptionAnnuelle: ["dateDebut", "dateFin"],
 };
 
 const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
@@ -356,6 +361,9 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
     ) return false;
   }
   if ((entite === "resultat" || entite === "note") && !cibleValide(donnees)) return false;
+  if (!annulation && entite === "inscriptionAnnuelle") {
+    if (!["Active", "Suspendue", "Annulee", "Cloturee"].includes(String(donnees.statut))) return false;
+  }
   if (!annulation && entite === "grille") {
     const jours = donnees.jours;
     const jourValide = (j: unknown): boolean => {

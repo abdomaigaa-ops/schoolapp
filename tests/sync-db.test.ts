@@ -754,6 +754,55 @@ describe("central-source - resultats, emploi, affectations, convocations, sancti
     await db.syncEvenementEntrant.deleteMany({ where: { idCentral } });
   });
 
+  it("inscriptionAnnuelle porte les champs academiques et une identite seule ne les efface pas", async () => {
+    const studentId = "stu-ia";
+    const formId = "form-ia";
+    const verId = "ver-ia";
+    const anneeId = "annee-ia";
+    const nivId = "niv-ia";
+    const grpId = "grp-ia";
+    await db.formation.create({ data: { idCentral: formId, code: "FIA", libelle: "Formation IA" } });
+    await db.versionProgramme.create({ data: { idCentral: verId, formationId: formId, code: "V1", libelle: "Version 1" } });
+    await db.anneeScolaire.create({ data: { idCentral: anneeId, code: "2026/2027" } });
+    await db.niveau.create({ data: { idCentral: nivId, formationId: formId, versionProgrammeId: verId, code: "L1", libelle: "Licence 1" } });
+    await db.groupe.create({ data: { idCentral: grpId, niveauId: nivId, versionProgrammeId: verId, anneeId, code: "TD1", libelle: "TD 1", type: "TD" } });
+    await db.student.create({ data: { id: studentId, studentNumber: "SIA", firstName: "A", lastName: "B", email: "sia@test.com", passwordHash: "x", program: "", level: "", group: "", enrollmentStatus: "INSCRIT", startYear: "" } });
+    const insc = await recevoirEvenement({
+      idEvenement: "ev-ia-1",
+      entite: "inscriptionAnnuelle",
+      idCentral: "insc-ia-1",
+      version: 1,
+      date: "2026-12-01",
+      operation: "creer",
+      donnees: { studentId, formationId: formId, niveauId: nivId, anneeId, groupeTdId: grpId, statut: "Active", dateDebut: "2026-10-01" },
+    });
+    expect(insc.statut).toBe("applique");
+    const row = await db.inscriptionAnnuelle.findUnique({ where: { idCentral: "insc-ia-1" } });
+    expect(row).toMatchObject({ studentId, formationId: formId, niveauId: nivId, anneeId, groupeTdId: grpId, statut: "Active" });
+    let student = await db.student.findUnique({ where: { id: studentId } });
+    expect(student).toMatchObject({ program: "Formation IA", level: "Licence 1", group: "TD1", startYear: "2026/2027", enrollmentStatus: "INSCRIT" });
+    const identite = await recevoirEvenement({
+      idEvenement: "ev-ia-2",
+      entite: "etudiant",
+      idCentral: studentId,
+      version: 1,
+      date: "2026-12-02",
+      operation: "mettre_a_jour",
+      donnees: { studentNumber: "SIA", firstName: "Amina", lastName: "B", email: "sia@test.com" },
+    });
+    expect(identite.statut).toBe("applique");
+    student = await db.student.findUnique({ where: { id: studentId } });
+    expect(student).toMatchObject({ firstName: "Amina", program: "Formation IA", level: "Licence 1" });
+    await db.syncEvenementEntrant.deleteMany({ where: { idCentral: { in: ["insc-ia-1", studentId] } } });
+    await db.inscriptionAnnuelle.deleteMany({ where: { idCentral: "insc-ia-1" } });
+    await db.student.delete({ where: { id: studentId } });
+    await db.groupe.delete({ where: { idCentral: grpId } });
+    await db.niveau.delete({ where: { idCentral: nivId } });
+    await db.versionProgramme.delete({ where: { idCentral: verId } });
+    await db.anneeScolaire.delete({ where: { idCentral: anneeId } });
+    await db.formation.delete({ where: { idCentral: formId } });
+  });
+
   it("resultat : modification, annulation, doublon, desordre", async () => {
     const student = await db.student.create({ data: { id: "stu-res", studentNumber: "SRES", firstName: "A", lastName: "B", email: "sres@test.com", passwordHash: "x", program: "P", level: "L1", group: "G", enrollmentStatus: "INSCRIT", startYear: "2026" } });
     const course = await db.course.create({ data: { id: "c-res", code: "CRES", title: "C", teacher: "T", credits: 1, semester: "S1", year: "2026", description: "" } });
