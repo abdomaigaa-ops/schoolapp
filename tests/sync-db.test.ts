@@ -994,3 +994,34 @@ describe("central-source - versionProgrammeAnnee", () => {
     await db.formation.deleteMany({ where: { idCentral: { in: ["f-vpa", "f-trigger"] } } });
   });
 });
+
+describe("central-source - niveau", () => {
+  it("niveau : dep manquante puis rejouee, modification, annulation, doublon, desordre", async () => {
+    const formId = "f-niv";
+    const vpId = "vp-niv";
+    const niv = { idEvenement: "ev-niv-1", entite: "niveau", idCentral: "niv-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { formationId: formId, versionProgrammeId: vpId, code: "L1", libelle: "Licence 1" } };
+    const r1 = await recevoirEvenement(niv);
+    expect(r1.statut).toBe("en_attente");
+    await recevoirEvenement({ idEvenement: "ev-f-niv", entite: "formation", idCentral: formId, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { code: "FN", libelle: "FN" } });
+    await recevoirEvenement({ idEvenement: "ev-vp-niv", entite: "versionProgramme", idCentral: vpId, version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { formationId: formId, code: "VPN", libelle: "VPN" } });
+    const replayTrigger = await recevoirEvenement({ idEvenement: "ev-trig-niv", entite: "formation", idCentral: "f-trig-niv", version: 1, date: "2026-12-02", operation: "creer" as const, donnees: { code: "FTN", libelle: "FTN" } });
+    let row = await db.niveau.findUnique({ where: { idCentral: "niv-i" } });
+    expect(row).not.toBeNull();
+    expect(row?.code).toBe("L1");
+    const v2 = { ...niv, idEvenement: "ev-niv-2", version: 2, operation: "mettre_a_jour" as const, donnees: { formationId: formId, versionProgrammeId: vpId, code: "L1", libelle: "Licence 1 bis" } };
+    await recevoirEvenement(v2);
+    row = await db.niveau.findUnique({ where: { idCentral: "niv-i" } });
+    expect(row?.libelle).toBe("Licence 1 bis");
+    const ann = { idEvenement: "ev-niv-a", entite: "niveau", idCentral: "niv-i", version: 3, date: "2026-12-03", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.niveau.findUnique({ where: { idCentral: "niv-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...niv, idEvenement: "ev-niv-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.niveau.delete({ where: { idCentral: "niv-i" } });
+    await db.versionProgramme.delete({ where: { idCentral: vpId } });
+    await db.formation.deleteMany({ where: { idCentral: { in: [formId, "f-trig-niv"] } } });
+  });
+});
