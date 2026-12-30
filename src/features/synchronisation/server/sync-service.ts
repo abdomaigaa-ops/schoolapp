@@ -381,6 +381,35 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "ue") {
+    const id = e.idCentral;
+    const existante = await db.uE.findUnique({ where: { idCentral: id } });
+    const semestreId = String(d.semestreId ?? existante?.semestreId ?? "");
+    if (!annulation) {
+      const semestre = await db.semestre.findUnique({ where: { idCentral: semestreId } });
+      if (!semestre) throw new DependanceManquante("semestre manquant");
+    }
+    if (annulation) {
+      await db.uE.updateMany({ where: { idCentral: id }, data: { annule: true, annuleLe: new Date(), motifAnnulation: d.motifAnnulation !== undefined && d.motifAnnulation !== null ? String(d.motifAnnulation) : (existante?.motifAnnulation ?? null) } });
+      return;
+    }
+    const credits = d.credits === undefined ? (existante?.credits ?? null) : (d.credits === null ? null : Number(d.credits));
+    const coefficient = d.coefficient === undefined ? (existante?.coefficient ?? null) : (d.coefficient === null ? null : Number(d.coefficient));
+    const data = {
+      semestreId,
+      code: String(d.code ?? existante?.code ?? ""),
+      libelle: String(d.libelle ?? existante?.libelle ?? ""),
+      credits,
+      coefficient,
+      statut: d.statut !== undefined ? (d.statut === null ? null : String(d.statut)) : (existante?.statut ?? null),
+      annule: false,
+      annuleLe: null,
+      motifAnnulation: d.motifAnnulation !== undefined ? (d.motifAnnulation === null ? null : String(d.motifAnnulation)) : (existante?.motifAnnulation ?? null),
+    };
+    await db.uE.upsert({ where: { idCentral: id }, create: { idCentral: id, ...data }, update: data });
+    return;
+  }
+
   if (e.entite === "semestre") {
     const id = e.idCentral;
     const existante = await db.semestre.findUnique({ where: { idCentral: id } });

@@ -170,6 +170,15 @@ describe("POST /api/v1/central/sync — validation", () => {
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });
 
+  it("accepte une ue conforme", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "ue",
+      donnees: { semestreId: "sem-i", code: "UE1", libelle: "UE 1" },
+    });
+    expect(response.status).toBe(200);
+  });
+
   it("accepte un semestre conforme", async () => {
     const response = await post({
       ...BASE_EVENT,
