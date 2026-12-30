@@ -1162,3 +1162,42 @@ describe("central-source - ecue", () => {
     await db.formation.delete({ where: { idCentral: "f-trig-ecue" } });
   });
 });
+
+describe("central-source - groupe", () => {
+  it("groupe : dep manquante puis rejouee, doublon naturel, modification, annulation, desordre", async () => {
+    const nivId = "niv-grp";
+    const vpId = "vp-grp";
+    const anneeId = "a-grp";
+    const grp = { idEvenement: "ev-grp-1", entite: "groupe", idCentral: "grp-i", version: 1, date: "2026-12-01", operation: "creer" as const, donnees: { niveauId: nivId, versionProgrammeId: vpId, anneeId, code: "TD1", libelle: "TD 1", type: "TD" } };
+    const r1 = await recevoirEvenement(grp);
+    expect(r1.statut).toBe("en_attente");
+    await db.formation.create({ data: { idCentral: "f-grp", code: "FG", libelle: "FG" } });
+    await db.versionProgramme.create({ data: { idCentral: vpId, formationId: "f-grp", code: "VPG", libelle: "VPG" } });
+    await db.anneeScolaire.create({ data: { idCentral: anneeId, code: "2026/2027" } });
+    await db.niveau.create({ data: { idCentral: nivId, formationId: "f-grp", versionProgrammeId: vpId, code: "L1", libelle: "L1" } });
+    const trigger = await recevoirEvenement({ idEvenement: "ev-trig-grp", entite: "formation", idCentral: "f-trig-grp", version: 1, date: "2026-12-02", operation: "creer" as const, donnees: { code: "FTG", libelle: "FTG" } });
+    let row = await db.groupe.findUnique({ where: { idCentral: "grp-i" } });
+    expect(row).not.toBeNull();
+    expect(row?.type).toBe("TD");
+    // doublon naturel
+    const dupNat = await recevoirEvenement({ idEvenement: "ev-grp-dup", entite: "groupe", idCentral: "grp-dup", version: 1, date: "2026-12-03", operation: "creer" as const, donnees: { niveauId: nivId, versionProgrammeId: vpId, anneeId, code: "TD1", libelle: "TD 1b", type: "TD" } });
+    expect(dupNat.statut).toBe("conflit");
+    const v2 = { ...grp, idEvenement: "ev-grp-2", version: 2, operation: "mettre_a_jour" as const, donnees: { niveauId: nivId, versionProgrammeId: vpId, anneeId, code: "TD1", libelle: "TD 1 bis", type: "TD" } };
+    await recevoirEvenement(v2);
+    row = await db.groupe.findUnique({ where: { idCentral: "grp-i" } });
+    expect(row?.libelle).toBe("TD 1 bis");
+    const ann = { idEvenement: "ev-grp-a", entite: "groupe", idCentral: "grp-i", version: 3, date: "2026-12-04", operation: "annuler" as const, donnees: {}, annule: true };
+    await recevoirEvenement(ann);
+    row = await db.groupe.findUnique({ where: { idCentral: "grp-i" } });
+    expect(row?.annule).toBe(true);
+    const dup = await recevoirEvenement(v2);
+    expect(dup.statut).toBe("doublon");
+    const old = await recevoirEvenement({ ...grp, idEvenement: "ev-grp-old" });
+    expect(old.statut).toBe("obsolete");
+    await db.groupe.deleteMany({ where: { idCentral: { in: ["grp-i", "grp-dup"] } } });
+    await db.niveau.delete({ where: { idCentral: nivId } });
+    await db.versionProgramme.delete({ where: { idCentral: vpId } });
+    await db.anneeScolaire.delete({ where: { idCentral: anneeId } });
+    await db.formation.deleteMany({ where: { idCentral: { in: ["f-grp", "f-trig-grp"] } } });
+  });
+});

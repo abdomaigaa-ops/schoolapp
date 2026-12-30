@@ -381,6 +381,44 @@ async function appliquerSurTables(
     return;
   }
 
+  if (e.entite === "groupe") {
+    const id = e.idCentral;
+    const existante = await db.groupe.findUnique({ where: { idCentral: id } });
+    const niveauId = String(d.niveauId ?? existante?.niveauId ?? "");
+    const versionProgrammeId = String(d.versionProgrammeId ?? existante?.versionProgrammeId ?? "");
+    const anneeId = String(d.anneeId ?? existante?.anneeId ?? "");
+    const code = String(d.code ?? existante?.code ?? "");
+    const type = String(d.type ?? existante?.type ?? "");
+    if (!annulation) {
+      const niveau = await db.niveau.findUnique({ where: { idCentral: niveauId } });
+      if (!niveau) throw new DependanceManquante("niveau manquant");
+      const vp = await db.versionProgramme.findUnique({ where: { idCentral: versionProgrammeId } });
+      if (!vp) throw new DependanceManquante("versionProgramme manquant");
+      const annee = await db.anneeScolaire.findUnique({ where: { idCentral: anneeId } });
+      if (!annee) throw new DependanceManquante("annee manquante");
+      const autre = await db.groupe.findUnique({ where: { anneeId_versionProgrammeId_niveauId_type_code: { anneeId, versionProgrammeId, niveauId, type, code } } });
+      if (autre && autre.idCentral !== id) throw new ConflitDonnee("groupe deja present");
+    }
+    if (annulation) {
+      await db.groupe.updateMany({ where: { idCentral: id }, data: { annule: true, annuleLe: new Date(), motifAnnulation: d.motifAnnulation !== undefined && d.motifAnnulation !== null ? String(d.motifAnnulation) : (existante?.motifAnnulation ?? null) } });
+      return;
+    }
+    const data = {
+      niveauId,
+      versionProgrammeId,
+      anneeId,
+      code,
+      libelle: String(d.libelle ?? existante?.libelle ?? ""),
+      type,
+      statut: d.statut !== undefined ? (d.statut === null ? null : String(d.statut)) : (existante?.statut ?? null),
+      annule: false,
+      annuleLe: null,
+      motifAnnulation: d.motifAnnulation !== undefined ? (d.motifAnnulation === null ? null : String(d.motifAnnulation)) : (existante?.motifAnnulation ?? null),
+    };
+    await db.groupe.upsert({ where: { idCentral: id }, create: { idCentral: id, ...data }, update: data });
+    return;
+  }
+
   if (e.entite === "ecue") {
     const id = e.idCentral;
     const existante = await db.eCUE.findUnique({ where: { idCentral: id } });
