@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   apply:
-    if: contains(github.event.head_commit.message, 'declencher le patch 31-12') || github.event_name == 'workflow_dispatch'
+    if: contains(github.event.head_commit.message, 'declencher le patch 31-12')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,10 +24,9 @@ jobs:
       - name: Appliquer et pousser
         run: |
           git apply --binary /tmp/change.patch
+          rm -f .github/workflows/sync-db-lot-central.yml
           git config user.name "freebuff"
           git config user.email "freebuff@users.noreply.github.com"
           git add -A
           git commit -m "feat: grille, absences configurables, affiliations enseignant et CI base"
-          git rm -q .github/workflows/appliquer-patch-31-12.yml
-          git commit -m "chore: retirer le workflow temporaire du patch"
           git push origin HEAD:fix/sync-conflict-preserves-db
