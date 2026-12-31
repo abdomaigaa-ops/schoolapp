@@ -2,6 +2,7 @@ import { cached } from "./cache";
 import { lireConfigurationLocale } from "./configuration-locale";
 import { DEFAULT_BRAND, validateBrand, type Brand } from "./brand-base";
 import { calendrierDepuisMarque, setCalendrierActif } from "./calendrier";
+import { chargerFuseauGrille } from "./fuseau-serveur";
 
 /**
  * Configuration de la marque côté serveur. La partie client-safe (types,
@@ -45,5 +46,7 @@ async function loadBrand(): Promise<Brand> {
 export async function getBrand(): Promise<Brand> {
   const brand = await cached("brand", 3 * 60_000, loadBrand);
   setCalendrierActif(calendrierDepuisMarque(brand));
+  // Fuseau horaire fourni par la configuration centrale (grille reçue).
+  await chargerFuseauGrille();
   return brand;
 }

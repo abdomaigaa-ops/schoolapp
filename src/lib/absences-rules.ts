@@ -7,12 +7,14 @@
 // discipline à 5 absences. `ABSENCES_RULES` et `absenceLevel` ci-dessous
 // restent la source de vérité de ce profil, sans aucune régression.
 //
-// PROFIL UNIVERSITE_LMD (prompt 2/2, étape 1) : politique d'absences
-// configurable, comptée PAR MATIÈRE (ECUE) et par modalité, jamais
-// globalement. Les valeurs par défaut sont la matrice FAST/UAM, À CONFIRMER
-// avec le règlement officiel de la faculté. Aucune valeur n'est codée en
-// dur dans les écrans : la politique vient de la configuration du profil
-// (marque `extra.politiqueAbsences`), avec surcharge possible par ECUE.
+// PROFIL UNIVERSITE_LMD : politique d'absences comptée PAR MATIÈRE (ECUE)
+// et par modalité, jamais globalement. Les seuils, tolérances, délais et
+// sanctions viennent uniquement de la configuration centrale
+// (`extra.politiqueAbsences` du document de configuration). Aucune matrice
+// n'est codée par défaut en production : sans configuration complète, la
+// politique vaut `null` (« non configuré ») et aucune sanction n'est
+// calculée. Les valeurs de démonstration vivent dans le seed
+// (`prisma/configuration-demo.mjs`), envoyées comme une configuration.
 // L'évaluation se fait côté serveur, à l'écriture (absence ajoutée,
 // justifiée ou refusée), et les compteurs sont stockés par
 // (étudiant, ECUE, modalité) — voir le modèle Prisma `CompteurAbsence`.
@@ -123,16 +125,6 @@ const REGLE_CM_ECOLE: RegleModalite = {
   delaiJustif: "HEURES",
 };
 
-const REGLE_CM_LMD: RegleModalite = {
-  suivi: false, // suivi facultatif : non comptabilisé par défaut
-  obligatoire: false,
-  tolerance: null,
-  sanction: "AUCUNE",
-  resultatDefaillant: false,
-  delaiJustifH: null,
-  delaiJustif: "HEURES",
-};
-
 const REGLE_TD: RegleModalite = {
   suivi: true,
   obligatoire: true,
@@ -196,25 +188,13 @@ export const POLITIQUE_ECOLE_INGENIEUR: PolitiqueAbsences = {
 };
 
 /**
- * Politique par défaut du profil LMD : matrice FAST / UAM, À CONFIRMER
- * avec le règlement officiel de la faculté.
- * CM non suivi · TD tolérance 2 (≤ 20 h) ou 3 (> 20 h), exclusion de
- * l'épreuve au-delà (DEF) · TP tolérance 0, note 0/20 à la séance ·
- * CC tolérance 0, note 0/20 au devoir (justificatif 48 h, neutralisable) ·
- * EXAMEN tolérance 0, DEF immédiat, blocage des compensations,
- * rattrapage obligatoire, justificatif avant la délibération.
+ * Politique du profil école : comportement historique inchangé (comptage
+ * global, seuils 2/3/5, conseil de discipline à 5).
+ * Pour le profil UNIVERSITE_LMD, aucune politique par défaut : elle vient
+ * de la configuration centrale, sinon `null` (non configuré).
  */
-export const POLITIQUE_UNIVERSITE_LMD: PolitiqueAbsences = {
-  comptage: "PAR_ECUE",
-  modalites: { CM: { ...REGLE_CM_LMD }, TD: REGLE_TD, TP: REGLE_TP, CC: REGLE_CC, EXAMEN: REGLE_EXAMEN },
-  justificatifsRecevables: Object.keys(JUSTIFICATIFS_RECEVABLES),
-  boursierSuspension: true,
-  justificatifOriginalRequis: false,
-  autoConvocation: false,
-};
-
-export function politiqueParProfil(profil: ProfilEtablissement): PolitiqueAbsences {
-  return profil === "UNIVERSITE_LMD" ? POLITIQUE_UNIVERSITE_LMD : POLITIQUE_ECOLE_INGENIEUR;
+export function politiqueParProfil(profil: ProfilEtablissement): PolitiqueAbsences | null {
+  return profil === "UNIVERSITE_LMD" ? null : POLITIQUE_ECOLE_INGENIEUR;
 }
 
 const SANCTIONS_VALIDES: SanctionAbsence[] = [
@@ -272,16 +252,128 @@ function resoudreRegleModalite(
   };
 }
 
+const MODALITES_POLITIQUE: ModaliteAbsence[] = ["CM", "TD", "TP", "CC", "EXAMEN"];
+
+function booleenStrict(v: unknown): v is boolean {
+  return typeof v === "boolean";
+}
+
+function nombreOuNull(v: unknown, min: number, max: number): number | null | undefined {
+  if (v === null) return null;
+  return entierValide(v, min, max) ?? undefined;
+}
+
 /**
- * Applique une surcharge venant de la configuration (ex.
- * `extra.politiqueAbsences` de la marque, par faculté / niveau /
- * formation). Toute valeur illisible retombe sur le défaut du profil.
+ * Construit une politique LMD STRICTE depuis la configuration centrale.
+ * Tous les champs sont requis ; toute valeur absente ou invalide retourne
+ * `null` (non configuré). Aucune valeur par défaut n'est inventée.
+ */
+function politiqueCompleteLmd(brut: unknown): PolitiqueAbsences | null {
+  if (!brut || typeof brut !== "object" || Array.isArray(brut)) return null;
+  const s = brut as Record<string, unknown>;
+  if (s.comptage !== "PAR_ECUE" && s.comptage !== "GLOBAL") return null;
+  if (!booleenStrict(s.boursierSuspension) || !booleenStrict(s.justificatifOriginalRequis) || !booleenStrict(s.autoConvocation)) {
+    return null;
+  }
+  if (
+    !Array.isArray(s.justificatifsRecevables) ||
+    s.justificatifsRecevables.some((v) => typeof v !== "string" || !(v in JUSTIFICATIFS_RECEVABLES))
+  ) {
+    return null;
+  }
+  const modSrc = s.modalites;
+  if (!modSrc || typeof modSrc !== "object" || Array.isArray(modSrc)) return null;
+  const mod = modSrc as Record<string, unknown>;
+  const modalites = {} as Record<ModaliteAbsence, RegleModalite>;
+  for (const m of MODALITES_POLITIQUE) {
+    const r = mod[m];
+    if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+    const regle = r as Record<string, unknown>;
+    const tolerance = nombreOuNull(regle.tolerance, 0, 50);
+    const delai = nombreOuNull(regle.delaiJustifH, 1, 24 * 30);
+    if (
+      !booleenStrict(regle.suivi) ||
+      !booleenStrict(regle.obligatoire) ||
+      !booleenStrict(regle.resultatDefaillant) ||
+      tolerance === undefined ||
+      delai === undefined ||
+      typeof regle.sanction !== "string" ||
+      !(SANCTIONS_VALIDES as string[]).includes(regle.sanction) ||
+      (regle.delaiJustif !== "HEURES" && regle.delaiJustif !== "AVANT_DELIBERATION")
+    ) {
+      return null;
+    }
+    let toleranceMin: number | undefined;
+    let toleranceMax: number | undefined;
+    let regleTolerance: RegleModalite["regleTolerance"];
+    if (regle.regleTolerance !== undefined) {
+      if (regle.regleTolerance !== "VOLUME_HORAIRE") return null;
+      const min = entierValide(regle.toleranceMin, 0, 50);
+      const max = entierValide(regle.toleranceMax, 0, 50);
+      if (min === null || max === null || min > max) return null;
+      toleranceMin = min;
+      toleranceMax = max;
+      regleTolerance = "VOLUME_HORAIRE";
+    } else if (regle.toleranceMin !== undefined || regle.toleranceMax !== undefined) {
+      return null;
+    }
+    const optionnels: Partial<RegleModalite> = {};
+    for (const cle of ["neutralisable", "rattrapageObligatoire", "bloqueCompensation"] as const) {
+      if (cle in regle) {
+        if (!booleenStrict(regle[cle])) return null;
+        optionnels[cle] = regle[cle] as boolean;
+      }
+    }
+    modalites[m] = {
+      suivi: regle.suivi,
+      obligatoire: regle.obligatoire,
+      tolerance,
+      toleranceMin,
+      toleranceMax,
+      regleTolerance,
+      sanction: regle.sanction as SanctionAbsence,
+      resultatDefaillant: regle.resultatDefaillant,
+      delaiJustifH: delai,
+      delaiJustif: regle.delaiJustif,
+      ...optionnels,
+    };
+  }
+  let seuilsGlobaux: PolitiqueAbsences["seuilsGlobaux"];
+  if (s.seuilsGlobaux !== undefined) {
+    if (!s.seuilsGlobaux || typeof s.seuilsGlobaux !== "object" || Array.isArray(s.seuilsGlobaux)) return null;
+    const g = s.seuilsGlobaux as Record<string, unknown>;
+    const jaune = entierValide(g.jaune, 0, 500);
+    const orange = entierValide(g.orange, 0, 500);
+    const rouge = entierValide(g.rouge, 0, 500);
+    const conseil = entierValide(g.conseil, 0, 500);
+    if (jaune === null || orange === null || rouge === null || conseil === null) return null;
+    seuilsGlobaux = { jaune, orange, rouge, conseil };
+  }
+  return {
+    comptage: s.comptage,
+    modalites,
+    justificatifsRecevables: [...(s.justificatifsRecevables as string[])],
+    boursierSuspension: s.boursierSuspension,
+    justificatifOriginalRequis: s.justificatifOriginalRequis,
+    autoConvocation: s.autoConvocation,
+    seuilsGlobaux,
+  };
+}
+
+/**
+ * Lit la politique d'absences depuis la configuration centrale
+ * (`extra.politiqueAbsences`).
+ * - Profil école : comportement historique inchangé (défaut + surcharge).
+ * - Profil LMD : configuration strictement complète ; sans elle, `null`.
  */
 export function resoudrePolitiqueAbsences(
   profil: ProfilEtablissement,
   surcharge?: unknown,
-): PolitiqueAbsences {
-  const base = politiqueParProfil(profil);
+): PolitiqueAbsences | null {
+  if (profil === "UNIVERSITE_LMD") {
+    return politiqueCompleteLmd(surcharge);
+  }
+  const base = POLITIQUE_ECOLE_INGENIEUR;
   if (!surcharge || typeof surcharge !== "object") return base;
   const s = surcharge as Record<string, unknown>;
   const modSrc = (s.modalites ?? {}) as Record<string, unknown>;
@@ -308,11 +400,11 @@ export function resoudrePolitiqueAbsences(
   };
 }
 
-/** Politique lue depuis la marque (profil + surcharge éventuelle). */
+/** Politique lue depuis la marque. `null` si le profil LMD n'est pas configuré. */
 export function politiqueDepuisMarque(brand: {
   profilEtablissement: ProfilEtablissement;
   extra?: Record<string, unknown>;
-}): PolitiqueAbsences {
+}): PolitiqueAbsences | null {
   return resoudrePolitiqueAbsences(brand.profilEtablissement, brand.extra?.politiqueAbsences);
 }
 
@@ -454,10 +546,20 @@ function niveauDuCompteur(
  */
 export function evaluerAbsences(
   absences: AbsenceRecue[],
-  politique: PolitiqueAbsences,
+  politique: PolitiqueAbsences | null,
   infosEcue: Record<string, EcueAbsenceInfo> = {},
   maintenant: Date = new Date(),
 ): EvaluationAbsences {
+  // Sans politique configurée : aucune sanction, aucun compteur calculé.
+  if (!politique) {
+    return {
+      compteurs: [],
+      modulesBloques: [],
+      ecuesDefaillantes: [],
+      aDefaillant: false,
+      bloqueCompensationSemestre: false,
+    };
+  }
   const groupes = new Map<string, AbsenceRecue[]>();
   for (const a of absences) {
     const regle = politique.modalites[a.modalite];

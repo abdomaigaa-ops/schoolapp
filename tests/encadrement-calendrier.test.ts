@@ -19,7 +19,7 @@ vi.mock("@/features/encadrement/server/notifications", () => ({ createTeacherNot
 vi.mock("@/features/encadrement/server/events", () => ({ publish: vi.fn() }));
 
 import { invalidate } from "@/lib/cache";
-import { setCalendrierActif, getCalendrierActif, CALENDRIER_DEFAUT } from "@/lib/calendrier";
+import { setCalendrierActif, getCalendrierActif } from "@/lib/calendrier";
 import { dateOfSlot } from "@/lib/teacher-schedule";
 import { getSallesDisponibles } from "@/features/encadrement/server/encadrement-service";
 
@@ -45,19 +45,19 @@ describe("encadrement : le service charge lui-même le calendrier en base", () =
     delete process.env.CENTRAL_CLIENT;
     m.findUnique.mockResolvedValue({ document: DOCUMENT_AUTRE_CALENDRIER });
     m.slots = [{ week: 1, day: 1, start: "08:00", end: "10:00", room: "Amphi A" }];
-    // État laissé par un rendu précédent : calendrier par défaut.
-    setCalendrierActif(CALENDRIER_DEFAUT);
+    // État laissé par un rendu précédent : aucun calendrier configuré.
+    setCalendrierActif(null);
   });
 
   it("appel direct sans rendu préalable : le calendrier de la base décale les séances", async () => {
-    // Avec le calendrier par défaut, la semaine 1 commence le 28 septembre.
-    expect(dateOfSlot(1, 1).getDate()).toBe(28);
+    // Sans calendrier configuré, aucune date de séance n'est inventée.
+    expect(dateOfSlot(1, 1)).toBeNull();
 
     const res = await getSallesDisponibles("ens1", "2026-10-05", "08:00", "09:00");
     // Avec le calendrier de la base, la semaine 1 commence le 5 octobre :
     // le cours du lundi 08:00-10:00 occupe bien « Amphi A » à cette date.
     expect(res.donnees.find((s) => s.libelle === "Amphi A")?.disponible).toBe(false);
-    expect(getCalendrierActif().semestreDebut).toBe("2026-10-05");
+    expect(getCalendrierActif()?.semestreDebut).toBe("2026-10-05");
 
     // Une date calculée avec l'ancien calendrier n'est plus occupée.
     const autre = await getSallesDisponibles("ens1", "2026-09-28", "08:00", "09:00");

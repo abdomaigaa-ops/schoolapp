@@ -29,7 +29,7 @@ type SlotForSeance = {
   course: { code: string; title: string };
 };
 
-function dateOfScheduleSlot(week: number, day: number): Date {
+function dateOfScheduleSlot(week: number, day: number): Date | null {
   return dateOfSlot(week, day);
 }
 
@@ -67,7 +67,10 @@ export function buildSeances(
   const seances: SeanceResponse[] = [];
 
   for (const slot of slots) {
-    const date = toIsoDate(dateOfScheduleSlot(slot.week, slot.day));
+    const slotDate = dateOfScheduleSlot(slot.week, slot.day);
+    // Sans calendrier central, aucune date n'est inventée : la séance n'est pas placée.
+    if (!slotDate) continue;
+    const date = toIsoDate(slotDate);
     if (date < du || date > au) continue;
 
     const creneauId =

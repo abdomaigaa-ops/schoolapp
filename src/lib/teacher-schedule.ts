@@ -87,19 +87,28 @@ function addDays(base: Date, days: number): Date {
   return result;
 }
 
-/** Lundi de la semaine 1 du calendrier actif. */
-export function semesterStart(calendrier: CalendrierPedagogique = getCalendrierActif()): Date {
-  return dateDepuisIso(calendrier.semestreDebut);
+/** Lundi de la semaine 1 du calendrier actif ; null si non configuré. */
+export function semesterStart(calendrier: CalendrierPedagogique | null = getCalendrierActif()): Date | null {
+  return calendrier ? dateDepuisIso(calendrier.semestreDebut) : null;
 }
 
-/** Lundi de la semaine pédagogique (1 à N). */
-export function mondayOfWeek(week: number, calendrier: CalendrierPedagogique = getCalendrierActif()): Date {
-  return addDays(semesterStart(calendrier), (week - 1) * 7);
+/** Lundi de la semaine pédagogique (1 à N) ; null si calendrier non configuré. */
+export function mondayOfWeek(
+  week: number,
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
+): Date | null {
+  const start = semesterStart(calendrier);
+  return start ? addDays(start, (week - 1) * 7) : null;
 }
 
-/** Date (lundi = 1 … samedi = 6) d'une séance dans une semaine. */
-export function dateOfSlot(week: number, day: number, calendrier: CalendrierPedagogique = getCalendrierActif()): Date {
-  return addDays(mondayOfWeek(week, calendrier), day - 1);
+/** Date (lundi = 1 … samedi = 6) d'une séance dans une semaine ; null si non configuré. */
+export function dateOfSlot(
+  week: number,
+  day: number,
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
+): Date | null {
+  const monday = mondayOfWeek(week, calendrier);
+  return monday ? addDays(monday, day - 1) : null;
 }
 
 /** Numéro de semaine ISO 8601 d'une date (ex. 14 déc. 2026 → 51). */
@@ -129,9 +138,13 @@ export function weeklyRangeLabel(dateDebutIso: string, dateFinIso: string): stri
   return `${start.getDate()} ${monthShort(start)} – ${end.getDate()} ${monthShort(end)}`;
 }
 
-/** Plage de la semaine : « 14 – 20 déc. » ou « 28 sept. – 4 oct. ». */
-export function weekRangeLabel(week: number, calendrier: CalendrierPedagogique = getCalendrierActif()): string {
+/** Plage de la semaine : « 14 – 20 déc. » ou « 28 sept. – 4 oct. » ; vide si non configuré. */
+export function weekRangeLabel(
+  week: number,
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
+): string {
   const start = mondayOfWeek(week, calendrier);
+  if (!start) return "";
   const end = addDays(start, 6);
   if (start.getMonth() === end.getMonth()) {
     return `${start.getDate()} – ${end.getDate()} ${monthShort(start)}`;
@@ -139,9 +152,14 @@ export function weekRangeLabel(week: number, calendrier: CalendrierPedagogique =
   return `${start.getDate()} ${monthShort(start)} – ${end.getDate()} ${monthShort(end)}`;
 }
 
-/** Libellé complet du sélecteur : « Semaine 51 · 14 – 20 déc. ». */
-export function weekOptionLabel(week: number, calendrier: CalendrierPedagogique = getCalendrierActif()): string {
-  return `Semaine ${isoWeekNumber(mondayOfWeek(week, calendrier))} · ${weekRangeLabel(week, calendrier)}`;
+/** Libellé complet du sélecteur : « Semaine 51 · 14 – 20 déc. » ; vide si non configuré. */
+export function weekOptionLabel(
+  week: number,
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
+): string {
+  const monday = mondayOfWeek(week, calendrier);
+  if (!monday) return "";
+  return `Semaine ${isoWeekNumber(monday)} · ${weekRangeLabel(week, calendrier)}`;
 }
 
 /** Jour et date complets : « jeudi 17 décembre ». */
@@ -165,9 +183,10 @@ export function daySectionLabel(
   week: number,
   day: number,
   today: Date = todayFrom(getCalendrierActif()),
-  calendrier: CalendrierPedagogique = getCalendrierActif(),
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
 ): string {
   const date = dateOfSlot(week, day, calendrier);
+  if (!date) return "";
   if (sameDay(date, today)) return `Aujourd'hui · ${longDayDate(date)}`;
   const tomorrow = addDays(today, 1);
   if (sameDay(date, tomorrow)) return `Demain · ${longDayDate(date)}`;
@@ -178,9 +197,10 @@ export function isSlotToday(
   week: number,
   day: number,
   today: Date = todayFrom(getCalendrierActif()),
-  calendrier: CalendrierPedagogique = getCalendrierActif(),
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
 ): boolean {
-  return sameDay(dateOfSlot(week, day, calendrier), today);
+  const date = dateOfSlot(week, day, calendrier);
+  return date ? sameDay(date, today) : false;
 }
 
 /** Une séance est-elle strictement après aujourd'hui (délai de 24 h) ? */
@@ -188,9 +208,10 @@ export function isSlotFuture(
   week: number,
   day: number,
   today: Date = todayFrom(getCalendrierActif()),
-  calendrier: CalendrierPedagogique = getCalendrierActif(),
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
 ): boolean {
   const date = dateOfSlot(week, day, calendrier);
+  if (!date) return false;
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return d.getTime() > t.getTime();
@@ -213,10 +234,11 @@ export type SessionStatus = "À effectuer" | "Programmée" | "Effectuée" | "Non
 export function sessionStatus(
   slot: { week: number; day: number; conducted: boolean },
   today: Date = todayFrom(getCalendrierActif()),
-  calendrier: CalendrierPedagogique = getCalendrierActif(),
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
 ): SessionStatus {
   if (slot.conducted) return "Effectuée";
   const date = dateOfSlot(slot.week, slot.day, calendrier);
+  if (!date) return "Programmée";
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   if (d.getTime() > t.getTime()) return "Programmée";

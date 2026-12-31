@@ -19,6 +19,77 @@ export function documentConfigurationDemo(profil) {
       doctorant: "U-Connect · Espace doctorant",
     },
     extra: {
+      // Seuils et règles d'absences du profil LMD : valeurs de DÉMONSTRATION,
+      // envoyées comme une configuration centrale. La production ne porte
+      // aucune matrice par défaut : sans ce document, « non configuré ».
+      ...(profil === "UNIVERSITE_LMD"
+        ? {
+            politiqueAbsences: {
+              comptage: "PAR_ECUE",
+              modalites: {
+                CM: {
+                  suivi: false,
+                  obligatoire: false,
+                  tolerance: null,
+                  sanction: "AUCUNE",
+                  resultatDefaillant: false,
+                  delaiJustifH: null,
+                  delaiJustif: "HEURES",
+                },
+                TD: {
+                  suivi: true,
+                  obligatoire: true,
+                  tolerance: null,
+                  toleranceMin: 2,
+                  toleranceMax: 3,
+                  regleTolerance: "VOLUME_HORAIRE",
+                  sanction: "EXCLUSION_EPREUVE",
+                  resultatDefaillant: true,
+                  delaiJustifH: 72,
+                  delaiJustif: "HEURES",
+                },
+                TP: {
+                  suivi: true,
+                  obligatoire: true,
+                  tolerance: 0,
+                  sanction: "NOTE_ZERO_SEANCE",
+                  resultatDefaillant: false,
+                  delaiJustifH: 72,
+                  delaiJustif: "HEURES",
+                },
+                CC: {
+                  suivi: true,
+                  obligatoire: true,
+                  tolerance: 0,
+                  sanction: "ZERO_DEVOIR",
+                  resultatDefaillant: false,
+                  delaiJustifH: 48,
+                  delaiJustif: "HEURES",
+                  neutralisable: true,
+                },
+                EXAMEN: {
+                  suivi: true,
+                  obligatoire: true,
+                  tolerance: 0,
+                  sanction: "DEF",
+                  resultatDefaillant: true,
+                  delaiJustifH: null,
+                  delaiJustif: "AVANT_DELIBERATION",
+                  rattrapageObligatoire: true,
+                  bloqueCompensation: true,
+                },
+              },
+              justificatifsRecevables: [
+                "CERTIFICAT_MEDICAL",
+                "ACTE_DECES_PARENT_PROCHE",
+                "CONVOCATION_OFFICIELLE",
+              ],
+              boursierSuspension: true,
+              justificatifOriginalRequis: false,
+              autoConvocation: false,
+            },
+          }
+        : {}),
       calendrier: {
         anneeScolaire: "2026/2027",
         // S3 : 16 semaines, semaine 1 = lundi 5 octobre 2026.

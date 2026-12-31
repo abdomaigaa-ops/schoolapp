@@ -309,6 +309,8 @@ describe("POST /api/v1/central/sync — validation", () => {
   it.each([
     ["fuseau absent", { fuseau: undefined }],
     ["jour hors plage", { jours: [8] }],
+    ["jour 7 hors plage 1..6", { jours: [7] }],
+    ["portée non textuelle", { faculte: 12 }],
     ["créneau inversé", { creneaux: [{ idCentral: "cr1", debut: "10:00", fin: "09:00", ordre: 1 }] }],
     ["pause sans identifiant", { pauses: [{ idCentral: "", debut: "10:00", fin: "10:30", ordre: 2 }] }],
     ["validité inversée", { valideDu: "2027-01-01", valideAu: "2026-01-01" }],
@@ -326,6 +328,50 @@ describe("POST /api/v1/central/sync — validation", () => {
     };
     if (valeurs.fuseau === undefined && "fuseau" in valeurs) delete donnees.fuseau;
     const response = await post({ ...BASE_EVENT, entite: "grille", donnees });
+    expect(response.status).toBe(400);
+    expect(recevoirEvenementMock).not.toHaveBeenCalled();
+  });
+
+  it("accepte un enseignant avec ses affiliations institutionnelles", async () => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "enseignant",
+      donnees: {
+        teacherNumber: "ENS-1",
+        firstName: "Awa",
+        lastName: "Diallo",
+        email: "awa@test.local",
+        affiliations: [
+          {
+            facultyId: "fac-1",
+            facultyLabel: "Faculté des Sciences",
+            departmentId: "dep-1",
+            departmentLabel: "Département de mathématiques",
+          },
+          { facultyId: "fac-1", facultyLabel: "Faculté des Sciences", departmentId: null, departmentLabel: null },
+        ],
+      },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ["affiliations non liste", { affiliations: { facultyId: "f" } }],
+    ["affiliation sans facultyLabel", { affiliations: [{ facultyId: "f", departmentId: null, departmentLabel: null }] }],
+    ["affiliation avec champ inconnu", { affiliations: [{ facultyId: "f", facultyLabel: "F", departmentId: null, departmentLabel: null, extra: "x" }] }],
+    ["affiliation label vide", { affiliations: [{ facultyId: "f", facultyLabel: "  ", departmentId: null, departmentLabel: null }] }],
+  ])("refuse un enseignant avec %s", async (_label, champs) => {
+    const response = await post({
+      ...BASE_EVENT,
+      entite: "enseignant",
+      donnees: {
+        teacherNumber: "ENS-1",
+        firstName: "Awa",
+        lastName: "Diallo",
+        email: "awa@test.local",
+        ...champs,
+      },
+    });
     expect(response.status).toBe(400);
     expect(recevoirEvenementMock).not.toHaveBeenCalled();
   });

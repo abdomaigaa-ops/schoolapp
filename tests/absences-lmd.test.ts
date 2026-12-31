@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   ABSENCES_RULES,
   POLITIQUE_ECOLE_INGENIEUR,
-  POLITIQUE_UNIVERSITE_LMD,
   absenceLevel,
   echeanceJustification,
   evaluerAbsences,
@@ -12,7 +11,12 @@ import {
   tolerancePourEcue,
   type AbsenceRecue,
   type EcueAbsenceInfo,
+  type PolitiqueAbsences,
 } from "@/lib/absences-rules";
+import { documentConfigurationDemo } from "../prisma/configuration-demo.mjs";
+
+// La politique LMD de démonstration vient du seed, comme une configuration
+// centrale. La production n'en porte aucune par défaut.
 
 import {
   decisionDepotLmd,
@@ -24,6 +28,15 @@ import {
 } from "@/lib/absences-lmd-traitement";
 
 const t0 = new Date("2026-12-01T08:00:00Z");
+
+function configLmd(): Record<string, any> {
+  return documentConfigurationDemo("UNIVERSITE_LMD") as Record<string, any>;
+}
+
+const POLITIQUE_UNIVERSITE_LMD = resoudrePolitiqueAbsences(
+  "UNIVERSITE_LMD",
+  configLmd().extra.politiqueAbsences,
+) as PolitiqueAbsences;
 
 function abs(p: Partial<AbsenceRecue> & { ecueCode: string; modalite: AbsenceRecue["modalite"] }): AbsenceRecue {
   return { statut: "NON_JUSTIFIEE", enregistreeLe: t0, ...p };
@@ -50,11 +63,21 @@ describe("profil école : comportement actuel inchangé", () => {
   });
 });
 
-describe("politique LMD par défaut (matrice FAST/UAM, à confirmer)", () => {
+describe("politique LMD : matrice de démonstration lue depuis la configuration (seed)", () => {
+  it("sans configuration : non configuré (null), aucune politique par défaut", () => {
+    expect(politiqueParProfil("UNIVERSITE_LMD")).toBeNull();
+    expect(resoudrePolitiqueAbsences("UNIVERSITE_LMD")).toBeNull();
+    expect(politiqueDepuisMarque({ profilEtablissement: "UNIVERSITE_LMD" })).toBeNull();
+    expect(POLITIQUE_UNIVERSITE_LMD).not.toBeNull();
+  });
+
   it("comptage par ECUE, pas de convocation automatique", () => {
     expect(POLITIQUE_UNIVERSITE_LMD.comptage).toBe("PAR_ECUE");
     expect(POLITIQUE_UNIVERSITE_LMD.autoConvocation).toBe(false);
-    expect(politiqueParProfil("UNIVERSITE_LMD")).toBe(POLITIQUE_UNIVERSITE_LMD);
+    const cfg = configLmd();
+    expect(politiqueDepuisMarque({ profilEtablissement: "UNIVERSITE_LMD", extra: cfg.extra })).toEqual(
+      POLITIQUE_UNIVERSITE_LMD,
+    );
   });
 
   it("CM : suivi facultatif, non comptabilisé", () => {
@@ -110,30 +133,64 @@ describe("politique LMD par défaut (matrice FAST/UAM, à confirmer)", () => {
 });
 
 describe("configuration : rien en dur, surcharges par la marque", () => {
-  it("réglage « suivre les CM » possible par configuration", () => {
-    const p = resoudrePolitiqueAbsences("UNIVERSITE_LMD", { modalites: { CM: { suivi: true, obligatoire: true } } });
-    expect(p.modalites.CM.suivi).toBe(true);
+  it("réglage « suivre les CM » possible par configuration complète", () => {
+    const cfg = configLmd();
+    const surcharge = {
+      ...cfg.extra.politiqueAbsences,
+      modalites: {
+        ...cfg.extra.politiqueAbsences.modalites,
+        CM: { ...cfg.extra.politiqueAbsences.modalites.CM, suivi: true, obligatoire: true },
+      },
+    };
+    const p = resoudrePolitiqueAbsences("UNIVERSITE_LMD", surcharge);
+    expect(p?.modalites.CM.suivi).toBe(true);
     const r = evaluerAbsences([abs({ ecueCode: "MAT3011", modalite: "CM" })], p);
     expect(r.compteurs).toHaveLength(1);
   });
 
   it("surcharge TD : tolérance et délai modifiables par faculté", () => {
+    const cfg = configLmd();
+    const surcharge = {
+      ...cfg.extra.politiqueAbsences,
+      modalites: {
+        ...cfg.extra.politiqueAbsences.modalites,
+        TD: {
+          ...cfg.extra.politiqueAbsences.modalites.TD,
+          toleranceMin: 3,
+          toleranceMax: 4,
+          delaiJustifH: 48,
+        },
+      },
+    };
     const p = politiqueDepuisMarque({
       profilEtablissement: "UNIVERSITE_LMD",
-      extra: { politiqueAbsences: { modalites: { TD: { toleranceMin: 3, toleranceMax: 4, delaiJustifH: 48 } } } },
+      extra: { politiqueAbsences: surcharge },
     });
-    expect(p.modalites.TD.toleranceMin).toBe(3);
-    expect(p.modalites.TD.toleranceMax).toBe(4);
-    expect(p.modalites.TD.delaiJustifH).toBe(48);
+    expect(p?.modalites.TD.toleranceMin).toBe(3);
+    expect(p?.modalites.TD.toleranceMax).toBe(4);
+    expect(p?.modalites.TD.delaiJustifH).toBe(48);
   });
 
-  it("valeurs illisibles : retour au défaut du profil", () => {
-    const p = resoudrePolitiqueAbsences("UNIVERSITE_LMD", {
-      modalites: { TD: { toleranceMin: "x", sanction: "INVENTEE", delaiJustifH: -5 } },
-    });
-    expect(p.modalites.TD.toleranceMin).toBe(2);
-    expect(p.modalites.TD.sanction).toBe("EXCLUSION_EPREUVE");
-    expect(p.modalites.TD.delaiJustifH).toBe(72);
+  it("configuration incomplète ou illisible : non configuré (null), aucun repli sur un défaut", () => {
+    expect(
+      resoudrePolitiqueAbsences("UNIVERSITE_LMD", {
+        modalites: { TD: { toleranceMin: "x", sanction: "INVENTEE", delaiJustifH: -5 } },
+      }),
+    ).toBeNull();
+    const cfg = configLmd();
+    const sansTd = {
+      ...cfg.extra.politiqueAbsences,
+      modalites: { ...cfg.extra.politiqueAbsences.modalites },
+    };
+    delete sansTd.modalites.TD;
+    expect(resoudrePolitiqueAbsences("UNIVERSITE_LMD", sansTd)).toBeNull();
+  });
+
+  it("sans politique : aucune sanction ni compteur calculé", () => {
+    const r = evaluerAbsences(plusieurs(4, { ecueCode: "MAT3011", modalite: "TD" }), null);
+    expect(r.compteurs).toHaveLength(0);
+    expect(r.aDefaillant).toBe(false);
+    expect(r.modulesBloques).toHaveLength(0);
   });
 
   it("tolérance propre à une ECUE prioritaire sur la règle", () => {

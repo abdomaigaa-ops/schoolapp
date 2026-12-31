@@ -732,6 +732,7 @@ async function appliquerSurTables(
     const personalEmail = typeof d.personalEmail === "string" && d.personalEmail.trim()
       ? d.personalEmail.trim()
       : teacher?.personalEmail ?? null;
+    const affiliationsJson = Array.isArray(d.affiliations) ? JSON.stringify(d.affiliations) : null;
     await db.teacher.upsert({
       where: { id },
       create: {
@@ -752,6 +753,7 @@ async function appliquerSurTables(
         faculte: d.faculte ? String(d.faculte) : null,
         departement: d.departement ? String(d.departement) : null,
         periode: d.periode ? String(d.periode) : null,
+        affiliations: affiliationsJson,
       },
       update: {
         teacherNumber: String(d.teacherNumber ?? id),
@@ -767,6 +769,7 @@ async function appliquerSurTables(
         faculte: d.faculte !== undefined ? (d.faculte ? String(d.faculte) : null) : teacher?.faculte ?? null,
         departement: d.departement !== undefined ? (d.departement ? String(d.departement) : null) : teacher?.departement ?? null,
         periode: d.periode !== undefined ? (d.periode ? String(d.periode) : null) : teacher?.periode ?? null,
+        affiliations: d.affiliations !== undefined ? affiliationsJson : teacher?.affiliations ?? null,
         ...(provisoire
           ? { passwordHash: provisoire, mustChangePassword: true, passwordExpiresAt: expiration }
           : {}),

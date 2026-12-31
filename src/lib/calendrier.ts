@@ -2,9 +2,14 @@
  * Calendrier pédagogique : semestre, nombre de semaines, semaine courante et
  * journée de référence. Module client-safe ; les écrans le reçoivent depuis
  * la configuration en base (marque `extra.calendrier`) via `BrandProvider`
- * et les pages serveur. Les valeurs par défaut ne servent qu'au repli si la
- * configuration est absente (tests, base vide).
+ * et les pages serveur.
+ *
+ * Aucune valeur n'est écrite en dur : si la configuration centrale ne fournit
+ * pas un calendrier complet et valide, le calendrier actif est null et les
+ * écrans affichent « Calendrier non configuré ».
  */
+
+import { fuseauValide } from "./fuseau";
 
 export type CalendrierPedagogique = {
   /** Date ISO du lundi de la semaine 1 (« 2026-09-28 »). */
@@ -17,12 +22,8 @@ export type CalendrierPedagogique = {
   dateReference: string;
 };
 
-export const CALENDRIER_DEFAUT: CalendrierPedagogique = {
-  semestreDebut: "2026-09-28",
-  nombreSemaines: 14,
-  semaineCourante: 12,
-  dateReference: "2026-12-17",
-};
+/** Libellé affiché quand le calendrier n'est pas fourni par le central. */
+export const MESSAGE_CALENDRIER_NON_CONFIGURE = "Calendrier non configuré";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -38,58 +39,66 @@ export function dateDepuisIso(value: string): Date {
   return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
 }
 
-export function parseCalendrier(raw: unknown): CalendrierPedagogique {
-  if (!raw || typeof raw !== "object") return CALENDRIER_DEFAUT;
+/**
+ * Lit un calendrier central. Validation stricte : les quatre champs sont
+ * obligatoires et cohérents. Retourne null si le calendrier est absent ou
+ * incomplet (aucune valeur de repli).
+ */
+export function parseCalendrier(raw: unknown): CalendrierPedagogique | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
-  const semestreDebut = dateIsoValide(r.semestreDebut) ?? CALENDRIER_DEFAUT.semestreDebut;
-  const dateReference = dateIsoValide(r.dateReference) ?? CALENDRIER_DEFAUT.dateReference;
+  const semestreDebut = dateIsoValide(r.semestreDebut);
+  const dateReference = dateIsoValide(r.dateReference);
   const nombreRaw = typeof r.nombreSemaines === "number" ? r.nombreSemaines : Number(r.nombreSemaines);
-  const nombreSemaines =
-    Number.isInteger(nombreRaw) && nombreRaw >= 1 && nombreRaw <= 60
-      ? nombreRaw
-      : CALENDRIER_DEFAUT.nombreSemaines;
   const semaineRaw = typeof r.semaineCourante === "number" ? r.semaineCourante : Number(r.semaineCourante);
-  const semaineCourante =
-    Number.isInteger(semaineRaw) && semaineRaw >= 1 && semaineRaw <= nombreSemaines
-      ? semaineRaw
-      : CALENDRIER_DEFAUT.semaineCourante;
-  return { semestreDebut, nombreSemaines, semaineCourante, dateReference };
+  if (!semestreDebut || !dateReference) return null;
+  // Semaines pédagogiques à partir de 1, sans plafond arbitraire.
+  if (!Number.isInteger(nombreRaw) || nombreRaw < 1) return null;
+  if (!Number.isInteger(semaineRaw) || semaineRaw < 1 || semaineRaw > nombreRaw) return null;
+  return { semestreDebut, nombreSemaines: nombreRaw, semaineCourante: semaineRaw, dateReference };
 }
 
 /** Calendrier porté par la marque (configuration en base ou central). */
-export function calendrierDepuisMarque(brand: { extra?: Record<string, unknown> }): CalendrierPedagogique {
+export function calendrierDepuisMarque(brand: {
+  extra?: Record<string, unknown>;
+}): CalendrierPedagogique | null {
   return parseCalendrier(brand.extra?.calendrier);
 }
 
-let actif: CalendrierPedagogique = CALENDRIER_DEFAUT;
+let actif: CalendrierPedagogique | null = null;
 
 /** Pose le calendrier actif pour le rendu courant (serveur et client). */
-export function setCalendrierActif(calendrier: CalendrierPedagogique): void {
+export function setCalendrierActif(calendrier: CalendrierPedagogique | null): void {
   actif = calendrier;
 }
 
-/** Calendrier actif (issu de la configuration en base dès qu'elle est lue). */
-export function getCalendrierActif(): CalendrierPedagogique {
+/** Calendrier actif, ou null s'il n'est pas configuré. */
+export function getCalendrierActif(): CalendrierPedagogique | null {
   return actif;
 }
 
-/** Journée de référence du calendrier actif. */
-export function todayFrom(calendrier: CalendrierPedagogique): Date {
-  return dateDepuisIso(calendrier.dateReference);
+/**
+ * Journée de référence du calendrier. Sans calendrier configuré, la date
+ * du jour est utilisée (donnée d'horloge, pas une date pédagogique).
+ */
+export function todayFrom(calendrier: CalendrierPedagogique | null): Date {
+  return calendrier ? dateDepuisIso(calendrier.dateReference) : new Date();
 }
 
-/** Fuseau de référence de l'établissement (Niger, UTC+1 toute l'année). */
-export const FUSEAU_NIGER = "Africa/Niamey";
-
-export type DateHeureNiger = { date: string; minutes: number };
+export type DateHeureFuseau = { date: string; minutes: number };
 
 /**
- * Date ISO et minutes depuis minuit d'un instant, dans le fuseau du Niger
- * (Africa/Niamey), quel que soit le fuseau du serveur (UTC ou autre).
+ * Date ISO et minutes depuis minuit d'un instant, dans le fuseau configuré
+ * (fourni par le central), quel que soit le fuseau du serveur. Retourne null
+ * si le fuseau est absent ou invalide : aucun fuseau n'est codé en dur.
  */
-export function dateHeureAuNiger(instant: Date = new Date()): DateHeureNiger {
+export function dateHeureDansFuseau(
+  instant: Date,
+  fuseau: string | null | undefined,
+): DateHeureFuseau | null {
+  if (!fuseauValide(fuseau)) return null;
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: FUSEAU_NIGER,
+    timeZone: fuseau,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

@@ -189,22 +189,26 @@ describe("B5 — démo S3, 16 semaines, semaine 1 = lundi 5 octobre 2026, sans p
     expect(semaines.every((s) => s.affichee)).toBe(true);
     const config = documentConfigurationDemo("UNIVERSITE_LMD");
     const calendrier = parseCalendrier(config.extra.calendrier);
+    expect(calendrier).not.toBeNull();
+    if (!calendrier) return;
     expect(calendrier.semestreDebut).toBe("2026-10-05");
     expect(calendrier.nombreSemaines).toBe(16);
     // La semaine ouverte reste celle du 14 au 20 décembre 2026.
-    expect(mondayOfWeek(calendrier.semaineCourante, calendrier).getDate()).toBe(14);
+    expect(mondayOfWeek(calendrier.semaineCourante, calendrier)?.getDate()).toBe(14);
   });
 
   it("les séances de démo gardent leur date : semaine pédagogique 11 = 14–20 décembre 2026", () => {
     const config = documentConfigurationDemo("UNIVERSITE_LMD");
     const calendrier = parseCalendrier(config.extra.calendrier);
+    expect(calendrier).not.toBeNull();
+    if (!calendrier) return;
     setCalendrierActif(calendrier);
     // Les créneaux de démo (enseignant et étudiant) étaient en semaine 12 avec
     // l'ancien début (28 sept.) ; ils sont passés en semaine 11 avec le nouveau
     // début (5 oct.) → même lundi, mêmes dates.
-    expect(mondayOfWeek(11, calendrier).getFullYear()).toBe(2026);
-    expect(mondayOfWeek(11, calendrier).getMonth()).toBe(11);
-    expect(mondayOfWeek(11, calendrier).getDate()).toBe(14);
+    expect(mondayOfWeek(11, calendrier)?.getFullYear()).toBe(2026);
+    expect(mondayOfWeek(11, calendrier)?.getMonth()).toBe(11);
+    expect(mondayOfWeek(11, calendrier)?.getDate()).toBe(14);
     expect(weeklyRangeLabel("2026-12-14", "2026-12-20")).toBe("14 – 20 déc.");
 
     const uam = readFileSync("prisma/seed-uam.mjs", "utf8");

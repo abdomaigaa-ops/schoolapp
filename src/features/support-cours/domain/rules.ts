@@ -1,4 +1,5 @@
 import { analyserCode } from "@/lib/modules";
+import { getFuseauActif } from "@/lib/fuseau";
 
 export const SUPPORT_NAME_MAX_LENGTH = 60;
 export const SUPPORT_UPLOAD_NAME_MAX_LENGTH = 180;
@@ -186,8 +187,9 @@ export function formatTailleFichier(bytes: number | null | undefined): string {
 }
 
 function dateNiameyParts(date: Date) {
+  const fuseau = getFuseauActif();
   const format = new Intl.DateTimeFormat("fr-FR", {
-    timeZone: "Africa/Niamey",
+    ...(fuseau ? { timeZone: fuseau } : {}),
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -197,12 +199,13 @@ function dateNiameyParts(date: Date) {
   return format.formatToParts(date);
 }
 
-/** Date courte à l'heure de Niamey : « 2 déc. » (année ajoutée si différente de l'année de référence). */
+/** Date courte dans le fuseau configuré : « 2 déc. » (année ajoutée si différente de l'année de référence). */
 export function formatDateNiamey(iso: string | Date, referenceYear = new Date().getFullYear()): string {
   const date = typeof iso === "string" ? new Date(iso) : iso;
   if (Number.isNaN(date.getTime())) return "";
+  const fuseau = getFuseauActif();
   const parts = new Intl.DateTimeFormat("fr-FR", {
-    timeZone: "Africa/Niamey",
+    ...(fuseau ? { timeZone: fuseau } : {}),
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -214,7 +217,7 @@ export function formatDateNiamey(iso: string | Date, referenceYear = new Date().
   return String(Number(annee)) === String(referenceYear) ? `${jour} ${mois}.` : `${jour} ${mois}. ${annee}`;
 }
 
-/** Date et heure complètes à Niamey, pour l'attribut title. */
+/** Date et heure complètes dans le fuseau configuré, pour l'attribut title. */
 export function formatDateHeureNiamey(iso: string | Date): string {
   const date = typeof iso === "string" ? new Date(iso) : iso;
   if (Number.isNaN(date.getTime())) return "";
@@ -225,7 +228,7 @@ export function formatDateHeureNiamey(iso: string | Date): string {
   const annee = get("year");
   const heure = get("hour");
   const minute = get("minute");
-  return `${jour} ${mois} ${annee} à ${heure}:${minute} (Niamey)`;
+  return `${jour} ${mois} ${annee} à ${heure}:${minute}`;
 }
 
 export type FileTypeInfo = {

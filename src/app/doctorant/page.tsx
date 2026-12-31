@@ -4,7 +4,7 @@ import { requireStudent } from "@/lib/session";
 import { peut } from "@/features/doctorant/domain/capacites";
 import { getMaThese, getMoi, getSeancesMoi } from "@/features/doctorant/server/moi";
 import { getCalendrierPedagogique } from "@/lib/calendrier-server";
-import { dateDepuisIso } from "@/lib/calendrier";
+import { dateDepuisIso, MESSAGE_CALENDRIER_NON_CONFIGURE } from "@/lib/calendrier";
 import { prochaineSeanceHebdomadaire } from "@/lib/prochain-cours";
 import { shortDayDate } from "@/lib/teacher-schedule";
 import {
@@ -122,7 +122,9 @@ export default async function DoctorantHomePage() {
     ? `Prochain cours : ${shortDayDate(dateDepuisIso(prochaineSeance.date))} ${prochaineSeance.debut} — ${prochaineSeance.ue.replace(/-/g, "")} (${prochaineSeance.salle})`
     : prochaineReunion
       ? `Prochaine réunion de thèse : ${prochaineReunion.date} à ${prochaineReunion.debut} (${prochaineReunion.lieu})`
-      : "Aucune séance ni réunion prévue.";
+      : !calendrier
+        ? MESSAGE_CALENDRIER_NON_CONFIGURE
+        : "Aucune séance ni réunion prévue.";
 
   return (
     <DoctorantAppShell student={student}>

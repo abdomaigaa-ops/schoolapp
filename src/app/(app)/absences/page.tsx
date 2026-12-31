@@ -69,7 +69,7 @@ export default async function AbsencesPage() {
         const base = parId.get(r.id);
         if (!base) return null;
         const modalite = estModalite(r.modalite) ? r.modalite : null;
-        const regle = modalite ? politique.modalites[modalite] : null;
+        const regle = modalite && politique ? politique.modalites[modalite] : null;
         // Échéance propre à CHAQUE absence (enregistrement + délai de la
         // modalité, calculés par le serveur) — pas celle du compteur.
         const echeance = regle ? echeanceJustification(r.enregistreeLe ?? r.date, regle) : null;
@@ -86,7 +86,7 @@ export default async function AbsencesPage() {
           delaiDepasse,
           delaiH: regle ? regle.delaiJustifH : null,
           textePieces: textePiecesLmd(regle ? regle.delaiJustifH : null),
-          texteOriginal: politique.justificatifOriginalRequis
+          texteOriginal: politique?.justificatifOriginalRequis
             ? texteOriginalLmd(regle ? regle.delaiJustifH : null)
             : null,
         };
@@ -97,7 +97,8 @@ export default async function AbsencesPage() {
         program={voc.entetePage(enteteArgs(student, st, year, semester))}
         typesSeance={voc.typesSeance}
         absences={absencesLmd}
-        compteurs={compteurs}
+        compteurs={politique ? compteurs : []}
+        nonConfigure={!politique}
       />
     );
   }

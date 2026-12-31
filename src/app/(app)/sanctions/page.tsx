@@ -24,13 +24,14 @@ export default async function SanctionsPage() {
   // vaut false pour UNIVERSITE_LMD). Le profil école garde son comportement.
   const politique = politiqueDepuisMarque(brand);
   let nonJustified = 0;
-  if (politique.autoConvocation) {
+  const autoConvocation = politique?.autoConvocation ?? false;
+  if (autoConvocation) {
     const absences = await adapter.getAbsences(student.id, year);
     nonJustified = absences.filter((a) => a.status === "NON_JUSTIFIEE").length;
   }
   const threshold = ABSENCES_RULES.disciplineThreshold;
 
-  if (politique.autoConvocation && nonJustified >= threshold) {
+  if (autoConvocation && nonJustified >= threshold) {
     await assurerConvocationAutoEtudiant(student.id, nonJustified, threshold);
   }
 

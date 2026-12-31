@@ -508,10 +508,42 @@ components:
           description: Grille horaire officielle (jours, créneaux, pauses structurés, sans valeur par défaut).
           requis: [idCentral, version, fuseau, jours, creneaux, pauses, valideDu, valideAu]
           facultatifs: [etablissement, faculte, departement, periode]
-          jours: '[idCentral, libelle, ordre] ou entier 1..7'
+          portee: 'Identifiants de portée : etablissement, faculte, departement, periode (optionnels, comparés par égalité).'
+          jours: '[idCentral, libelle, ordre] ou entier 1..6 (lundi à samedi)'
           creneaux: '[idCentral, libelle, debut, fin, ordre]'
           pauses: '[idCentral, libelle, debut, fin, ordre]'
-          sansDefaut: 'fuseau, jours, aucun créneau ni pause par défaut'
+          sansDefaut: 'fuseau, jours, aucun créneau ni pause par défaut; grille absente ou incomplète = « non configuré »'
+        enseignant:
+          requis: [teacherNumber, firstName, lastName, email]
+          facultatifs: [personalEmail, roleCode, gradeCode, accountStatus, profilDonnees, etablissement, faculte, departement, periode, motDePasseProvisoire, motDePasseExpireLe, affiliations]
+          affiliations:
+            description: Liste des rattachements institutionnels de l'enseignant, reçue du central. Sans donnée, aucun rattachement n'est affiché.
+            champs: [facultyId, facultyLabel, departmentId, departmentLabel]
+            note: facultyId et facultyLabel sont des chaînes non vides ; departmentId et departmentLabel sont une chaîne non vide ou null ; liste de 0 à 100 éléments.
+        configuration:
+          requis: [document]
+          politiqueAbsences:
+            description: >-
+              Champs proposés pour la configuration centrale des absences du profil
+              UNIVERSITE_LMD (document.extra.politiqueAbsences). Sans configuration
+              complète, l'écran affiche « non configuré » et aucune sanction n'est
+              calculée. Les valeurs de démonstration vivent uniquement dans le seed.
+            emplacement: document.extra.politiqueAbsences
+            requis: [comptage, modalites, justificatifsRecevables, boursierSuspension, justificatifOriginalRequis, autoConvocation]
+            comptage: [PAR_ECUE, GLOBAL]
+            modalites:
+              requis: [CM, TD, TP, CC, EXAMEN]
+              champsParModalite: [suivi, obligatoire, tolerance, sanction, resultatDefaillant, delaiJustifH, delaiJustif]
+              facultatifs: [toleranceMin, toleranceMax, regleTolerance, neutralisable, rattrapageObligatoire, bloqueCompensation]
+              valeurs:
+                sanction: [AUCUNE, EXCLUSION_EPREUVE, NOTE_ZERO_SEANCE, ZERO_DEVOIR, DEF]
+                regleTolerance: [VOLUME_HORAIRE]
+                delaiJustif: [HEURES, AVANT_DELIBERATION]
+              note: tolerance et delaiJustifH acceptent un entier ou null ; toleranceMin et toleranceMax sont requis si regleTolerance vaut VOLUME_HORAIRE.
+            justificatifsRecevables:
+              type: array
+              items: {type: string, enum: [CERTIFICAT_MEDICAL, ACTE_DECES_PARENT_PROCHE, CONVOCATION_OFFICIELLE]}
+            note: Tout champ manquant ou invalide rend la politique « non configurée » (aucune valeur par défaut inventée).
       x-aConfirmerParLeCentral:
         description: Ces deux points restent à confirmer par le central.
         affectations:
@@ -589,6 +621,8 @@ components:
             inscriptionAnnuelle: [idCentral, studentId, formationId, niveauId, anneeId, statut]
             evaluation: [idCentral, type, version, session, sequence, targetType, targetId, code, course, group, evaluation, responsableId, statut, etudiants, notes]
             grille: [version, fuseau, jours, creneaux, pauses, valideDu, valideAu]
+            enseignant: [teacherNumber, firstName, lastName, email]
+            configuration: [document]
           x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, semaine, periodeSurveillance, campagne, inscriptionAnnuelle]
           x-entityConstraints:
             semaine: 'numero entier 1..60, semestre non vide, dateDebut <= dateFin, affichee booleen'
@@ -598,7 +632,9 @@ components:
             evaluation/note: 'type obligatoire parmi CM, TD, TP, EXAMEN sans defaut; version, session, sequence; targetType UE ou ECUE avec targetId; aucun statut TP par defaut'
             resultat: 'targetType UE ou ECUE avec targetId'
             inscriptionAnnuelle: 'studentId, formationId, niveauId, anneeId obligatoires; statut Active, Suspendue, Annulee ou Cloturee'
-            grille: 'version, fuseau, jours, creneaux, pauses, valideDu et valideAu obligatoires; aucune valeur par defaut; creneaux et pauses structures avec debut < fin; valideDu <= valideAu'
+            grille: 'version, fuseau, jours (1..6), creneaux, pauses, valideDu et valideAu obligatoires; aucune valeur par defaut; portee par identifiants optionnels; creneaux et pauses structures avec debut < fin; valideDu <= valideAu; grille incomplète = non configuré'
+            enseignant: 'affiliations facultatives : liste de {facultyId, facultyLabel, departmentId, departmentLabel}; sans donnée, rien n est affiché'
+            configuration: 'document.extra.politiqueAbsences propose les seuils et règles d absences LMD; sans configuration complète, non configuré et aucune sanction calculée'
           x-entityExamples:
             semaine:
               semestre: S3

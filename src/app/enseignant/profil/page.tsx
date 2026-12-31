@@ -36,12 +36,12 @@ export default async function TeacherProfilePage() {
   const initials = `${teacher.firstName.charAt(0)}${teacher.lastName.charAt(0)}`.toUpperCase();
   const fullName = `${teacher.firstName} ${teacher.lastName}`;
 
-  const structure = brand.extra?.structure as { faculteNom?: string } | undefined;
-  const faculteAffichee = structure?.faculteNom?.trim() || affiliation.faculte;
-
   const gradeCode = (teacher.gradeCode ?? "").trim().toUpperCase();
   const grade = GRADES[gradeCode] ?? TIRET;
 
+  // Rattachement : uniquement les affiliations reçues du central. Sans
+  // donnée, les lignes Faculté et Département(s) ne sont pas affichées.
+  const faculteAffichee = affiliation.faculte?.trim() || null;
   const departements = affiliation.departements.length
     ? affiliation.departements.join(" · ")
     : affiliation.departement;
@@ -53,8 +53,8 @@ export default async function TeacherProfilePage() {
     { label: "Adresse professionnelle", value: teacher.email?.trim() || TIRET },
     { label: "Grade", value: grade },
     { label: "Statut professionnel", value: TIRET },
-    { label: "Faculté", value: faculteAffichee?.trim() || TIRET },
-    { label: "Département(s)", value: departements?.trim() || TIRET },
+    ...(faculteAffichee ? [{ label: "Faculté", value: faculteAffichee }] : []),
+    ...(departements?.trim() ? [{ label: "Département(s)", value: departements.trim() }] : []),
     { label: "Responsabilités administratives", value: TIRET },
   ];
 

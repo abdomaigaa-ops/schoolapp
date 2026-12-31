@@ -45,6 +45,9 @@ export async function deposerJustificatifLmdAction(formData: FormData) {
     }
   }
   const politique = politiqueDepuisMarque(brand);
+  if (!politique) {
+    return { success: false, status: 409, error: "Politique d'absences non configurée." };
+  }
   const res = await deposerJustificatifLmdEtudiant({
     studentId: session.id,
     absenceId,

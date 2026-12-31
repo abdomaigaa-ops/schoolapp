@@ -8,6 +8,7 @@ import { useActionState, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { UiSelect } from "@/components/ui-select";
 import { dateOfSlot, modaliteCourte, shortDayDate, timeRange } from "@/lib/teacher-schedule";
+import { MESSAGE_CALENDRIER_NON_CONFIGURE } from "@/lib/calendrier";
 import type { EdtSlotView } from "@/lib/teacher-schedule";
 import type { EdtStudentRow } from "@/lib/teacher-schedule-server";
 import { enregistrerAppelAction, type AppelActionState } from "../../actions";
@@ -70,7 +71,8 @@ export function AppelView({
   }, [students, query]);
 
   const date = dateOfSlot(slot.week, slot.day);
-  const subtitle = `${slot.course.title} · ${modaliteCourte(slot.kind)} · ${shortDayDate(date)} · ${timeRange(slot.start, slot.end)}`;
+  const dateLabel = date ? shortDayDate(date) : MESSAGE_CALENDRIER_NON_CONFIGURE;
+  const subtitle = `${slot.course.title} · ${modaliteCourte(slot.kind)} · ${dateLabel} · ${timeRange(slot.start, slot.end)}`;
 
   const toggleSearch = () => {
     if (searchOpen) {

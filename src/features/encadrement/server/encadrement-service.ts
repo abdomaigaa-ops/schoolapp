@@ -399,7 +399,9 @@ async function detecterConflit(
   // 1. Cours de l'enseignant.
   for (const slot of slots) {
     if (slot.teacherId !== teacherId) continue;
-    const jour = toIsoDate(dateOfSlot(slot.week, slot.day));
+    const jourDate = dateOfSlot(slot.week, slot.day);
+    if (!jourDate) continue;
+    const jour = toIsoDate(jourDate);
     if (jour !== creneau.date) continue;
     if (!intervallesSeChevauchent(slot.start, slot.end, creneau.debut, creneau.fin)) continue;
     return {
@@ -441,7 +443,9 @@ async function detecterConflit(
     const salle = normaliser(creneau.lieuLibelle);
     for (const slot of slots) {
       if (normaliser(slot.room) !== salle) continue;
-      const jour = toIsoDate(dateOfSlot(slot.week, slot.day));
+      const jourDate = dateOfSlot(slot.week, slot.day);
+      if (!jourDate) continue;
+      const jour = toIsoDate(jourDate);
       if (jour !== creneau.date) continue;
       if (!intervallesSeChevauchent(slot.start, slot.end, creneau.debut, creneau.fin)) continue;
       return {
@@ -745,12 +749,12 @@ export async function getSallesDisponibles(
   for (const libelle of salles) {
     const cible = normaliser(libelle);
     const occupee =
-      slots.some(
-        (s) =>
-          normaliser(s.room) === cible &&
-          toIsoDate(dateOfSlot(s.week, s.day)) === date &&
-          intervallesSeChevauchent(s.start, s.end, debut, fin),
-      ) ||
+      slots.some((s) => {
+        if (normaliser(s.room) !== cible) return false;
+        const jour = dateOfSlot(s.week, s.day);
+        if (!jour) return false;
+        return toIsoDate(jour) === date && intervallesSeChevauchent(s.start, s.end, debut, fin);
+      }) ||
       reunions.some(
         (r) => normaliser(r.lieuLibelle) === cible && intervallesSeChevauchent(r.debut, r.fin, debut, fin),
       );

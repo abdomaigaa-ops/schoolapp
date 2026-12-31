@@ -37,7 +37,7 @@ export async function GET(request: Request) {
 
   const row = await resolveGrilleRow(scope, date);
   if (!row) {
-    return NextResponse.json({ error: "Aucune grille horaire n'est définie pour cette date." }, { status: 404 });
+    return NextResponse.json({ error: "Grille horaire non configurée pour cette date." }, { status: 404 });
   }
 
   // Si la grille change au milieu de la semaine de la date demandée,

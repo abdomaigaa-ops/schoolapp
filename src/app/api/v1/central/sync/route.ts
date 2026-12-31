@@ -369,6 +369,22 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
     if (key in donnees && typeof donnees[key] !== "boolean") return false;
   }
 
+  if (!annulation && entite === "enseignant" && "affiliations" in donnees) {
+    // Affiliations institutionnelles : liste de { facultyId, facultyLabel,
+    // departmentId, departmentLabel }. Sans donnée, aucun rattachement affiché.
+    const affiliations = donnees.affiliations;
+    if (!Array.isArray(affiliations) || affiliations.length > 100) return false;
+    const clesPermises = ["facultyId", "facultyLabel", "departmentId", "departmentLabel"];
+    const texteOuNull = (v: unknown): boolean => v === null || (typeof v === "string" && v.trim().length > 0 && v.length <= MAX_ID_LENGTH);
+    for (const item of affiliations) {
+      if (!estObjet(item)) return false;
+      if (Object.keys(item).some((cle) => !clesPermises.includes(cle))) return false;
+      if (!("facultyId" in item) || typeof item.facultyId !== "string" || !item.facultyId.trim() || item.facultyId.length > MAX_ID_LENGTH) return false;
+      if (!("facultyLabel" in item) || typeof item.facultyLabel !== "string" || !item.facultyLabel.trim() || item.facultyLabel.length > MAX_ID_LENGTH) return false;
+      if (!("departmentId" in item) || !texteOuNull(item.departmentId)) return false;
+      if (!("departmentLabel" in item) || !texteOuNull(item.departmentLabel)) return false;
+    }
+  }
   if (!annulation && (entite === "etudiant" || entite === "compte" || entite === "enseignant")) {
     if (typeof donnees.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donnees.email)) return false;
     if ("personalEmail" in donnees && donnees.personalEmail !== null && (typeof donnees.personalEmail !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donnees.personalEmail))) return false;
@@ -412,13 +428,21 @@ function validerEvenement(value: unknown): value is EvenementEntrantInput {
   }
   if (!annulation && entite === "grille") {
     const jours = donnees.jours;
+    // Jours de la semaine pédagogique : 1 (lundi) à 6 (samedi).
     const jourValide = (j: unknown): boolean => {
-      if (typeof j === "number") return Number.isInteger(j) && j >= 1 && j <= 7;
+      if (typeof j === "number") return Number.isInteger(j) && j >= 1 && j <= 6;
       if (!estObjet(j)) return false;
       if (typeof j.idCentral !== "string" || !j.idCentral.trim()) return false;
       if (typeof j.libelle !== "string" || !j.libelle.trim()) return false;
-      return Number.isInteger(j.ordre) && (j.ordre as number) >= 1 && (j.ordre as number) <= 7;
+      return Number.isInteger(j.ordre) && (j.ordre as number) >= 1 && (j.ordre as number) <= 6;
     };
+    // Portée par identifiants (établissement, faculté, département, période).
+    for (const cle of ["etablissement", "faculte", "departement", "periode"] as const) {
+      const valeur = donnees[cle];
+      if (valeur !== undefined && valeur !== null && (typeof valeur !== "string" || !valeur.trim() || valeur.length > MAX_ID_LENGTH)) {
+        return false;
+      }
+    }
     if (!Array.isArray(jours) || jours.length === 0 || jours.some((j) => !jourValide(j))) return false;
     const trancheValide = (t: unknown): boolean => {
       if (!estObjet(t)) return false;

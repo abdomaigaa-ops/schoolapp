@@ -3,6 +3,7 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
+import { MESSAGE_CALENDRIER_NON_CONFIGURE } from "@/lib/calendrier";
 import { getTeacherSlotDetail } from "@/lib/teacher-schedule-server";
 import {
   audienceLabel,
@@ -40,13 +41,15 @@ export default async function TeacherSessionDetailPage({ params, searchParams }:
   const { slot } = detail;
 
   const date = dateOfSlot(slot.week, slot.day);
-  const today = isSlotToday(slot.week, slot.day);
-  const future = isSlotFuture(slot.week, slot.day);
-  const status = sessionStatus(slot);
+  const dateLabel = date ? longDayDateCapitalized(date) : MESSAGE_CALENDRIER_NON_CONFIGURE;
+  const today = date ? isSlotToday(slot.week, slot.day) : false;
+  const future = date ? isSlotFuture(slot.week, slot.day) : false;
+  const status = date ? sessionStatus(slot) : MESSAGE_CALENDRIER_NON_CONFIGURE;
   const canReport = future && !slot.cancelled;
   const change = slotChange(slot);
   const originLabel = changeOriginLabel(slot.changeOrigin);
-  const oldDate = slot.oldDay !== null ? longDayDateCapitalized(dateOfSlot(slot.week, slot.oldDay)) : null;
+  const oldSlotDate = slot.oldDay !== null ? dateOfSlot(slot.week, slot.oldDay) : null;
+  const oldDate = oldSlotDate ? longDayDateCapitalized(oldSlotDate) : null;
 
   const infoText = today
     ? "Le jour même, le signalement d'un changement ou d'une absence n'est plus possible (délai de 24 h)."
@@ -71,8 +74,8 @@ export default async function TeacherSessionDetailPage({ params, searchParams }:
             <li className={styles.kvRow}>
               <span className={styles.kvLabel}>Date</span>
               <span className={styles.kvValue}>
-                {longDayDateCapitalized(date)}
-                {change === "rescheduled" && oldDate && oldDate !== longDayDateCapitalized(date) ? (
+                {dateLabel}
+                {change === "rescheduled" && oldDate && oldDate !== dateLabel ? (
                   <s className={styles.valueOld}>{oldDate}</s>
                 ) : null}
               </span>
@@ -134,7 +137,7 @@ export default async function TeacherSessionDetailPage({ params, searchParams }:
             </div>
           ) : change === "rescheduled" ? (
             <div className={styles.noticeChanged} role="status">
-              <strong>Séance reportée</strong> : {longDayDateCapitalized(date)} · {timeRange(slot.start, slot.end)}
+              <strong>Séance reportée</strong> : {dateLabel} · {timeRange(slot.start, slot.end)}
               {slot.oldStart && slot.oldEnd ? (
                 <>
                   {" "}

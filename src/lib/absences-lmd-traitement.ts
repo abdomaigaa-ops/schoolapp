@@ -3,8 +3,12 @@ import {
   echeanceJustification,
   evaluerAbsences,
   type ModaliteAbsence,
+  type PolitiqueAbsences,
   type StatutAbsenceLmd,
 } from "./absences-rules";
+
+/** Message affiché quand aucune politique d'absences n'est configurée. */
+export const MESSAGE_POLITIQUE_NON_CONFIGUREE = "Politique d'absences non configurée.";
 import type { PrismaClient } from "@prisma/client";
 
 /**
@@ -188,11 +192,14 @@ type LigneAbsence = {
 async function recalculerCompteursLmd(
   db: Db,
   studentId: string,
-  politique: Parameters<typeof evaluerAbsences>[1],
+  politique: PolitiqueAbsences | null,
   couple: { ecueCode: string; modalite: ModaliteAbsence },
   maintenant: Date,
   consequenceAvantOverride?: string | null,
 ): Promise<{ levee: boolean }> {
+  // Sans configuration : aucune sanction n'est calculée et aucun compteur,
+  // aucune absence ni sanction existante n'est supprimé ou modifié.
+  if (!politique) return { levee: false };
   const lignes: LigneAbsence[] = await db.absence.findMany({
     where: { studentId, annule: false, statutLmd: { not: null } },
     select: { id: true, ecueCode: true, modalite: true, statutLmd: true, enregistreeLe: true, date: true },
@@ -316,7 +323,7 @@ export async function deposerJustificatifLmd(
     absenceId: string;
     motifCode: string;
     nbPieces: number;
-    politique: Parameters<typeof evaluerAbsences>[1];
+    politique: PolitiqueAbsences | null;
     maintenant?: Date;
     /** Dérogation du secrétariat : autorise un dépôt hors délai. */
     derogation?: boolean;
@@ -325,6 +332,9 @@ export async function deposerJustificatifLmd(
   },
 ): Promise<{ ok: boolean; status: number; error?: string }> {
   const maintenant = args.maintenant ?? new Date();
+  if (!args.politique) {
+    return { ok: false, status: 409, error: MESSAGE_POLITIQUE_NON_CONFIGUREE };
+  }
   const absence = await db.absence.findUnique({ where: { id: args.absenceId } });
   if (!absence || absence.annule || absence.studentId !== args.studentId || !absence.ecueCode || !absence.modalite) {
     return { ok: false, status: 404, error: "Absence introuvable." };
@@ -386,12 +396,15 @@ export async function traiterJustificatifLmd(
     absenceId: string;
     decision: "ACCEPTE" | "REFUSE";
     motifRefus?: string;
-    politique: Parameters<typeof evaluerAbsences>[1];
+    politique: PolitiqueAbsences | null;
     maintenant?: Date;
     par?: string;
   },
 ): Promise<{ ok: boolean; status: number; error?: string; levee?: boolean }> {
   const maintenant = args.maintenant ?? new Date();
+  if (!args.politique) {
+    return { ok: false, status: 409, error: MESSAGE_POLITIQUE_NON_CONFIGUREE };
+  }
   const absence = await db.absence.findUnique({ where: { id: args.absenceId } });
   if (!absence || absence.annule || !absence.ecueCode || !absence.modalite) {
     return { ok: false, status: 404, error: "Absence introuvable." };

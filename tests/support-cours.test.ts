@@ -22,6 +22,7 @@ import {
   validateUploadedFileName,
   cheminDestination,
 } from "@/features/support-cours/domain/rules";
+import { setFuseauActif } from "@/lib/fuseau";
 
 describe("Supports de cours — noms et doublons", () => {
   it("accepte un nom de 1 à 60 caractères et retire les espaces autour", () => {
@@ -149,12 +150,14 @@ describe("Supports de cours — droits et suppression", () => {
 });
 
 describe("Supports de cours — affichage", () => {
-  it("garde la date à l'heure de Niamey (UTC+1)", () => {
+  it("garde la date dans le fuseau configuré par le central (UTC+1)", () => {
+    setFuseauActif("Africa/Niamey");
     const reference = 2026;
     expect(formatDateNiamey("2026-12-02T10:00:00Z", reference)).toBe("2 déc.");
     // 23 h 30 UTC le 2 décembre = 00 h 30 le 3 décembre à Niamey.
     expect(formatDateNiamey("2026-12-02T23:30:00Z", reference)).toBe("3 déc.");
     expect(formatDateNiamey("2025-12-02T10:00:00Z", reference)).toBe("2 déc. 2025");
+    setFuseauActif(null);
   });
 
   it("donne une icône et un libellé selon l'extension", () => {

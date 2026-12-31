@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   students: [] as { program: string; level: string }[],
-  teacher: null as { faculte: string | null; departement: string | null; etablissement: string | null } | null,
+  teacher: null as {
+    faculte: string | null;
+    departement: string | null;
+    etablissement: string | null;
+    affiliations?: string | null;
+  } | null,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -25,10 +30,10 @@ vi.mock("@/lib/db", () => ({
 
 import {
   setCalendrierActif,
-  CALENDRIER_DEFAUT,
-  dateHeureAuNiger,
+  dateHeureDansFuseau,
   type CalendrierPedagogique,
 } from "@/lib/calendrier";
+import { setFuseauActif } from "@/lib/fuseau";
 import { prochainCours, prochaineSeanceHebdomadaire } from "@/lib/prochain-cours";
 import { getTeacherAffiliation } from "@/lib/teacher-assignments";
 
@@ -48,7 +53,10 @@ const seances = [
 ];
 
 describe("prochain cours", () => {
-  beforeEach(() => setCalendrierActif(CALENDRIER));
+  beforeEach(() => {
+    setCalendrierActif(CALENDRIER);
+    setFuseauActif(null);
+  });
 
   it("ignore les cours passés, terminés et annulés", () => {
     expect(prochainCours(seances)?.id).toBe("prochaine");
@@ -80,22 +88,34 @@ describe("prochain cours", () => {
   });
 });
 
-describe("prochain cours : heure du Niger (Africa/Niamey)", () => {
-  beforeEach(() => setCalendrierActif(CALENDRIER));
+describe("prochain cours : heure du fuseau configuré (Africa/Niamey)", () => {
+  beforeEach(() => {
+    setCalendrierActif(CALENDRIER);
+    setFuseauActif("Africa/Niamey");
+  });
 
-  it("convertit un instant UTC en date et heure du Niger (UTC+1)", () => {
-    expect(dateHeureAuNiger(new Date("2026-12-17T08:15:00Z"))).toEqual({
+  it("convertit un instant UTC en date et heure du fuseau configuré (UTC+1)", () => {
+    expect(dateHeureDansFuseau(new Date("2026-12-17T08:15:00Z"), "Africa/Niamey")).toEqual({
       date: "2026-12-17",
       minutes: 9 * 60 + 15,
     });
     // 23:30 UTC = 00:30 le lendemain à Niamey.
-    expect(dateHeureAuNiger(new Date("2026-12-17T23:30:00Z"))).toEqual({
+    expect(dateHeureDansFuseau(new Date("2026-12-17T23:30:00Z"), "Africa/Niamey")).toEqual({
       date: "2026-12-18",
       minutes: 30,
     });
+    // Sans fuseau configuré, aucun calcul d'heure locale.
+    expect(dateHeureDansFuseau(new Date("2026-12-17T08:15:00Z"), null)).toBeNull();
   });
 
-  it("compare avec l'heure du Niger, pas avec l'heure UTC du serveur", () => {
+  it("sans fuseau configuré ni instant fourni, la date de référence du calendrier suffit", () => {
+    setFuseauActif(null);
+    expect(prochainCours(seances)?.id).toBe("prochaine");
+    // Avec un instant, le fuseau est obligatoire : rien n'est inventé.
+    expect(prochainCours(seances, CALENDRIER, new Date("2026-12-17T08:45:00Z"))).toBeNull();
+  });
+
+  it("compare avec l'heure du fuseau configuré, pas avec l'heure UTC du serveur", () => {
     // 09:15 UTC = 10:15 à Niamey : le cours 08:00-10:00 est terminé.
     expect(prochainCours(seances, CALENDRIER, new Date("2026-12-17T09:15:00Z"))?.id).toBe("prochaine");
     // 08:45 UTC = 09:45 à Niamey : le cours 08:00-10:00 n'est pas terminé.
@@ -135,7 +155,7 @@ describe("faculté de l'enseignant", () => {
   beforeEach(() => {
     process.env.PROFIL_ETABLISSEMENT = "UNIVERSITE_LMD";
     delete process.env.BRAND_CONFIG_JSON;
-    setCalendrierActif(CALENDRIER_DEFAUT);
+    setCalendrierActif(null);
     m.teacher = null;
     m.students = [];
   });
@@ -148,18 +168,52 @@ describe("faculté de l'enseignant", () => {
     expect(aff.label).toBe("FAC • Département de mathématiques");
   });
 
-  it("la faculté peut venir des étudiants inscrits, sans département inventé", async () => {
+  it("ne déduit plus la faculté depuis les étudiants : champ central absent = vide", async () => {
     m.students = [{ program: "FAC — Licence 2 MPI", level: "Licence 2" }];
     const aff = await getTeacherAffiliation("ens1", "UNIVERSITE_LMD");
-    expect(aff.faculte).toBe("FAC");
+    expect(aff.faculte).toBeNull();
     expect(aff.departement).toBeNull();
-    expect(aff.label).toBe("FAC");
+    expect(aff.label).toBeNull();
   });
 
   it("reste vide sans donnée centrale (aucun « FAST » ni département inventé)", async () => {
     const aff = await getTeacherAffiliation("ens1", "UNIVERSITE_LMD");
     expect(aff.faculte).toBeNull();
     expect(aff.departement).toBeNull();
+    expect(aff.label).toBeNull();
+  });
+
+  it("lit les affiliations reçues du central (facultyLabel, departmentLabel)", async () => {
+    m.teacher = {
+      faculte: null,
+      departement: null,
+      etablissement: null,
+      affiliations: JSON.stringify([
+        {
+          facultyId: "fac-1",
+          facultyLabel: "Faculté des Sciences",
+          departmentId: "dep-1",
+          departmentLabel: "Département de mathématiques",
+        },
+        {
+          facultyId: "fac-2",
+          facultyLabel: "Faculté des Lettres",
+          departmentId: "dep-2",
+          departmentLabel: "Département de physique",
+        },
+      ]),
+    };
+    const aff = await getTeacherAffiliation("ens1", "UNIVERSITE_LMD");
+    expect(aff.faculte).toBe("Faculté des Sciences • Faculté des Lettres");
+    expect(aff.departements).toEqual(["Département de mathématiques", "Département de physique"]);
+    expect(aff.label).toBe(
+      "Faculté des Sciences • Faculté des Lettres • Département de mathématiques • Département de physique",
+    );
+  });
+
+  it("affiliations vides ou illisibles : aucun rattachement affiché", async () => {
+    m.teacher = { faculte: null, departement: null, etablissement: null, affiliations: "[]" };
+    const aff = await getTeacherAffiliation("ens1", "UNIVERSITE_LMD");
     expect(aff.label).toBeNull();
   });
 });

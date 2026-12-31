@@ -1,15 +1,17 @@
 import {
-  dateHeureAuNiger,
+  dateHeureDansFuseau,
   getCalendrierActif,
   type CalendrierPedagogique,
 } from "./calendrier";
+import { getFuseauActif } from "./fuseau";
 import { dateOfSlot, minutesOf } from "./teacher-schedule";
 
 /**
  * Prochain cours, calculé avec le calendrier actif (issu de la configuration
- * en base) et l'heure du Niger (Africa/Niamey), même si le serveur est en UTC.
+ * centrale) et l'heure dans le fuseau configuré (issu de la grille horaire
+ * reçue). Sans calendrier ou sans fuseau configuré, aucun prochain cours
+ * n'est calculé (null) : aucune date ni heure n'est inventée.
  * Un cours déjà terminé ou annulé n'est jamais renvoyé.
- * Renvoie null s'il n'y a plus de cours à venir.
  */
 export type CreneauCours = {
   week: number;
@@ -43,27 +45,41 @@ function jourSemaineIso(dateIso: string): number {
 }
 
 /**
- * Référence de comparaison : l'instant fourni converti en heure du Niger,
- * sinon la date de référence du calendrier à midi (heure du Niger).
+ * Référence de comparaison : l'instant fourni converti dans le fuseau
+ * configuré, sinon la date de référence du calendrier à midi.
+ * Retourne null si le calendrier (ou le fuseau pour un instant fourni) manque.
  */
 export function referenceCours(
-  calendrier: CalendrierPedagogique = getCalendrierActif(),
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
   maintenant?: Date,
-): ReferenceCours {
-  if (maintenant) return dateHeureAuNiger(maintenant);
+  fuseau: string | null = getFuseauActif(),
+): ReferenceCours | null {
+  if (maintenant) return dateHeureDansFuseau(maintenant, fuseau);
+  if (!calendrier) return null;
   return { date: calendrier.dateReference, minutes: 12 * 60 };
+}
+
+function dateIsoCreneau(
+  creneau: CreneauCours,
+  calendrier: CalendrierPedagogique | null,
+): string {
+  const date = dateOfSlot(creneau.week, creneau.day, calendrier);
+  return date ? isoDate(date) : "";
 }
 
 export function prochainCours<T extends CreneauCours>(
   creneaux: T[],
-  calendrier: CalendrierPedagogique = getCalendrierActif(),
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
   maintenant?: Date,
+  fuseau: string | null = getFuseauActif(),
 ): T | null {
-  const reference = referenceCours(calendrier, maintenant);
+  const reference = referenceCours(calendrier, maintenant, fuseau);
+  if (!reference) return null;
 
   const aVenir = creneaux.filter((creneau) => {
     if (creneau.cancelled) return false;
-    const date = isoDate(dateOfSlot(creneau.week, creneau.day, calendrier));
+    const date = dateIsoCreneau(creneau, calendrier);
+    if (!date) return false;
     if (date > reference.date) return true;
     if (date === reference.date) return minutesOf(creneau.end) > reference.minutes;
     return false;
@@ -71,8 +87,8 @@ export function prochainCours<T extends CreneauCours>(
 
   if (aVenir.length === 0) return null;
   aVenir.sort((a, b) => {
-    const da = isoDate(dateOfSlot(a.week, a.day, calendrier));
-    const db = isoDate(dateOfSlot(b.week, b.day, calendrier));
+    const da = dateIsoCreneau(a, calendrier);
+    const db = dateIsoCreneau(b, calendrier);
     if (da !== db) return da.localeCompare(db);
     return minutesOf(a.start) - minutesOf(b.start);
   });
@@ -97,15 +113,18 @@ const JOURS_SEMAINE: Record<string, number> = {
 
 /**
  * Prochaine occurrence d'une séance hebdomadaire (séances doctorant), à partir
- * de la date de référence et de l'heure du Niger. Renvoie la séance avec sa
- * date ISO, ou null si la liste ne contient aucune séance valide.
+ * de la date de référence et de l'heure dans le fuseau configuré. Renvoie la
+ * séance avec sa date ISO, ou null si le calendrier manque ou si la liste ne
+ * contient aucune séance valide.
  */
 export function prochaineSeanceHebdomadaire<T extends CreneauHebdomadaire>(
   seances: T[],
-  calendrier: CalendrierPedagogique = getCalendrierActif(),
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
   maintenant?: Date,
+  fuseau: string | null = getFuseauActif(),
 ): (T & { date: string }) | null {
-  const reference = referenceCours(calendrier, maintenant);
+  const reference = referenceCours(calendrier, maintenant, fuseau);
+  if (!reference) return null;
   const jourReference = jourSemaineIso(reference.date);
   const candidates: (T & { date: string })[] = [];
   for (const seance of seances) {

@@ -12,7 +12,13 @@ import {
   weeklyRangeLabel,
   weekOptionLabel,
 } from "@/lib/teacher-schedule";
-import { dateDepuisIso, getCalendrierActif, todayFrom } from "@/lib/calendrier";
+import {
+  dateDepuisIso,
+  getCalendrierActif,
+  MESSAGE_CALENDRIER_NON_CONFIGURE,
+  todayFrom,
+} from "@/lib/calendrier";
+import { setFuseauActif } from "@/lib/fuseau";
 import type { SemainePedagogiqueView } from "@/lib/semaines"
 import {
   CRENEAU_HEIGHT,
@@ -164,6 +170,9 @@ export function EmploiDuTempsView({
   const calendrier = getCalendrierActif();
   // B4 : la liste des semaines vient du central. On n'affiche que les
   // semaines reçues comme affichées ; le numéro est celui reçu (1 à N).
+  // Semaines : liste reçue du central en priorité. Sans liste reçue, seules
+  // les semaines d'un calendrier central configuré sont proposées ; sinon
+  // aucune semaine n'est inventée (« Calendrier non configuré »).
   const weeks = useMemo(
     () =>
       semaines && semaines.length > 0
@@ -173,14 +182,16 @@ export function EmploiDuTempsView({
             displayLabel: `Semaine ${s.numero}`,
             dateDebut: s.dateDebut,
           }))
-        : Array.from({ length: calendrier.nombreSemaines }, (_, i) => {
-            const value = i + 1;
-            return { value, label: weekOptionLabel(value, calendrier), displayLabel: `Semaine ${value}` };
-          }),
+        : calendrier
+          ? Array.from({ length: calendrier.nombreSemaines }, (_, i) => {
+              const value = i + 1;
+              return { value, label: weekOptionLabel(value, calendrier), displayLabel: `Semaine ${value}` };
+            })
+          : [],
     [semaines, calendrier],
   );
   const mondayFor = useCallback(
-    (numero: number): Date => {
+    (numero: number): Date | null => {
       const recue = semaines?.find((s) => s.numero === numero);
       if (recue) return dateDepuisIso(recue.dateDebut);
       const option = weeks.find((w) => w.value === numero);
@@ -199,7 +210,7 @@ export function EmploiDuTempsView({
       });
       return trouvee?.numero ?? semaines[0].numero;
     }
-    return calendrier.semaineCourante;
+    return calendrier?.semaineCourante ?? 1;
   }, [semaines, calendrier]);
   const [week, setWeek] = useState(currentWeek);
   const sameDayDate = (a: Date, b: Date) =>
@@ -207,6 +218,7 @@ export function EmploiDuTempsView({
   const [selectedDay, setSelectedDay] = useState<number>(() => {
     const today = todayFrom(calendrier);
     const lundi = mondayFor(currentWeek);
+    if (!lundi) return 1;
     const jour = EDT_DAYS.find((day) => sameDayDate(addDays(lundi, day.day - 1), today));
     return jour?.day ?? 1;
   });
@@ -224,6 +236,10 @@ export function EmploiDuTempsView({
   const loadData = useCallback(async (targetWeek: number, options?: { silent?: boolean; forceGrid?: boolean }) => {
     const silent = Boolean(options?.silent);
     const monday = mondayFor(targetWeek);
+    if (!monday) {
+      setLoading(false);
+      return;
+    }
     const date = toIsoDate(monday);
     const semaine = isoWeekKey(monday);
     const requestId = ++requestIdRef.current;
@@ -266,6 +282,8 @@ export function EmploiDuTempsView({
         }
         if (!isGrilleResponse(parsed)) throw new EdtLoadError("invalid");
         nextGrille = parsed;
+        // Fuseau horaire fourni par la grille reçue du central (jamais en dur).
+        setFuseauActif(parsed.fuseau);
         const etag = gridResponse.headers.get("ETag");
         if (etag) etagRef.current = etag;
         gridWeekRef.current = semaine;
@@ -306,6 +324,10 @@ export function EmploiDuTempsView({
   useEffect(() => {
     const today = todayFrom(calendrier);
     const lundi = mondayFor(week);
+    if (!lundi) {
+      setSelectedDay(1);
+      return;
+    }
     const jour = EDT_DAYS.find((d) => sameDayDate(addDays(lundi, d.day - 1), today));
     setSelectedDay(jour?.day ?? 1);
   }, [week, mondayFor, calendrier]);
@@ -344,6 +366,7 @@ export function EmploiDuTempsView({
 
   const monday = useMemo(() => mondayFor(week), [week, mondayFor]);
   const sectionLabel = (day: number): string => {
+    if (!monday) return "";
     const date = addDays(monday, day - 1);
     const today = todayFrom(calendrier);
     if (sameDayDate(date, today)) return `Aujourd'hui · ${longDayDate(date)}`;
@@ -370,6 +393,13 @@ export function EmploiDuTempsView({
   const jours = grille?.jours ?? [];
   const columnsTemplate = `${HOURS_COLUMN_WIDTH}px repeat(${Math.max(jours.length, 1)}, minmax(0, 1fr))`;
   const renderGrid = () => {
+    if (!monday) {
+      return (
+        <div className={styles.gridError}>
+          <p>{MESSAGE_CALENDRIER_NON_CONFIGURE}.</p>
+        </div>
+      );
+    }
     if (!grille || !layout) return null;
     if (grille.elements.length === 0) {
       return (
@@ -563,8 +593,12 @@ export function EmploiDuTempsView({
         }
       />
 
+      {weeks.length === 0 ? (
+        <p className={styles.emptyWeek}>{MESSAGE_CALENDRIER_NON_CONFIGURE}.</p>
+      ) : null}
+
       <div className={styles.dayTabs} role="tablist" aria-label="Jours de la semaine">
-          {EDT_DAYS.map((day) => {
+          {monday ? EDT_DAYS.map((day) => {
             const date = addDays(monday, day.day - 1);
             const active = selectedDay === day.day;
             return (
@@ -580,7 +614,7 @@ export function EmploiDuTempsView({
                 <span className={styles.dayTabNum}>{date.getDate()}</span>
               </button>
             );
-          })}
+          }) : null}
         </div>
 
       <div className={styles.listScroll}>

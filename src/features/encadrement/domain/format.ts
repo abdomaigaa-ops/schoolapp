@@ -1,9 +1,11 @@
 /**
- * Dates et heures en français, fuseau Africa/Niamey (UTC+1).
+ * Dates et heures en français, dans le fuseau configuré par le central
+ * (`getFuseauActif`, issu de la grille horaire). Aucun fuseau n'est codé en
+ * dur ; sans fuseau configuré, le fuseau local du moteur est utilisé.
  * Fonctions pures, utilisables côté serveur et côté client.
  */
 
-export const FUSEAU_NIAMEY = "Africa/Niamey";
+import { getFuseauActif } from "@/lib/fuseau";
 
 const JOURS_LONGS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const JOURS_COURTS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
@@ -38,23 +40,25 @@ const MOIS_COURTS = [
 
 type DateParts = { year: number; month: number; day: number; hour: number; minute: number; weekday: number };
 
-const partsFormatter =
-  typeof Intl !== "undefined"
-    ? new Intl.DateTimeFormat("en-GB", {
-        timeZone: FUSEAU_NIAMEY,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      })
-    : null;
+function partsFormatter(): Intl.DateTimeFormat | null {
+  if (typeof Intl === "undefined") return null;
+  const fuseau = getFuseauActif();
+  return new Intl.DateTimeFormat("en-GB", {
+    ...(fuseau ? { timeZone: fuseau } : {}),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
 
-/** Parties calendaires d'une Date dans le fuseau Africa/Niamey. */
+/** Parties calendaires d'une Date dans le fuseau actif configuré. */
 export function partsNiamey(date: Date): DateParts {
-  if (partsFormatter) {
-    const parts = partsFormatter.formatToParts(date);
+  const formatter = partsFormatter();
+  if (formatter) {
+    const parts = formatter.formatToParts(date);
     const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
     const year = get("year");
     const month = get("month");

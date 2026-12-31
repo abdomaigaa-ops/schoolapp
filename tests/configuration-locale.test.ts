@@ -78,7 +78,7 @@ describe("configuration de l'établissement en base", () => {
     expect(calendrier.semaineCourante).toBe(12);
     expect(reglesDepuisMarque(brand).seuilValidation).toBe(10);
     // Le calendrier lu en base pilote les calculs de date des écrans.
-    expect(dateOfSlot(12, 4).getDate()).toBe(17);
+    expect(dateOfSlot(12, 4)?.getDate()).toBe(17);
     expect(isSlotToday(12, 4)).toBe(true);
   });
 
@@ -91,8 +91,8 @@ describe("configuration de l'établissement en base", () => {
       },
     });
     await getBrand();
-    expect(dateOfSlot(1, 1).getDate()).toBe(5);
-    expect(dateOfSlot(1, 1).getMonth()).toBe(9);
+    expect(dateOfSlot(1, 1)?.getDate()).toBe(5);
+    expect(dateOfSlot(1, 1)?.getMonth()).toBe(9);
     expect(isSlotToday(12, 4)).toBe(false);
   });
 

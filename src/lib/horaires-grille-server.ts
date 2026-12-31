@@ -40,7 +40,7 @@ function parseJours(raw: string): number[] {
         .map((item) =>
           typeof item === "number" ? item : item && typeof item === "object" ? Number((item as { ordre?: unknown }).ordre) : NaN,
         )
-        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 7);
+        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 6);
     }
   } catch {
     console.warn("[grille] Champ jours invalide :", raw);
@@ -94,6 +94,14 @@ function parseElements(raw: string): GrilleElement[] {
   return [];
 }
 
+/** Vrai si la ligne porte une grille exploitable (fuseau, jours, créneaux/pauses). */
+function rowConfiguree(row: GrilleRow): boolean {
+  if (!row.fuseau || !row.fuseau.trim()) return false;
+  if (parseJours(row.jours).length === 0) return false;
+  const elements = parseStructures(row.creneaux, row.pauses) ?? parseElements(row.elements);
+  return elements.length > 0;
+}
+
 /** Rang de priorité de la portée : période > département > faculté > établissement. */
 function scopeRank(row: GrilleRow): number {
   if (row.periode) return 4;
@@ -122,7 +130,7 @@ export async function resolveGrilleRow(teacher: TeacherScope, date: string): Pro
     },
   })) as GrilleRow[];
 
-  const candidates = rows.filter((row) => rowMatchesScope(row, teacher));
+  const candidates = rows.filter((row) => rowMatchesScope(row, teacher) && rowConfiguree(row));
   if (candidates.length === 0) return null;
   candidates.sort((a, b) => {
     const diff = scopeRank(b) - scopeRank(a);

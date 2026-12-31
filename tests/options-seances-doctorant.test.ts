@@ -55,10 +55,17 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { invalidate } from "@/lib/cache";
-import { setCalendrierActif, CALENDRIER_DEFAUT } from "@/lib/calendrier";
+import { setCalendrierActif, type CalendrierPedagogique } from "@/lib/calendrier";
 import { optionsAccueilPour } from "@/lib/options-accueil";
 import { getCentralClient } from "@/features/doctorant/server/central-client";
 import { getSeancesMoi } from "@/features/doctorant/server/moi";
+
+const CALENDRIER_TEST: CalendrierPedagogique = {
+  semestreDebut: "2026-10-05",
+  nombreSemaines: 16,
+  semaineCourante: 11,
+  dateReference: "2026-12-17",
+};
 
 const CONFIG = {
   profilEtablissement: "UNIVERSITE_LMD",
@@ -120,7 +127,7 @@ describe("4.2 — séances doctorant en base", () => {
     etat.affectations = [];
     etat.seances = [];
     etat.surveillances = [];
-    setCalendrierActif(CALENDRIER_DEFAUT);
+    setCalendrierActif(CALENDRIER_TEST);
     delete process.env.CENTRAL_CLIENT;
     delete g.__uconnectCentralClient;
   });
