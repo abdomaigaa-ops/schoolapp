@@ -23,8 +23,7 @@ jobs:
           echo "0a5631a86d5f18723276bea4372e6f1190f34e87e26dd6f8b543250fe3551359  /tmp/change.patch" | sha256sum -c -
       - name: Appliquer et pousser
         run: |
-          git apply --binary /tmp/change.patch
-          rm -f .github/workflows/sync-db-lot-central.yml
+          git apply --binary --exclude=.github/workflows/sync-db-lot-central.yml /tmp/change.patch
           git config user.name "freebuff"
           git config user.email "freebuff@users.noreply.github.com"
           git add -A
