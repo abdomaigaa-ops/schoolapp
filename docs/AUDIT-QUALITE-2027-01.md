@@ -79,6 +79,20 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | U8 | Majeur | Deux gris de texte secondaire sous le seuil WCAG 1.4.3 AA sur blanc : `#6b7b8c` (4,34:1) et `#68798b` (4,47:1). | 26 fichiers `tsx`/`css` | **Corrigé** — branche `fix/contraste-textes-secondaires` : remplacés par `#5f7083` (5,08:1 sur blanc, 4,86:1 sur `#f8fafc`), 2 tests (calcul + scan) |
 | U9 | Majeur | `.mailPillField`, `.mailObjetInput`, `.mailEditor` supprimaient l'outline sans indicateur de remplacement : aucun repérage clavier dans le composeur de message. | `src/app/globals.css:4048,5225,5300` | **Corrigé** — branche `fix/focus-champs-messagerie` : `outline: 2px solid #1b4b82` au `:focus-visible`, 2 tests |
 
+### 2.6 Parcours encadrement : document déposé par le doctorant et observations (priorité demandée par le propriétaire)
+
+Constat signalé par le propriétaire le 01/01/2027 : quand un doctorant dépose un document,
+l'enseignant qui clique sur ce document voit une fenêtre (modale) qui « ne devait pas être un
+modal » ; elle doit devenir un écran où l'enseignant rédige ses observations et/ou renvoie sa
+réponse par message avec le document joint, pour que le doctorant réponde dans le fil.
+
+| ID | Niveau | Constat | Preuve | État |
+|---|---|---|---|---|
+| F1 | Majeur | Le détail d'un document déposé par le doctorant s'ouvre dans une modale étroite (statut + versions + commentaires + formulaire empilés), sans URL propre : impossible de revenir dessus, de partager ou d'actualiser. Le travail de relecture (lire les versions, rédiger des observations) n'est pas un dialogue secondaire. | `src/features/encadrement/components/document-detail-dialog.tsx:70`, ouverture `documents-view.tsx:669-686`, clic `documents-view.tsx:217,562` | **À corriger — lot prioritaire** (écran dédié) |
+| F2 | Majeur | Les observations de relecture de l'enseignant ne sont pas consultables par le doctorant : `getDocumentsViewEtudiant` transmet bien `commentaires` (`documents-service.ts:767-771` → `documentView`), mais la vue doctorant n'affiche que `statut_label` (`src/app/doctorant/ma-these/documents/documents-view.tsx:222`). La notification envoyée est tronquée à 120 caractères sans le texte complet (`documents-service.ts:489`). La boucle dépôt → observation → correction est ouverte. | `documents-view.tsx` (doctorant) : aucune occurrence de « commentaire » ; `documents-service.ts:489,767` | **À corriger** |
+| F3 | Majeur | Aucun chemin « répondre par message » depuis le document : ni l'écran enseignant ni la messagerie ne permettent de joindre le document d'encadrement (une pièce jointe n'est qu'un fichier téléversé, `messaging-service.ts:534`). Le doctorant ne peut pas répondre dans le fil avec le document en pièce jointe. | `api/client.ts:294` (`televerserFichier`), `mail-service.ts:658-669` | **À corriger** |
+| F4 | Mineur | La validation d'un document (action sensible, réservée au directeur, `documents-service.ts:430-438`) se fait par un simple clic sur un bouton segmenté dans la modale, sans confirmation ni récapitulatif de ce que le doctorant recevra. | `document-detail-dialog.tsx:90-113` | **À corriger** avec l'écran |
+| F5 | Mineur | « Déposer une nouvelle version » depuis la modale de détail ferme celle-ci pour en ouvrir une autre : empilement de dialogues (« Fermer » puis « Déposer »), et l'utilisateur perd le contexte du document consulté. | `documents-view.tsx:675-683` | **À corriger** avec l'écran |
 ### 2.4 Modularité
 
 - `docs/ARCHITECTURE-MODULES.md` est contrôlé par `tests/frontieres-modules.test.ts`
