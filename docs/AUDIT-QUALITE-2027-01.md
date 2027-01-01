@@ -1,0 +1,95 @@
+# Rapport d'audit — qualité, sécurité, charge — janvier 2027
+
+État : **en cours**. Ce document est mis à jour à chaque lot. Chaque constat
+cite un fichier et une ligne ou une commande reproductible. Aucune vitesse ni
+aucune mesure de charge n'est affirmée sans exécution réelle.
+
+## 1. Cadre de l'audit
+
+- Dépôt : `abdomaigaa-ops/schoolapp`, branche de départ `main` = `e68687e`
+  (fusion de `harmonisation` = `5315476`).
+- Environnement local : Windows 11, Node 24.16.0, npm 11.13.0, PostgreSQL 18.6
+  (port 5432). Base `schoolapp` migrée par `npx prisma migrate deploy`
+  (23 migrations, toutes appliquées), puis jeu de départ école
+  (`npm run db:seed` : 2 étudiants). Le miroir `Maiga227/projet-cot-enseignant`
+  n'est pas configuré dans le clone de travail : aucun push possible vers lui.
+- Contrôles exécutés sur `main` :
+  - `npx tsc --noEmit` : OK.
+  - `npm run build` : OK (BUILD_ID `riZpIp7XPrW_sY4bNtghP`).
+  - `npx vitest run` par groupes : 589 tests passés, 0 échec
+    (dont `sync-db`, `lot-central`, `sync-espaces-travail-db` : 78 tests base
+    réels ; `copies-locales` et `documents-officiels` : 14 tests après
+    migration).
+  - `tests/ui-overflow.test.ts` : fichier ignoré, **200 tests en `it.todo`**
+    (40 routes × 5 contrôles : débordement 375/430, erreurs console, actions
+    principales) — jamais exécutés.
+- Limite : pas d'instance réelle du système central C#. Les échanges passent
+  par les simulations existantes (`tests/stubs`, mocks `fetch`). Les mesures de
+  charge sous 20 000 étudiants ne sont **pas encore faites**.
+
+## 2. Constats
+
+Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
+(risque réel ou cible non tenue), **mineur** (qualité, cohérence, dette).
+
+### 2.1 Sécurité
+
+| ID | Niveau | Constat | Preuve | État |
+|---|---|---|---|---|
+| S1 | Bloquant | `markAllReadAction(formData)` lisait `studentId` dans le formulaire sans vérifier la session : tout appelant pouvait marquer comme lues les notifications d'un autre étudiant (IDOR), et l'action ne renvoyait rien (`undefined`). | `src/app/actions.ts:489-495` avant correctif | **Corrigé** — branche `fix/securite-notifications-idor`, test `tests/securite-actions-notifications.test.ts` (3 cas) |
+| S2 | Majeur | Contrôle de clé centrale dupliqué dans 7 routes, en deux variantes (`??` et `\|\|`), comparaison `===` non constante en temps ; une clé `CENTRAL_API_KEY=""` vide rendait `attendue` vide dans les routes en `??`. | `cleValide` dans sync, sortant, copies (×2), documents (×2), épinglage ; `auth-centrale.ts` | **Corrigé en partie** — module unique `src/lib/central/auth.ts` (SHA-256 + `timingSafeEqual`, clé vide toujours refusée), 6 routes + `auth-centrale.ts` migrées ; **reste** `src/app/api/v1/central/documents/route.ts` (copie locale en attente d'accord). Branche `fix/central-key-timing` |
+| S3 | Majeur | Mots de passe : `scryptSync` (scrypt bloquant, paramètres par défaut N=16384) sur la boucle d'événements, appelé jusqu'à 2 fois par tentative de connexion. Sous forte affluence (rentrée, 20 000 étudiants), chaque hachage bloque toutes les requêtes du processus. | `src/lib/password.ts:4-16`, `src/app/actions.ts:112-113` | À faire (passer en `scrypt` asynchrone, mesurer avant/après) |
+| S4 | Majeur | Limites de débit en mémoire, par instance, sans plafond ni expiration des clés : `docRequestTimes` (Map), `justifieSent` (Set), `inflightDocRequests` (Set). Fuite mémoire progressive et inefficaces en multi-instance. | `src/app/actions.ts:364-380`, `src/app/actions.ts:427` | À faire (bornes + purge, ou table) |
+| S5 | Majeur | Connexion : verrouillage de 5 essais / 60 s **par identifiant** uniquement, persisté en base (`LoginAttempt`). Pas de limite par IP ni globale : un attaquant distribué peut tester 5 mots de passe par minute et par compte, et un compte inexistant crée une ligne par identifiant essayé. | `src/app/actions.ts:46-48, 70-80, 123-128` | À auditer / corriger (limite par IP + plafond) |
+| S6 | Mineur | `isSecureRequest()` fait confiance à `x-forwarded-proto` sans vérifier que la requête vient d'un proxy de confiance. | `src/lib/session.ts:23-27` | À documenter (dépend du déploiement) |
+| S7 | Mineur | Série et référence de documents générées avec `Math.random()` ; référence `DOC-xxx` sur 900 valeurs avec 5 tentatives. | `src/app/actions.ts:318-327` | À faire (`randomInt`, référence plus large) |
+| S8 | Mineur | `createNotificationAction` permet à un étudiant connecté de créer une notification pour lui-même avec un texte libre (pas d'impact sur autrui). | `src/app/actions.ts:558-573` | À surveiller |
+| S9 | Mineur | Aucun `middleware.ts`/`proxy.ts` : la protection repose sur chaque page et chaque route. Les routes API vérifiées contrôlent bien une session (échantillon : emploi-du-temps, support de cours, encadrement, messages). | absence de `src/middleware.ts` / `src/proxy.ts` | À confirmer route par route (test systématique) |
+
+### 2.2 Base de données et montée en charge (cible > 20 000 étudiants)
+
+| ID | Niveau | Constat | Preuve | État |
+|---|---|---|---|---|
+| P1 | Majeur | Pas de configuration du pool Prisma ni de délais (`connection_limit`, `pool_timeout`, `statement_timeout`). | `src/lib/db.ts:5` (`new PrismaClient()`) | À faire |
+| P2 | Majeur | Pagination quasi absente : 123 appels `findMany(` dans `src`, 35 occurrences de `take:`/`skip:` au total. Listes notes, surveillances, messagerie, notifications, encadrement à inventorier. | comptage grep (voir §1) | À auditer requête par requête |
+| P3 | Majeur | `docs/CHARGE-HYPOTHESES.md` vise 50 / 200 / 500+ utilisateurs, pas 20 000 étudiants ; aucune mesure n'a été exécutée (le document le dit lui-même). | `docs/CHARGE-HYPOTHESES.md:8-20, 37` | À réviser et mesurer |
+| P4 | Majeur | CI « captures » : démarre le serveur, installe Playwright, mais ne lance aucune spec ; téléverse un dossier `captures/` vide. La recette 3 espaces n'est donc pas vérifiée en CI. | `.github/workflows/harmonisation-ci.yml`, job `captures` | À corriger (lancer Playwright) |
+| P5 | Mineur | `tests/ui-overflow.test.ts` : 200 contrôles déclarés en `it.todo`, fichier ignoré. | `tests/ui-overflow.test.ts:60-64` | À remplacer par les specs Playwright |
+
+### 2.3 Documentation et cohérence
+
+| ID | Niveau | Constat | Preuve | État |
+|---|---|---|---|---|
+| D1 | Majeur | `README.md` disait « Tout le monde travaille et pousse sur `main` », en contradiction avec `docs/WORKFLOW-GIT.md` (push sur `main` suspendu, `harmonisation`, miroir gelé). La section « Base de données locale » décrivait encore SQLite (`dev-lmd.db`). | `README.md` avant correctif, lignes 113-124 | **Corrigé** — `audit/docs-workflow-main`, commit `948e05c` |
+| D2 | Mineur | `docs/INVENTAIRE-ECRANS.md:3` annonce 80 routes ; il y a 81 `page.tsx`. | comptage `find src/app -name page.tsx` | À corriger |
+| D3 | Mineur | `docs/CAPTURES-ESPACES.md` : matrice limitée à 375 / 430 / 1456 px ; cibles demandées : 320, 360, 375, 390, 412, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, zoom 200 %, texte agrandi. | `playwright.config.ts:25-44` | À étendre |
+| D4 | Mineur | `prefers-reduced-motion` présent dans 2 fichiers seulement ; `viewport-fit`/zones sûres dans 1 fichier de configuration, `safe-area-inset` dans 10 fichiers ; `--sep` dans 4 fichiers. | comptage grep | À vérifier écran par écran |
+
+### 2.4 Modularité
+
+- `docs/ARCHITECTURE-MODULES.md` est contrôlé par `tests/frontieres-modules.test.ts`
+  (verts). Dette restante documentée : services `src/lib/*` qui lisent la base
+  (point P1.1). Rien de nouveau signalé à ce stade.
+- La duplication `cleValide` (S2) est un exemple de logique transversale
+  recopiée entre routes : d'autres cas sont à chercher.
+
+## 3. Correctifs livrés (branches dédiées depuis `main`, aucune fusion)
+
+| Branche | Contenu | Contrôles |
+|---|---|---|
+| `audit/docs-workflow-main` | README aligné sur le workflow et sur PostgreSQL | documentation seule |
+| `fix/securite-notifications-idor` | S1 : `markAllReadAction` liée à la session, retour `{ success }`, 3 tests | `tsc`, build, 32 tests ciblés |
+| `fix/central-key-timing` | S2 : module unique `src/lib/central/auth.ts`, 6 routes migrées, `server-only`, 5 tests | `tsc`, build, 133 tests ciblés |
+
+## 4. Travaux suivants (ordre prévu)
+
+1. Terminer S2 (`documents/route.ts`) après accord.
+2. S3 : hachage asynchrone des mots de passe + mesure avant/après.
+3. S4/S5 : limites de débit bornées, par IP et par compte.
+4. P1 : pool Prisma et délais ; P2 : inventaire et pagination des listes.
+5. Responsive : étendre `playwright.config.ts` et les specs à toutes les
+   cibles ; tableau de couverture écran × taille avec preuve.
+6. Charge : scénarios 20 000 étudiants, mesures réelles consignées dans
+   `docs/CHARGE-HYPOTHESES.md`.
+7. CI : faire tourner Playwright dans le job `captures` ; retirer ou convertir
+   les 200 `it.todo`.
