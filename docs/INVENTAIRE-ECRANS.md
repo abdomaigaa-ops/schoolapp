@@ -1,6 +1,6 @@
 # Inventaire des écrans et parcours — trois espaces
 
-Source : `src/app/**/page.tsx` (80 routes) au 28/12/2026, branche `fix/sync-conflict-preserves-db`.
+Source : `src/app/**/page.tsx` (81 routes vérifiées le 01/01/2027 par `find src/app -name page.tsx | wc -l`, branche `main` = `e68687e`).
 Statut de la colonne Retour : à remplir au lot C (aucun verdict sans test).
 
 ## Commun
