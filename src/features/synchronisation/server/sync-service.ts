@@ -1337,18 +1337,30 @@ async function appliquerSurTables(
   }
 }
 
-async function rejouerEnAttente() {
+/** Taille d'une page de rejeu : la file « en_attente » peut compter des milliers d'événements. */
+export const REJEU_LOT_MAX = 200;
+
+export async function rejouerEnAttente() {
   if (rejeuEnCours) return;
   rejeuEnCours = true;
   try {
     let changed = true;
     while (changed) {
       changed = false;
-      const enAttente = await db.syncEvenementEntrant.findMany({
-        where: { statut: "en_attente" },
-        orderBy: { dateReception: "asc" },
-      });
-      for (const row of enAttente) {
+      let apres: string | null = null;
+      for (;;) {
+        const args: Prisma.SyncEvenementEntrantFindManyArgs = {
+          where: { statut: "en_attente" },
+          orderBy: [{ dateReception: "asc" }, { idEvenement: "asc" }],
+          take: REJEU_LOT_MAX,
+        };
+        if (apres) {
+          args.cursor = { idEvenement: apres };
+          args.skip = 1;
+        }
+        const enAttente = await db.syncEvenementEntrant.findMany(args);
+        if (enAttente.length === 0) break;
+        for (const row of enAttente) {
         const e: EvenementEntrantInput = {
           idEvenement: row.idEvenement,
           entite: row.entite,
@@ -1386,6 +1398,9 @@ async function rejouerEnAttente() {
             throw err;
           }
         }
+        }
+        apres = enAttente[enAttente.length - 1].idEvenement;
+        if (enAttente.length < REJEU_LOT_MAX) break;
       }
     }
   } finally {
