@@ -20,8 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Zoom mobile autorisé (WCAG 1.4.4) : pas de maximumScale ni userScalable=false.
   viewportFit: "cover",
   themeColor: UCONNECT_THEME_COLOR,
 };
