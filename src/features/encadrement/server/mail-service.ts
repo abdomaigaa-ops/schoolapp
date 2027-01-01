@@ -1156,13 +1156,26 @@ export type ListMailOptions = {
   limite?: number;
 };
 
+/** Restreint la requête au correspondant demandé (enseignant, encadré ou administration). */
+function whereFilsActeur(acteur: Pick<Acteur, "role" | "id">, sel: SelectionInterne) {
+  const base: { teacherId?: string; studentId?: string; type?: string } =
+    acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id };
+  if (!sel.correspondant) return base;
+  if (sel.correspondant === ADMIN_ID) return { ...base, type: "administration" };
+  return acteur.role === "enseignant"
+    ? { ...base, type: "encadre", studentId: sel.correspondant }
+    : { ...base, type: "encadre", teacherId: sel.correspondant };
+}
+
+// Contexte vide : les compteurs n'affichent aucun nom d'identité.
+const CTX_SANS_IDENTITES: ContexteIdentites = { students: new Map(), teachers: new Map() };
+
 async function chargerFilsActeur(
   acteur: Pick<Acteur, "role" | "id">,
   sel: SelectionInterne,
 ): Promise<{ tous: FilResume[]; ctx: ContexteIdentites; maintenant: Date }> {
-  const where = acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id };
   const convs = (await db.conversation.findMany({
-    where,
+    where: whereFilsActeur(acteur, sel),
     include: INCLUDE_FIL,
     orderBy: [{ lastMessageAt: "desc" }],
   })) as unknown as ConvChargee[];
@@ -1178,6 +1191,86 @@ async function chargerFilsActeur(
     return tb - ta;
   });
   return { tous: resumes, ctx, maintenant };
+}
+
+// Compteurs de dossiers : seules les colonnes utiles au décompte sont lues.
+const SELECT_CONV_COMPTEURS = {
+  type: true,
+  teacherId: true,
+  studentId: true,
+  teacherFolder: true,
+  studentFolder: true,
+  teacherStarred: true,
+  studentStarred: true,
+  lastMessageAt: true,
+  messages: {
+    orderBy: [{ creeLe: "asc" as const }, { id: "asc" as const }],
+    select: { auteurRole: true, statut: true, creeLe: true },
+  },
+  encadrement: { select: { id: true, niveau: true, annee: true } },
+};
+
+async function chargerConvsCompteurs(acteur: Pick<Acteur, "role" | "id">): Promise<ConvChargee[]> {
+  const where = acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id };
+  return (await db.conversation.findMany({
+    where,
+    select: SELECT_CONV_COMPTEURS,
+    orderBy: [{ lastMessageAt: "desc" }],
+  })) as unknown as ConvChargee[];
+}
+
+// Position d'un fil : sans pièces jointes ni colonnes de copie.
+const SELECT_CONV_POSITION = {
+  id: true,
+  type: true,
+  teacherId: true,
+  studentId: true,
+  encadrementId: true,
+  adminLabel: true,
+  objet: true,
+  teacherFolder: true,
+  studentFolder: true,
+  teacherStarred: true,
+  studentStarred: true,
+  lastMessageAt: true,
+  messages: {
+    orderBy: [{ creeLe: "asc" as const }, { id: "asc" as const }],
+    select: {
+      id: true,
+      auteurRole: true,
+      auteurId: true,
+      texte: true,
+      objet: true,
+      corpsHtml: true,
+      destinataires: true,
+      copie: true,
+      statut: true,
+      creeLe: true,
+    },
+  },
+  encadrement: { select: { id: true, niveau: true, annee: true } },
+};
+
+async function chargerPositionActeur(
+  acteur: Pick<Acteur, "role" | "id">,
+  sel: SelectionInterne,
+): Promise<FilResume[]> {
+  const convs = (await db.conversation.findMany({
+    where: whereFilsActeur(acteur, sel),
+    select: SELECT_CONV_POSITION,
+    orderBy: [{ lastMessageAt: "desc" }],
+  })) as unknown as ConvChargee[];
+  const ctx = await chargerIdentites(convs);
+  const resumes = convs
+    .map((c) => resumeFil(c, acteur, ctx))
+    .filter((r) => r.dernier !== null)
+    .filter((r) => filCorrespond(r, sel, acteur));
+  resumes.sort((a, b) => {
+    const ta = (a.dernier?.creeLe ?? a.conv.lastMessageAt).getTime();
+    const tb = (b.dernier?.creeLe ?? b.conv.lastMessageAt).getTime();
+    return tb - ta;
+  });
+  return resumes;
 }
 
 export async function listThreads(
@@ -1430,7 +1523,7 @@ export async function getThread(
   let precedent: string | null = null;
   let suivant: string | null = null;
   try {
-    const { tous } = await chargerFilsActeur(acteur, sel);
+    const tous = await chargerPositionActeur(acteur, sel);
     const idx = tous.findIndex((r) => r.conv.id === conv.id);
     if (idx >= 0) {
       position = { index: idx + 1, total: tous.length };
@@ -1471,14 +1564,10 @@ export async function getThread(
 export async function getDossiers(acteur: Pick<Acteur, "role" | "id">): Promise<MailCounters> {
   if (acteur.role === "enseignant") await traiterEnvoisProgrammes(acteur.id);
   await purgerBrouillonsSupprimes();
-  const where = acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id };
-  const convs = (await db.conversation.findMany({
-    where,
-    include: INCLUDE_FIL,
-    orderBy: [{ lastMessageAt: "desc" }],
-  })) as unknown as ConvChargee[];
-  const ctx = await chargerIdentites(convs);
-  const resumes = convs.map((c) => resumeFil(c, acteur, ctx)).filter((r) => r.dernier !== null);
+  const convs = await chargerConvsCompteurs(acteur);
+  const resumes = convs
+    .map((c) => resumeFil(c, acteur, CTX_SANS_IDENTITES))
+    .filter((r) => r.dernier !== null);
 
   const dossierCompte = new Map<string, { total: number; non_lus: number }>();
   for (const d of DOSSIERS_MAIL) dossierCompte.set(d.id, { total: 0, non_lus: 0 });
