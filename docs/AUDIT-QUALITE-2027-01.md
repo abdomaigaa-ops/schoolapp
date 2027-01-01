@@ -73,6 +73,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | U2 | En cours | Attributs `aria`/labels des champs et boutons-icônes, contraste, états vide/erreur/chargement, `prefers-reduced-motion` (présent dans 2 fichiers seulement), zones sûres, modales. | à faire écran par écran | En cours |
 | U3 | Mineur | Cibles tactiles : 18 boutons/liens `h-8` (32 px), 5 `h-9` (36 px) sur téléphone/tablette, sous le seuil de 44 px demandé. | comptage des classes sur `<button>`/`<a>` | **Corrigé** — branche `fix/cibles-tactiles-44px` : règle `@media (pointer: coarse)` min-height/min-width 44 px, 3 tests |
 | U4 | Majeur | Le `viewport` impose `maximumScale: 1` et `userScalable: false` : le zoom tactile est bloqué, contraire à WCAG 1.4.4 et à la cible « zoom 200 % ». | `src/app/layout.tsx:23-24` | **Corrigé** — branche `fix/zoom-mobile-acces` : options retirées (largeur, échelle initiale, `viewportFit: cover` conservés), 3 tests |
+| U5 | Mineur | `prefers-reduced-motion` absent pour 3 animations : `.edt-week-menu`, `.ligne-deplacee` (globals.css), `.mailAttachSpinner` (messagerie-fixes.css). | `src/app/globals.css:722,951`, `src/app/messagerie-fixes.css:145` | **Corrigé** — branche `fix/mouvement-reduit` : `animation: none` en mouvement réduit, 3 tests |
 
 ### 2.4 Modularité
 
@@ -113,6 +114,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/titres-pages-metadata` | UI / accessibilité (WCAG 2.4.2) : gabarit de titre dans le layout racine et titre propre pour les 80 pages (avant : un seul titre commun), 3 tests | `tsc`, build sur 81 pages, 3 tests |
 | `fix/cibles-tactiles-44px` | UI : sous `@media (pointer: coarse)`, boutons et liens `h-8`/`h-9`/`!h-9` portés à 44 px de haut et carrés `w-8`/`w-9` à 44 px de large (rendu souris inchangé), 3 tests | `tsc`, build, 3 tests |
 | `fix/zoom-mobile-acces` | UI / accessibilité : zoom mobile autorisé (retrait de `maximumScale: 1` et `userScalable: false` du viewport), 3 tests | `tsc`, build, 3 tests |
+| `fix/mouvement-reduit` | UI : `prefers-reduced-motion` couvre les 3 animations restantes (menu des semaines, ligne déplacée, spinner de pièce jointe), 3 tests | `tsc`, build, 3 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
