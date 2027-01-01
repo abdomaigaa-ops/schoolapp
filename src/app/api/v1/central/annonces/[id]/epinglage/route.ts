@@ -1,19 +1,10 @@
 import { NextResponse } from "next/server";
+import { cleValide } from "@/lib/central/auth";
 import { definirEpinglageAnnonce } from "@/features/annonces/server/annonce-service";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 16 * 1024;
-
-function cleValide(request: Request): boolean {
-  const attendue = process.env.CENTRAL_API_KEY ?? process.env.CENTRAL_SYNC_KEY;
-  if (!attendue) return false;
-  const authorization = request.headers.get("authorization") ?? "";
-  const bearer = authorization.toLowerCase().startsWith("bearer ")
-    ? authorization.slice(7).trim()
-    : "";
-  return (bearer || request.headers.get("x-central-key")) === attendue;
-}
 
 function dateIsoValide(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)) {

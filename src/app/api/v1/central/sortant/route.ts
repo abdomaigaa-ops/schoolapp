@@ -1,16 +1,10 @@
 import { NextResponse } from "next/server";
+import { cleValide } from "@/lib/central/auth";
 import {
   listerAReenvoyer,
   acquitterSortant,
   marquerEnvoyeSortant,
 } from "@/features/synchronisation/server/sync-service";
-
-function cleValide(req: Request): boolean {
-  const header = req.headers.get("authorization") ?? req.headers.get("x-central-key") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : header.trim();
-  const attendue = process.env.CENTRAL_API_KEY ?? process.env.CENTRAL_SYNC_KEY;
-  return Boolean(attendue) && token === attendue;
-}
 
 export async function GET(req: Request) {
   if (!cleValide(req)) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });

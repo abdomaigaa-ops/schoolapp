@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { cleValide } from "@/lib/central/auth";
 import {
   COPIE_LOCALE_MAX_BYTES,
   CopieLocaleErreur,
@@ -22,16 +23,6 @@ const MIMES_AUTORISES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ]);
 const CHAMPS_AUTORISES = new Set(["entite", "idCentral", "version", "sha256", "fichier"]);
-
-function cleValide(request: Request): boolean {
-  const attendue = process.env.CENTRAL_API_KEY ?? process.env.CENTRAL_SYNC_KEY;
-  if (!attendue) return false;
-  const authorization = request.headers.get("authorization") ?? "";
-  const bearer = authorization.toLowerCase().startsWith("bearer ")
-    ? authorization.slice(7).trim()
-    : "";
-  return (bearer || request.headers.get("x-central-key")) === attendue;
-}
 
 function texte(form: FormData, cle: string, max: number): string {
   const valeurs = form.getAll(cle);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cleValide } from "@/lib/central/auth";
 import {
   CopieLocaleErreur,
   annulerCopieLocale,
@@ -6,16 +7,6 @@ import {
 } from "@/features/documents/server/copie-locale";
 
 export const dynamic = "force-dynamic";
-
-function cleValide(request: Request): boolean {
-  const attendue = process.env.CENTRAL_API_KEY ?? process.env.CENTRAL_SYNC_KEY;
-  if (!attendue) return false;
-  const authorization = request.headers.get("authorization") ?? "";
-  const bearer = authorization.toLowerCase().startsWith("bearer ")
-    ? authorization.slice(7).trim()
-    : "";
-  return (bearer || request.headers.get("x-central-key")) === attendue;
-}
 
 export async function DELETE(
   request: Request,

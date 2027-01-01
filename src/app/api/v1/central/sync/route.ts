@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cleValide } from "@/lib/central/auth";
 import { recevoirEvenement } from "@/features/synchronisation/server/sync-service";
 import type { EvenementEntrantInput } from "@/features/synchronisation/server/sync-service";
 
@@ -232,16 +233,6 @@ function dateIsoValide(value: unknown): value is string {
 
 function heureValide(value: unknown): value is string {
   return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-}
-
-function cleValide(request: Request): boolean {
-  const envKey = process.env.CENTRAL_API_KEY || process.env.CENTRAL_SYNC_KEY;
-  if (!envKey) return false;
-  const auth = request.headers.get("authorization") || "";
-  const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : null;
-  const headerKey = request.headers.get("x-central-key");
-  const fournie = bearer || headerKey;
-  return fournie === envKey;
 }
 
 async function lireJsonLimite(

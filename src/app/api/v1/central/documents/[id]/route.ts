@@ -1,20 +1,11 @@
 import { NextResponse } from "next/server";
+import { cleValide } from "@/lib/central/auth";
 import {
   annulerDocumentOfficiel,
   DocumentOfficielErreur,
 } from "@/features/documents/server/document-officiel";
 
 export const dynamic = "force-dynamic";
-
-function cleValide(request: Request): boolean {
-  const attendue = process.env.CENTRAL_API_KEY ?? process.env.CENTRAL_SYNC_KEY;
-  if (!attendue) return false;
-  const authorization = request.headers.get("authorization") ?? "";
-  const bearer = authorization.toLowerCase().startsWith("bearer ")
-    ? authorization.slice(7).trim()
-    : "";
-  return (bearer || request.headers.get("x-central-key")) === attendue;
-}
 
 export async function DELETE(
   request: Request,
