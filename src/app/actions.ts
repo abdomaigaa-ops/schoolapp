@@ -1,6 +1,8 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { randomInt } from "node:crypto";
+import { cookies, headers } from "next/headers";
+import { enregistrerHorodatage } from "@/lib/memoire-bornee";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentStudent, SESSION_COOKIE, isSecureRequest, createStudentSession, revokeCurrentStudentSession } from "@/lib/session";
@@ -47,6 +49,52 @@ import {
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 60_000;
 
+/**
+ * Limitation par adresse cliente (en plus du verrou par identifiant) :
+ * 20 échecs en 10 minutes bloquent la connexion depuis cette adresse.
+ * En mémoire et par instance (voir docs/AUDIT-QUALITE-2027-01.md) ; lue dans
+ * X-Forwarded-For (première valeur) ou X-Real-IP, à ne croire que derrière un
+ * proxy de confiance. Sans en-tête d'adresse, seule la limite par identifiant
+ * s'applique.
+ */
+const ECHECS_IP = new Map<string, number[]>();
+const FENETRE_IP_MS = 10 * 60_000;
+const MAX_ECHECS_IP = 20;
+
+async function adresseClient(): Promise<string> {
+  try {
+    const h = await headers();
+    const forwarded = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim();
+    return forwarded || (h.get("x-real-ip") ?? "").trim() || "inconnue";
+  } catch {
+    return "inconnue";
+  }
+}
+
+function echecsRecentsIp(ip: string, maintenant: number): number[] {
+  if (ip === "inconnue") return [];
+  const tous = ECHECS_IP.get(ip) ?? [];
+  const recents = tous.filter((t) => maintenant - t < FENETRE_IP_MS);
+  if (recents.length !== tous.length) {
+    enregistrerHorodatage(ECHECS_IP, ip, recents, maintenant, FENETRE_IP_MS);
+  }
+  return recents;
+}
+
+function tropDEssaisPourIp(ip: string, maintenant: number): boolean {
+  return echecsRecentsIp(ip, maintenant).length >= MAX_ECHECS_IP;
+}
+
+function enregistrerEchecIp(ip: string, maintenant: number): void {
+  if (ip === "inconnue") return;
+  const recents = echecsRecentsIp(ip, maintenant);
+  enregistrerHorodatage(ECHECS_IP, ip, [...recents, maintenant], maintenant, FENETRE_IP_MS);
+}
+
+function effacerEchecsIp(ip: string): void {
+  if (ip !== "inconnue") ECHECS_IP.delete(ip);
+}
+
 export async function loginAction(
   _prev: LoginState,
   formData: FormData,
@@ -70,6 +118,13 @@ export async function loginAction(
   const key = identifiant.toLowerCase();
   const keyUpper = identifiant.toUpperCase();
   const now = Date.now();
+  const ip = await adresseClient();
+  if (tropDEssaisPourIp(ip, now)) {
+    return {
+      error: "Trop de tentatives depuis cette connexion. Réessayez dans quelques minutes.",
+      field: null,
+    };
+  }
   const record = await getTentativeConnexion(key);
   if (record && record.until > now) {
     const seconds = Math.ceil((record.until - now) / 1000);
@@ -125,8 +180,10 @@ export async function loginAction(
     const count = (expired || !record ? 0 : record.count) + 1;
     const until = count >= MAX_ATTEMPTS ? now + LOCK_MS : 0;
     await enregistrerTentativeConnexion(key, count, until);
+    enregistrerEchecIp(ip, now);
     return { error: "Identifiant ou mot de passe incorrect.", field: null };
   }
+  effacerEchecsIp(ip);
 
   // Le numéro enseignant (ex. ENS240001) désigne toujours l'espace enseignant.
   const isTeacher =
@@ -316,14 +373,14 @@ export async function requestDocumentAction(
   const auto = type === "ATTESTATION_INSCRIPTION" && student.enrollmentStatus === "INSCRIT";
   const now = new Date();
   const serial = auto
-    ? `SA-${now.getUTCFullYear()}-${String(100000 + Math.floor(Math.random() * 900000))}`
+    ? `SA-${now.getUTCFullYear()}-${String(100000 + randomInt(900000))}`
     : null;
 
   // Référence unique de type DOC-xxx.
-  let reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
+  let reference = `DOC-${100 + randomInt(900)}`;
   for (let i = 0; i < 5; i++) {
     if (!(await referenceDocumentExiste(reference))) break;
-    reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
+    reference = `DOC-${100 + randomInt(900)}`;
   }
 
   const created = await creerDemandeDocument({
