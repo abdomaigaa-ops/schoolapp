@@ -139,7 +139,10 @@ function surveillanceView(r: {
 async function etudiantsDeEvaluation(r: { id: string; etudiants: string }): Promise<{ id: string; matricule: string; nom: string }[]> {
   const liens = await db.evaluationEtudiant.findMany({
     where: { evaluationId: r.id },
-    include: { student: true },
+    // Identité seule : jamais passwordHash ni les autres colonnes de Student.
+    select: {
+      student: { select: { id: true, studentNumber: true, firstName: true, lastName: true } },
+    },
     orderBy: [{ student: { studentNumber: "asc" } }, { id: "asc" }],
   });
   if (liens.length > 0) {

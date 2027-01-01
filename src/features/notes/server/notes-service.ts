@@ -85,7 +85,10 @@ function etudiantDepuisBrut(e: EtudiantBrut): FeuilleEtudiant {
 export async function getEtudiantsFeuille(evaluationId: string): Promise<FeuilleEtudiant[]> {
   const rows = await db.evaluationEtudiant.findMany({
     where: { evaluationId },
-    include: { student: true },
+    // Identité seule : jamais passwordHash ni les autres colonnes de Student.
+    select: {
+      student: { select: { id: true, studentNumber: true, lastName: true, firstName: true } },
+    },
     orderBy: [{ student: { studentNumber: "asc" } }, { id: "asc" }],
   });
   if (rows.length > 0) {

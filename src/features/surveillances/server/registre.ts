@@ -52,7 +52,10 @@ export async function getEtudiantsRegistreSurveillance(args: {
     },
     include: {
       etudiantsInscrits: {
-        include: { student: true },
+        // Identité seule : jamais passwordHash ni les autres colonnes de Student.
+        select: {
+          student: { select: { id: true, studentNumber: true, lastName: true, firstName: true } },
+        },
         orderBy: [{ student: { studentNumber: "asc" } }, { id: "asc" }],
       },
     },
