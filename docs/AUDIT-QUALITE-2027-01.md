@@ -75,6 +75,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | U4 | Majeur | Le `viewport` impose `maximumScale: 1` et `userScalable: false` : le zoom tactile est bloqué, contraire à WCAG 1.4.4 et à la cible « zoom 200 % ». | `src/app/layout.tsx:23-24` | **Corrigé** — branche `fix/zoom-mobile-acces` : options retirées (largeur, échelle initiale, `viewportFit: cover` conservés), 3 tests |
 | U5 | Mineur | `prefers-reduced-motion` absent pour 3 animations : `.edt-week-menu`, `.ligne-deplacee` (globals.css), `.mailAttachSpinner` (messagerie-fixes.css). | `src/app/globals.css:722,951`, `src/app/messagerie-fixes.css:145` | **Corrigé** — branche `fix/mouvement-reduit` : `animation: none` en mouvement réduit, 3 tests |
 | U6 | Mineur | 5 dialogues `role="dialog"` sans nom accessible (confirmations de notes doctorant/enseignant, modale de pièce jointe) ; la modale de pièce jointe ne se fermait pas avec Échap. | `doctorant-note-sheet.tsx:993,1031`, `teacher-note-sheet.tsx:1003,1040`, `mail-thread-screen.tsx:645` | **Corrigé** — branche `fix/dialogues-nom-accessible` : `aria-labelledby` vers le titre, fermeture Échap, test de scan global |
+| U7 | Mineur | 3 pages doctorant (annonces, détail, supports) avaient un bloc `if (!estDoctorant(student)) { // fallback }` vide et chargeaient les données avant tout refus. | `doctorant/annonces/page.tsx:12`, `doctorant/annonces/[id]/page.tsx:14`, `doctorant/support-de-cours/page.tsx:15` | **Corrigé** — branche `fix/refus-doctorant-explicite` : `forbidden()` avant chargement, 2 tests |
 
 ### 2.4 Modularité
 
@@ -117,6 +118,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/zoom-mobile-acces` | UI / accessibilité : zoom mobile autorisé (retrait de `maximumScale: 1` et `userScalable: false` du viewport), 3 tests | `tsc`, build, 3 tests |
 | `fix/mouvement-reduit` | UI : `prefers-reduced-motion` couvre les 3 animations restantes (menu des semaines, ligne déplacée, spinner de pièce jointe), 3 tests | `tsc`, build, 3 tests |
 | `fix/dialogues-nom-accessible` | UI : 5 dialogues nommés (`aria-labelledby`), modale de pièce jointe fermée par Échap, 2 tests | `tsc`, build, 2 tests |
+| `fix/refus-doctorant-explicite` | UI : refus `forbidden()` explicite sur 3 pages doctorant au lieu de blocs fallback vides, 2 tests | `tsc`, build, 2 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
