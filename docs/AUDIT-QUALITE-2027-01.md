@@ -65,6 +65,13 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | D3 | Mineur | `docs/CAPTURES-ESPACES.md` : matrice limitée à 375 / 430 / 1456 px ; cibles demandées : 320, 360, 375, 390, 412, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, zoom 200 %, texte agrandi. | `playwright.config.ts:25-44` | **Étendu** — branche `test/matrice-responsive` : projet `chromium-matrice`, 16 tailles + zoom 200 % + mouvement réduit + texte agrandi, 35 écrans ; tableau `docs/COUVERTURE-RESPONSIVE.md`. **Preuve d'exécution à produire** (navigateurs non installés sur le poste d'audit) |
 | D4 | Mineur | `prefers-reduced-motion` présent dans 2 fichiers seulement ; `viewport-fit`/zones sûres dans 1 fichier de configuration, `safe-area-inset` dans 10 fichiers ; `--sep` dans 4 fichiers. | comptage grep | À vérifier écran par écran |
 
+### 2.5 Interface et ergonomie
+
+| ID | Niveau | Constat | Preuve | État |
+|---|---|---|---|---|
+| U1 | Majeur | Une seule métadonnée `title` dans tout `src/app` (layout racine) : toutes les pages partagent le même titre d'onglet, critère WCAG 2.4.2 non satisfait. | `src/app/layout.tsx:14` avant correctif | **Corrigé** — branche `fix/titres-pages-metadata` : gabarit `%s — application` + `metadata.title` sur les 80 pages, 3 tests |
+| U2 | À auditer | Attributs `aria`/labels des champs et boutons-icônes, cibles tactiles ≥ 44 px, contraste, états vide/erreur/chargement, `prefers-reduced-motion` (présent dans 2 fichiers seulement), zones sûres, modales. | à faire écran par écran | En cours |
+
 ### 2.4 Modularité
 
 - `docs/ARCHITECTURE-MODULES.md` est contrôlé par `tests/frontieres-modules.test.ts`
@@ -101,6 +108,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/prisma-pool-explicite` | P1 : options de pool et délais explicites (`src/lib/db-pool.ts`), surchargeables par `PRISMA_*`, 3 tests | `tsc`, build, 55 tests (`db-pool-url` + `sync-db` base réelle) |
 | `fix/supprimer-action-notification-libre` | S8 : retrait de `createNotificationAction` (aucun appelant, permettait de créer ses propres notifications), 1 test | `tsc`, build, 11 tests actions |
 | `fix/login-attempt-borne` | S5 : purge des lignes `LoginAttempt` expirées ou anciennes (identifiants inconnus), 2 tests | `tsc`, build, 12 tests (`login-attempt-borne` + `auth-actions`) |
+| `fix/titres-pages-metadata` | UI / accessibilité (WCAG 2.4.2) : gabarit de titre dans le layout racine et titre propre pour les 80 pages (avant : un seul titre commun), 3 tests | `tsc`, build sur 81 pages, 3 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
