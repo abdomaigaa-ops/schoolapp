@@ -1,5 +1,5 @@
 import { EnTetePilote } from "@/components/en-tete-pilote";
-import { notFound } from "next/navigation";
+import { forbidden, notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { estDoctorant } from "@/features/doctorant/server/moi";
 import { getDoctorantAnnouncements, markDoctorantAnnouncementRead } from "@/lib/announcements";
@@ -11,9 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DoctorantAnnonceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const student = await requireStudent();
-  if (!estDoctorant(student)) {
-    // fallback
-  }
+  if (!estDoctorant(student)) forbidden();
   const { id } = await params;
   const items = await getDoctorantAnnouncements(student);
   const a = items.find((x) => x.id === id);

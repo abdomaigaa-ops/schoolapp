@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { estDoctorant, getMoi } from "@/features/doctorant/server/moi";
 import { peut } from "@/features/doctorant/domain/capacites";
@@ -12,9 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DoctorantSupportPage() {
   const student = await requireStudent();
-  if (!estDoctorant(student)) {
-    // fallback: ne devrait pas arriver
-  }
+  if (!estDoctorant(student)) forbidden();
   // Restriction côté serveur : les supports ne sont accessibles qu'avec une
   // affectation active (même règle que l'emploi du temps doctorant).
   const moi = await getMoi(student);

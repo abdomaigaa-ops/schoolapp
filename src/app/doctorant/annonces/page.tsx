@@ -1,3 +1,4 @@
+import { forbidden } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { estDoctorant } from "@/features/doctorant/server/moi";
 import { getDoctorantAnnouncements } from "@/lib/announcements";
@@ -9,9 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DoctorantAnnoncesPage() {
   const student = await requireStudent();
-  if (!estDoctorant(student)) {
-    // fallback
-  }
+  if (!estDoctorant(student)) forbidden();
   const initial = await getDoctorantAnnouncements(student);
   return (
     <DoctorantAppShell student={student}>
