@@ -103,6 +103,16 @@ export function ReunionForm({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
+  // Échap ferme la confirmation d'abandon.
+  useEffect(() => {
+    if (!confirmLeave) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setConfirmLeave(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmLeave]);
+
   const sallesLibres = salles.filter((s) => s.disponible && s.type === "salle").map((s) => s.libelle);
   const hintLieu =
     sallesLibres.length > 4

@@ -109,6 +109,16 @@ export function MailThreadScreen({
     setThread(initialThread);
   }, [initialThread]);
 
+  // Échap ferme la modale « Tout télécharger ».
+  useEffect(() => {
+    if (!modalToutTelecharger) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setModalToutTelecharger(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalToutTelecharger]);
+
   useEffect(() => {
     // Le message demandé (ou le dernier de la conversation) est ouvert
     // directement ; les autres messages restent masqués par défaut.
@@ -642,9 +652,9 @@ export function MailThreadScreen({
                                     aria-label="Fermer"
                                     onClick={() => setModalToutTelecharger(null)}
                                   />
-                                  <div className="mailAttachModal" role="dialog" aria-modal="true">
+                                  <div className="mailAttachModal" role="dialog" aria-modal="true" aria-labelledby="mail-tout-telecharger-titre">
                                     <div className="mailAttachModalHead">
-                                      <span className="mailAttachModalTitle">
+                                      <span className="mailAttachModalTitle" id="mail-tout-telecharger-titre">
                                         Tout télécharger ({m.pieces_jointes.length} fichier{m.pieces_jointes.length > 1 ? "s" : ""})
                                       </span>
                                       <button
