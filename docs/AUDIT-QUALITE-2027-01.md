@@ -44,7 +44,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | S6 | Mineur | `isSecureRequest()` fait confiance à `x-forwarded-proto` sans vérifier que la requête vient d'un proxy de confiance. | `src/lib/session.ts:23-27` | À documenter (dépend du déploiement) |
 | S7 | Mineur | Série et référence de documents générées avec `Math.random()` ; référence `DOC-xxx` sur 900 valeurs avec 5 tentatives. | `src/app/actions.ts:318-327` | **Corrigé** — `crypto.randomInt` pour la série et la référence (`fix/connexion-limite-ip`). Format `DOC-xxx` conservé (compatibilité) ; espace de 900 valeurs à élargir si besoin |
 | S8 | Mineur | `createNotificationAction` permet à un étudiant connecté de créer une notification pour lui-même avec un texte libre (pas d'impact sur autrui). | `src/app/actions.ts:558-573` | À surveiller |
-| S9 | Mineur | Aucun `middleware.ts`/`proxy.ts` : la protection repose sur chaque page et chaque route. Les routes API vérifiées contrôlent bien une session (échantillon : emploi-du-temps, support de cours, encadrement, messages). | absence de `src/middleware.ts` / `src/proxy.ts` | **Pages verrouillées par test** (`fix/gardes-session-pages`, 6 tests) ; reste à confirmer route API par route API (test systématique) |
+| S9 | Mineur | Aucun `middleware.ts`/`proxy.ts` : la protection repose sur chaque page et chaque route. Les routes API vérifiées contrôlent bien une session (échantillon : emploi-du-temps, support de cours, encadrement, messages). | absence de `src/middleware.ts` / `src/proxy.ts` | **Pages et routes API verrouillées par test** (`fix/gardes-session-pages`, 6 tests ; `fix/gardes-session-api`, 105 tests) |
 
 ### 2.2 Base de données et montée en charge (cible > 20 000 étudiants)
 
@@ -94,6 +94,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/mail-listes-bornees` | P2 : fils chargés (500 plus récents), annuaire enseignant (500 triés par nom), `fichierAccessible` ciblé sur les pièces jointes au lieu de charger tous les messages, 4 tests | `tsc`, build, 14 tests messagerie |
 | `fix/encadrements-liste-n-plus-1` | P2 : `listEncadrements` compte les non-lus en un `groupBy` (plus une requête par conversation) et ne charge que l'identité de l'étudiant, 1 test | `tsc`, build, 13 tests encadrement |
 | `fix/gardes-session-pages` | S9 : test statique verrouillant les gardes de session — layout `(app)` (`requireStudent` + renvoi doctorant), pages enseignant (`requireTeacher`), pages doctorant via `DoctorantAppShell` (`forbidden` si non doctorant), changement de mot de passe via session courte, 6 tests | `tsc`, build, 6 tests |
+| `fix/gardes-session-api` | S9 : test statique sur les 104 routes `src/app/api` — session ou clé centrale exigée (seule `v1/niveaux` publique), routes `v1/central` contrôlées via `cleValide`/`cleCentraleValide`, 105 tests | `tsc`, build, 105 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
