@@ -103,6 +103,7 @@ export function DocumentDetailScreen({
     `&document=${encodeURIComponent(courant.id)}`;
 
   const versionCourante = courant.versions.find((v) => v.numero === courant.version_courante) ?? courant.versions[0];
+  const lecteurBase = `/enseignant/encadres/${encodeURIComponent(encadrementId)}/documents/lecteur/${encodeURIComponent(courant.id)}`;
 
   return (
     <section className="page support-page bg-white">
@@ -135,6 +136,12 @@ export function DocumentDetailScreen({
                 Note de la version : {courant.note_version}
               </p>
             ) : null}
+            <a
+              href={lecteurBase}
+              className="mt-3 inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#1B4B89] px-4 text-[13px] font-semibold text-white hover:bg-[#163d70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+            >
+              Ouvrir dans le lecteur
+            </a>
           </div>
 
           {/* Statut de relecture */}
@@ -242,6 +249,13 @@ export function DocumentDetailScreen({
                       {v.note_version ? ` — ${v.note_version}` : ""}
                     </p>
                   </div>
+                  <a
+                    href={`${lecteurBase}?v=${v.numero}`}
+                    aria-label={`Ouvrir ${v.nom_fichier} (${v.libelle}) dans le lecteur`}
+                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#1B4B89] px-3 text-[12px] font-semibold text-white hover:bg-[#163d70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+                  >
+                    Ouvrir
+                  </a>
                   <a
                     href={`/api/v1/documents/${encodeURIComponent(courant.id)}/versions/${v.numero}/fichier`}
                     aria-label={`Télécharger ${v.nom_fichier} (${v.libelle})`}

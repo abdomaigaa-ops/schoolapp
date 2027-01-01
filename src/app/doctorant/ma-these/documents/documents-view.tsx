@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -212,19 +213,31 @@ function FileRow({
 }) {
   const nomFichier =
     doc.versions[0]?.nom_fichier || `${doc.nom}.${(doc.type || "fichier").toLowerCase()}`;
+  const lecteurUrl = `/doctorant/ma-these/documents/lecteur/${encodeURIComponent(doc.id)}`;
   const telechargerUrl = `/api/doctorant/encadrement/documents/${encodeURIComponent(doc.id)}/fichier`;
   return (
     <li className="border-b border-[#e3e8ef] bg-white">
       <div className="flex items-center gap-3 px-4 py-2 md:px-8">
       <IconeFichier nom={nomFichier} />
       <div className="min-w-0 flex-1">
-        <p className="break-words text-[15px] font-bold leading-tight text-[#16202b]">{doc.nom}</p>
+        <Link
+          href={lecteurUrl}
+          className="block rounded break-words text-[15px] font-bold leading-tight text-[#16202b] hover:text-[#1B4B89] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+        >
+          {doc.nom}
+        </Link>
         <p className="mt-0.5 break-words text-[13px] text-[#5f7083]">
           {doc.date_label} · v{doc.version_courante} · {doc.statut_label}
         </p>
       </div>
 
       <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <a
+          href={lecteurUrl}
+          className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-[#1B4B89] px-2.5 text-[12px] font-semibold text-white hover:bg-[#163d70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+        >
+          Ouvrir
+        </a>
         <a
           href={telechargerUrl}
           className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#b9c6d8] bg-white px-2.5 text-[12px] font-semibold text-[#1B4B89] hover:bg-[#f5f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
@@ -523,7 +536,9 @@ export function DoctorantDocumentsView({
   };
 
   const ouvrirMenuFichier = (doc: EncadrementDocumentView, x: number, y: number) => {
+    const lecteurUrl = `/doctorant/ma-these/documents/lecteur/${encodeURIComponent(doc.id)}`;
     const items: SupportMenuItem[] = [
+      { label: "Ouvrir", href: lecteurUrl },
       {
         label: "Télécharger",
         href: `/api/doctorant/encadrement/documents/${encodeURIComponent(doc.id)}/fichier`,
