@@ -8,6 +8,9 @@
   --brand-dark: #133761;
   --bg-page: #f3f5f8;
   --border: #d6dde6;
+  /* Trait séparateur des en-têtes et pieds de page : noir bleuté, net et
+     visible sur blanc comme sur #eef2f7, comme sur l'écran Surveillances. */
+  --sep: #16202b;
   --err-bg: #fce8e6;
   --err-text: #9b221a;
   --grid: rgba(22, 45, 75, 0.09);
@@ -345,15 +348,15 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 /* Séparateur commun : ligne sous l'en-tête et au-dessus du pied de page,
    partout dans les trois espaces, comme à l'écran Surveillances. */
 .page-head {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--sep);
 }
 /* Bandeau d'accueil (tableaux de bord) : même ligne de délimitation
    sous l'en-tête que sur les autres écrans. */
 .dash-hero {
   border-bottom: 1px solid var(--border);
 }
-.page-foot:not(.alertd):not(.ann-alert):not(.notif-alert):not(.prof-cta-block) {
-  border-top: 1px solid var(--border);
+.page-foot:not(.alertd):not(.ann-alert):not(.notif-alert):not(.prof-cta-block):not(.login-foot) {
+  border-top: 1px solid var(--sep);
 }
 
 /* Seule zone défilante d'une page sans tableau (listes, cartes). */

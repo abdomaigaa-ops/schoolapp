@@ -21,7 +21,7 @@ export function EnTetePilote({ title, subtitle, backHref, backParent, right, onB
         boxSizing: "border-box",
         padding: "8px 16px 4px",
         background: "#fff",
-        borderBottom: "1px solid #d6dde6",
+        borderBottom: "1px solid var(--sep)",
         display: "grid",
         gridTemplateColumns: `${backHref ? "auto " : ""}minmax(0, 1fr) auto`,
         gridTemplateRows: "32px 16px",
