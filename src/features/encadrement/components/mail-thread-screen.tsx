@@ -262,8 +262,15 @@ export function MailThreadScreen({
 
   async function marquerNonLu() {
     try {
-      await api.actionFil(thread.id, "non_lu");
-      setThread((t) => ({ ...t, non_lus: Math.max(t.messages.length, 1) }));
+      const res = await api.actionFil(thread.id, "non_lu");
+      if (!res.ok) {
+        setToast({ text: res.message || "Action impossible." });
+        return;
+      }
+      // Le serveur ne remet en non lu que le dernier message reçu : on recharge
+      // le fil pour afficher le compteur exact plutôt qu'une approximation.
+      const r = await api.fil(thread.id, paramsActuels);
+      if (r.ok) setThread(r.data);
       await rafraichirCompteurs();
       setToast({ text: "Marqué comme non lu." });
     } catch {
