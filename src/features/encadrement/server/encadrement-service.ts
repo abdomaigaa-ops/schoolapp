@@ -169,7 +169,8 @@ export async function listEncadrements(
   const rows = await db.encadrement.findMany({
     where: whereRole,
     include: {
-      student: true,
+      // Identité seule : jamais passwordHash ni les autres colonnes de Student.
+      student: { select: { id: true, studentNumber: true, lastName: true, firstName: true } },
       membres: true,
       conversation: {
         include: { messages: { orderBy: [{ creeLe: "desc" }, { id: "desc" }], take: 1 } },
@@ -178,12 +179,23 @@ export async function listEncadrements(
     },
   });
 
-  const nonLusParId = new Map<string, number>();
-  await Promise.all(
-    rows.map(async (r) => {
-      if (r.conversation) nonLusParId.set(r.id, await compterNonLusEnseignant(r.conversation));
-    }),
-  );
+  // Non-lus par conversation en une seule requête groupée (pas une requête par ligne).
+  const nonLusParConversation = new Map<string, number>();
+  const conversationIds = rows
+    .map((r) => r.conversation?.id)
+    .filter((id): id is string => Boolean(id));
+  if (conversationIds.length > 0) {
+    const groupes = await db.message.groupBy({
+      by: ["conversationId"],
+      where: {
+        conversationId: { in: conversationIds },
+        auteurRole: { in: ["encadre", "administration"] },
+        statut: { not: "lu" },
+      },
+      _count: { _all: true },
+    });
+    for (const g of groupes) nonLusParConversation.set(g.conversationId, g._count._all);
+  }
 
   const q = options.q ? normaliser(options.q) : "";
   const niveau = options.niveau && options.niveau !== "tous" ? options.niveau : null;
@@ -191,7 +203,7 @@ export async function listEncadrements(
   let items: EncadreCardView[] = rows.map((r) => {
     const ref = niveauReferentiel(r.niveau);
     const reunion = prochaineReunionDe(r.reunions);
-    const nonLus = nonLusParId.get(r.id) ?? 0;
+    const nonLus = r.conversation ? nonLusParConversation.get(r.conversation.id) ?? 0 : 0;
     const dernierMsg = r.conversation?.messages[0] ?? null;
     const activite = dernierMsg?.creeLe ?? r.conversation?.lastMessageAt ?? r.updatedAt;
     return {
