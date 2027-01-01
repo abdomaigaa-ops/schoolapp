@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { requestDocumentAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
@@ -218,19 +219,33 @@ export function DocumentsView({
               </td>
               <td style={{ verticalAlign: "middle" }}>
                 {r.canDownload ? (
-                  <a
-                    href={`/api/documents/${r.id}/pdf`}
-                    aria-label={`Télécharger ${r.name}, ${r.detail}`}
-                    className="doc-pdf relative inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-1.5 font-semibold text-[#1B4F8F]"
-                    style={{ height: 32, minWidth: 44, fontSize: 12.5, margin: "0 auto" }}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="7 10 12 15 17 10" />
-                      <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
-                    PDF
-                  </a>
+                  <span className="inline-flex flex-wrap items-center justify-center gap-1">
+                    <Link
+                      href={`/documents/lecteur/${r.id}`}
+                      aria-label={`Lire ${r.name}, ${r.detail}`}
+                      className="doc-pdf relative inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-[#1B4F8F] px-1.5 font-semibold text-white"
+                      style={{ height: 32, minWidth: 44, fontSize: 12.5 }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      Lire
+                    </Link>
+                    <a
+                      href={`/api/documents/${r.id}/pdf`}
+                      aria-label={`Télécharger ${r.name}, ${r.detail}`}
+                      className="doc-pdf relative inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-1.5 font-semibold text-[#1B4F8F]"
+                      style={{ height: 32, minWidth: 44, fontSize: 12.5 }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      PDF
+                    </a>
+                  </span>
                 ) : (
                   <span aria-label="Pas encore disponible" style={{ color: "#6B7280" }}>
                     —

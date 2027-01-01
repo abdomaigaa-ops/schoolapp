@@ -2200,5 +2200,44 @@ export async function fichierAccessible(acteur: Pick<Acteur, "role" | "id">, fic
   return false;
 }
 
+/**
+ * Pièces jointes du message auquel appartient ce fichier (barre latérale du
+ * lecteur de documents). 404 fichier inconnu, 403 fichier d'un autre fil.
+ * La recherche cible les messages qui contiennent l'identifiant du fichier
+ * au lieu de charger toute la messagerie du compte.
+ */
+export async function piecesJointesDuMessageDeFichier(
+  acteur: Pick<Acteur, "role" | "id">,
+  fichierId: string,
+): Promise<{ pieces: PieceJointeView[]; conversationId: string | null }> {
+  const fiche = await db.fichierMessage.findUnique({ where: { id: fichierId } });
+  if (!fiche) throw new ErreurApi(404, "FICHIER_INTROUVABLE", "Ce fichier n'existe plus.");
+  const conversations = await db.conversation.findMany({
+    where: acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id },
+    select: {
+      id: true,
+      messages: {
+        where: { piecesJointes: { contains: fichierId } },
+        select: { piecesJointes: true },
+        orderBy: { creeLe: "desc" },
+        take: 5,
+      },
+    },
+  });
+  for (const c of conversations) {
+    for (const m of c.messages) {
+      const pieces = parsePieces(m.piecesJointes);
+      if (pieces.some((x) => x.id === fichierId)) return { pieces, conversationId: c.id };
+    }
+  }
+  if (fiche.uploadedPar === `${acteur.role}:${acteur.id}`) {
+    return {
+      pieces: [{ id: fiche.id, nom: fiche.nom, type: fiche.type, taille: fiche.taille, version: fiche.version }],
+      conversationId: null,
+    };
+  }
+  throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce fichier.");
+}
+
 export { estDossierMail, normaliserDossier, estLibelleMail, normaliserLibelle };
 export type { MailSelection };

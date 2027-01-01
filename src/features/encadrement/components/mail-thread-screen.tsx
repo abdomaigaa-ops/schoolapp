@@ -18,7 +18,7 @@ import {
 } from "./icons";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
-import { ApercuPieceJointe, estPdf, estTexte } from "./mail-attachment-preview";
+import { ApercuPieceJointe } from "./mail-attachment-preview";
 import { MailFooter } from "./ui";
 import { api } from "../api/client";
 import type {
@@ -683,16 +683,16 @@ export function MailThreadScreen({
                           <div className="mailAttachGrid">
                             {m.pieces_jointes.map((p: PieceJointeView) => {
                               const image = estImage(p.nom);
-                              const apercu = image || estPdf(p.nom) || estTexte(p.nom);
                               const url = `/api/v1/fichiers/${encodeURIComponent(p.id)}/contenu`;
+                              // Un clic sur la carte ouvre le document dans le lecteur intégré ;
+                              // le bouton de téléchargement de la carte reste intact.
+                              const lecteurHref = `${basePath}/lecteur/${encodeURIComponent(p.id)}`;
                               return (
                                 <a
                                   key={p.id}
                                   className="mailAttachCard"
-                                  href={apercu ? `${url}?inline=1` : url}
-                                  {...(apercu
-                                    ? { target: "_blank", rel: "noopener noreferrer" }
-                                    : { download: p.nom })}
+                                  href={lecteurHref}
+                                  title={`Ouvrir ${p.nom} dans le lecteur`}
                                   onClick={(e) => {
                                     const t = e.target as HTMLElement;
                                     if (t.closest("button")) {
