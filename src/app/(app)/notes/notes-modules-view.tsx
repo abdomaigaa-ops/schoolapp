@@ -80,6 +80,7 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
   const [open, setOpen] = useState<Anchor | null>(null);
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({});
   const [loading, setLoading] = useState(false);
+  const [statsErreur, setStatsErreur] = useState<string | null>(null);
 
   // Une ligne par module UE : regroupement et calcul au client.
   const modules = useMemo<ModuleAffichage[]>(() => {
@@ -136,9 +137,14 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
     if (statsByCourse[code]) return;
     let cancelled = false;
     setLoading(true);
+    setStatsErreur(null);
     void courseStatsAction(year, semester, code)
       .then((res) => {
-        if (cancelled || !res.success || !res.stats) return;
+        if (cancelled) return;
+        if (!res.success || !res.stats) {
+          setStatsErreur("Impossible de charger les statistiques. Réessayez.");
+          return;
+        }
         setStatsByCourse((prev) => ({ ...prev, [code]: res.stats as CourseStats }));
       })
       .finally(() => {
@@ -545,6 +551,10 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
                   {openStats.count === 0 ? "…" : openStats.count}
                 </dd>
               </dl>
+            ) : statsErreur ? (
+              <p role="alert" className="py-4 text-center text-[0.75rem] text-[#92400E]">
+                {statsErreur}
+              </p>
             ) : (
               <p className="py-4 text-center text-[0.75rem] text-[#5f7083]">
                 Statistiques indisponibles.
