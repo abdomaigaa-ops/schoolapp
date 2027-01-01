@@ -486,12 +486,13 @@ export async function justifyAbsenceAction(formData: FormData) {
   return { success: true, files: entries.length };
 }
 
-export async function markAllReadAction(formData: FormData) {
-  const studentId = String(formData.get("studentId") ?? "");
-  if (!studentId) redirect("/connexion");
-  await marquerToutesNotificationsLues(studentId);
+export async function markAllReadAction(): Promise<{ success: boolean }> {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false };
+  await marquerToutesNotificationsLues(student.id);
   revalidatePath("/notifications");
   revalidatePath("/tableau-de-bord");
+  return { success: true };
 }
 
 // ---------------------------------------------------------------------------
