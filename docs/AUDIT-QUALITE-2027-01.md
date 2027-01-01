@@ -62,7 +62,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 |---|---|---|---|---|
 | D1 | Majeur | `README.md` disait « Tout le monde travaille et pousse sur `main` », en contradiction avec `docs/WORKFLOW-GIT.md` (push sur `main` suspendu, `harmonisation`, miroir gelé). La section « Base de données locale » décrivait encore SQLite (`dev-lmd.db`). | `README.md` avant correctif, lignes 113-124 | **Corrigé** — `audit/docs-workflow-main`, commit `948e05c` |
 | D2 | Mineur | `docs/INVENTAIRE-ECRANS.md:3` annonce 80 routes ; il y a 81 `page.tsx`. | comptage `find src/app -name page.tsx` | **Corrigé** — branche `audit/harmonisation-docs` (81 routes) |
-| D3 | Mineur | `docs/CAPTURES-ESPACES.md` : matrice limitée à 375 / 430 / 1456 px ; cibles demandées : 320, 360, 375, 390, 412, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, zoom 200 %, texte agrandi. | `playwright.config.ts:25-44` | **Étendu** — branche `test/matrice-responsive` : projet `chromium-matrice`, 16 tailles + zoom 200 % + mouvement réduit + texte agrandi, 35 écrans ; tableau `docs/COUVERTURE-RESPONSIVE.md`. **Preuve d'exécution à produire** (navigateurs non installés sur le poste d'audit) |
+| D3 | Mineur | `docs/CAPTURES-ESPACES.md` : matrice limitée à 375 / 430 / 1456 px ; cibles demandées : 320, 360, 375, 390, 412, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, zoom 200 %, texte agrandi. | `playwright.config.ts:25-44` | **Étendu** — branche `test/matrice-responsive` : projet `chromium-matrice`, 16 tailles + zoom 200 % + mouvement réduit + texte agrandi, 35 écrans ; tableau `docs/COUVERTURE-RESPONSIVE.md`. **Prouvé** le 01/01/2027 (`test/matrice-responsive` commit `b928d39`) : 53 tests passés sur serveur local, 0 débordement horizontal ; attente `networkidle` bornée à 3 s (elle ne se terminait jamais sur l'emploi du temps). Réserve : comptes enseignant/doctorant sans jeu UAM complet (états vides), pages partagées et écrans de détail à intégrer |
 | D4 | Mineur | `prefers-reduced-motion` présent dans 2 fichiers seulement ; `viewport-fit`/zones sûres dans 1 fichier de configuration, `safe-area-inset` dans 10 fichiers ; `--sep` dans 4 fichiers. | comptage grep | À vérifier écran par écran |
 
 ### 2.5 Interface et ergonomie
@@ -98,7 +98,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/debit-memoire-borne` | S4 : structures en mémoire bornées, `try/finally` | `tsc`, build, `memoire-bornee` (6) |
 | `audit/harmonisation-docs` | Inventaire 81 routes, hypothèses de charge 20 000 étudiants, pool Prisma documenté | documentation seule |
 | `ci/captures-playwright` | P4 : job CI `captures` exécute réellement Playwright | YAML validé ; poussé (`d608656`) |
-| `test/matrice-responsive` | D3 : matrice responsive 17 tailles × 3 espaces, mouvement réduit, texte agrandi, tableau de couverture | `tsc`, build, `playwright test --list` (53 tests) |
+| `test/matrice-responsive` | D3 : matrice responsive 17 tailles × 3 espaces, mouvement réduit, texte agrandi, tableau de couverture ; attente `networkidle` bornée à 3 s ; preuve du 01/01/2027 consignée | `tsc`, build, **53 tests Playwright exécutés et passés** (serveur local, Chromium) |
 | `fix/connexion-limite-ip` | S5 (partiel) + S7 : limite par IP (20 échecs / 10 min), `randomInt` | `tsc`, build, 20 tests ciblés (3 nouveaux) |
 | `audit/pagination` | P2 (début) : file sortante paginée par curseur (`listerPageSortante`), route `GET /api/v1/central/sortant` avec `limite`/`apres`, 400 explicites, OpenAPI, 4 tests base réelle | `tsc`, build, `pagination-file-sortante-db` + `sync-db` (56 tests) |
 | `fix/notes-feuilles-n-plus-1` | P2 : `getFeuillesEnseignant` ne fait plus une requête complète par feuille ; un seul `groupBy` par évaluation, repli liste JSON legacy, 2 tests | `tsc`, build, 47 tests notes/sync |
@@ -132,9 +132,10 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
    au proxy documentée ; S7 : `randomInt` pour séries et références.
 3. P1 : réglage du pool Prisma selon la mesure ; P2 : inventaire et
    pagination des listes (123 `findMany`).
-4. Responsive : exécuter `tests/e2e/matrice-responsive.spec.ts` avec un
-   serveur et le jeu UAM, puis renseigner `docs/COUVERTURE-RESPONSIVE.md`
-   avec la sortie comme preuve.
+4. ~~Responsive : exécuter la matrice et renseigner la couverture~~ (fait le
+   01/01/2027, `b928d39`, 53 tests passés, 0 débordement). Reste : rejouer la
+   matrice sur le jeu UAM complet (enseignant et doctorant avec données), puis
+   intégrer pages partagées et écrans de détail.
 5. Charge : scénarios 20 000 étudiants, mesures réelles consignées dans
    `docs/CHARGE-HYPOTHESES.md`.
 6. CI : ~~pousser `ci/captures-playwright`~~ (fait) ; retirer ou convertir les
