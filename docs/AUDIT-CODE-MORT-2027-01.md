@@ -61,4 +61,4 @@ tests).
 
 | Lot | Constat | Branche | État |
 |---|---|---|---|
-| C-L1 | C1 + C2 — suppression des deux modules sans appelant | `fix/code-mort-modules` (locale, non poussée : test `f12d6d7`) | **En attente d'accord** — test `tests/code-mort-modules.test.ts` écrit (2 échecs attendus avant suppression) ; la suppression de `src/features/encadrement/domain/messagerie.ts` et `src/lib/central/configuration.ts` a été bloquée par le classificateur auto (auto mode) ; aucune autre action n'a été tentée pour la contourner |
+| C-L1 | C1 + C2 — suppression des deux modules sans appelant | `fix/code-mort-modules` (poussée ; test `f12d6d7`, suppression `69b2c8c`) | **Corrigé** — `src/features/encadrement/domain/messagerie.ts` et `src/lib/central/configuration.ts` supprimés par le propriétaire (`git rm`) ; `tests/code-mort-modules.test.ts` 4/4, `npx tsc --noEmit` 0, `npx next build` OK |
