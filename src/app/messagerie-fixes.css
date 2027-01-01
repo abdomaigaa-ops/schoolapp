@@ -262,3 +262,11 @@
 .mailToastActionBtn:hover {
   background: #1e3a8a;
 }
+
+/* Mouvement réduit : le spinner de pièce jointe devient statique (le texte
+   « Préparation… » porte l'état). */
+@media (prefers-reduced-motion: reduce) {
+  .mailAttachSpinner {
+    animation: none;
+  }
+}

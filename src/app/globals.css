@@ -6914,3 +6914,11 @@ th.entete-v {
   outline-offset: 2px;
 }
 
+
+/* Mouvement réduit : toutes les animations restantes sont désactivées. */
+@media (prefers-reduced-motion: reduce) {
+  .edt-week-menu,
+  .ligne-deplacee {
+    animation: none;
+  }
+}
