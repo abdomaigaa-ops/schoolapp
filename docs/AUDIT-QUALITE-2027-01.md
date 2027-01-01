@@ -152,10 +152,11 @@ réponse par message avec le document joint, pour que le doctorant réponde dans
 | `fix/dialogues-echap-restants` | Écrans E-L1 (E1) : Échap ferme la confirmation d'abandon du formulaire de réunion et la modale « Tout télécharger » ; modale nommée (`aria-labelledby`) ; `tests/dialogues-echap-restants.test.ts` (4 tests) | `tsc`, build, 16 tests dialogues/messagerie/frontières |
 | `fix/notes-stats-echec-visible` | Écrans E-L2 (E2) : échec du chargement des statistiques de cours signalé dans la fiche (`role="alert"`, « Impossible de charger les statistiques. Réessayez. ») dans les deux vues de notes ; `tests/notes-stats-echec-visible.test.ts` (8 tests) | `tsc`, build, 20 tests notes/frontières/gardes |
 | `fix/documents-rafraichir-echec` | Écrans E-L3 (E3) : échec du rafraîchissement du dossier documents (doctorant) signalé (`role="alert"`) avec bouton « Réessayer » au lieu d'une liste périmée silencieuse ; `tests/documents-rafraichir-echec.test.ts` (3 tests) | `tsc`, build, 16 tests documents/messagerie/frontières |
+| `fix/marques-lu-echec-visible` | Écrans E-L4 (E4) : le marquage « lu » des annonces signale son échec par un toast (helper `marquerLue`, « Tout marquer comme lu » compris) ; côté notifications, l'échec rétablit l'état non lu et le compteur et affiche une alerte `role="alert"` ; `tests/marques-lu-echec-visible.test.ts` (4 tests) | `tsc`, build, 16 tests annonces/notifications/frontières |
 
 ## 4. Travaux suivants (ordre prévu)
 
-0. ~~Audit de la messagerie et correctifs L1-L6~~ (fait, `audit/messagerie-2027-01`, `docs/AUDIT-MESSAGERIE-2027-01.md`). ~~Extension de l'audit aux autres écrans~~ (fait, `audit/ecrans-2027-01`, `docs/AUDIT-ECRANS-2027-01.md`, lots E-L1 à E-L3 livrés). Reste ouvert : E4 (marquage « lu » sans retour d'échec dans annonces et notifications, mineur).
+0. ~~Audit de la messagerie et correctifs L1-L6~~ (fait, `audit/messagerie-2027-01`, `docs/AUDIT-MESSAGERIE-2027-01.md`). ~~Extension de l'audit aux autres écrans~~ (fait, `audit/ecrans-2027-01`, `docs/AUDIT-ECRANS-2027-01.md`, lots E-L1 à E-L3 livrés). Tous les constats E1-E4 sont corrigés (E-L1 à E-L4).
 
 1. ~~S2~~ (terminé, `fix/central-key-timing`), ~~S3~~ (`fix/password-async`),
    ~~S4~~ (`fix/debit-memoire-borne`).
