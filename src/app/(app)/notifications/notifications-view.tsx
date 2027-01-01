@@ -197,6 +197,7 @@ export function NotificationsView({
   const [unreadTotal, setUnreadTotal] = useState(initialUnreadTotal);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState>(null);
+  const [erreurLecture, setErreurLecture] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -283,12 +284,22 @@ export function NotificationsView({
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
       setUnreadTotal((u) => Math.max(0, u - 1));
       announceUnread(Math.max(0, unreadTotal - 1));
-      void markNotificationReadAction(n.id).then((res) => {
-        if (res.success) {
-          announceUnread(res.unread);
-          setUnreadTotal(res.unread);
-        }
-      });
+      const echouer = () => {
+        setErreurLecture("La notification n'a pas pu être marquée comme lue.");
+        setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: false } : x)));
+        setUnreadTotal((u) => u + 1);
+      };
+      void markNotificationReadAction(n.id)
+        .then((res) => {
+          if (res.success) {
+            setErreurLecture(null);
+            announceUnread(res.unread);
+            setUnreadTotal(res.unread);
+          } else {
+            echouer();
+          }
+        })
+        .catch(echouer);
     }
     const cible = hrefPourEspace(n.href, space);
     if (cible) router.push(cible);
@@ -585,6 +596,12 @@ export function NotificationsView({
             Lire <span aria-hidden="true">›</span>
           </button>
         </div>
+      )}
+
+      {erreurLecture && (
+        <p role="alert" className="px-4 py-2 text-center text-[13px] text-[#B42318]">
+          {erreurLecture}
+        </p>
       )}
 
       {/* Toast annulable 6 s */}

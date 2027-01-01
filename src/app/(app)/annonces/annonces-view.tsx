@@ -131,7 +131,19 @@ export function AnnoncesView({
     const res = markAllReadAction ? await markAllReadAction() : await markAllAnnouncementsReadAction();
     if (res.success) {
       setItems((prev) => prev.map((x) => ({ ...x, read: true })));
+    } else {
+      setToast("Les annonces n'ont pas pu être marquées comme lues.");
     }
+  };
+
+  // Marque une annonce lue et signale un éventuel échec au lieu de l'ignorer.
+  const marquerLue = (id: string) => {
+    const promesse = markReadAction ? markReadAction(id) : markAnnouncementReadAction(id);
+    void promesse
+      .then((r) => {
+        if (!r.success) setToast("L'annonce n'a pas pu être marquée comme lue.");
+      })
+      .catch(() => setToast("L'annonce n'a pas pu être marquée comme lue."));
   };
 
   const focusUrgent = () => {
@@ -139,7 +151,7 @@ export function AnnoncesView({
     setFilter("URGENT");
     if (!firstUrgent.read) {
       setItems((prev) => prev.map((x) => (x.id === firstUrgent.id ? { ...x, read: true } : x)));
-      void markAnnouncementReadAction(firstUrgent.id);
+      marquerLue(firstUrgent.id);
     }
     requestAnimationFrame(() => {
       const el = rowRefs.current.get(firstUrgent.id);
@@ -285,8 +297,7 @@ export function AnnoncesView({
                     onClick={() => {
                       if (!a.read) {
                         setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, read: true } : x)));
-                        if (markReadAction) void markReadAction(a.id);
-                        else void markAnnouncementReadAction(a.id);
+                        marquerLue(a.id);
                       }
                     }}
                     className="ann-row-btn grid w-full grid-cols-[9px_1fr_auto] items-start gap-x-[8px] pl-2 pr-4 py-3 text-left"
