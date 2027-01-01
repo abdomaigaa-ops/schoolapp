@@ -60,12 +60,15 @@ export function MailComposer({
   brouillonId: initialBrouillonId,
   retour,
   retourLabel,
+  envoiProgramme = false,
 }: {
   initial: MailComposeView;
   directory: MailDirectoryResponse;
   brouillonId: string | null;
   retour: string;
   retourLabel: string;
+  /** Envoi programmé : réservé aux enseignants (l'API refuse les étudiants). */
+  envoiProgramme?: boolean;
 }) {
   const router = useRouter();
   const [de] = useState(initial.de);
@@ -737,7 +740,9 @@ export function MailComposer({
         <span className="mailMenuSep" aria-hidden="true" />
         <button type="button" className="mailMenuItem" role="menuitem" onClick={() => { setMenuPlus(false); fileInputRef.current?.click(); }}>Joindre un fichier</button>
         <button type="button" className="mailMenuItem" role="menuitem" onClick={() => { setMenuPlus(false); fileInputRef.current?.click(); }}>Insérer une photo</button>
-        <button type="button" className="mailMenuItem" role="menuitem" onClick={() => { setMenuPlus(false); setProgramOpen(true); }}>Programmer l&apos;envoi</button>
+        {envoiProgramme ? (
+          <button type="button" className="mailMenuItem" role="menuitem" onClick={() => { setMenuPlus(false); setProgramOpen(true); }}>Programmer l&apos;envoi</button>
+        ) : null}
         <button type="button" className="mailMenuItem mailMenuDanger" role="menuitem" onClick={() => { setMenuPlus(false); void supprimerBrouillon(); }}>Supprimer le brouillon</button>
       </div>
     );
@@ -895,17 +900,19 @@ export function MailComposer({
           <button type="button" className="mailSendBtn" disabled={sending} onClick={() => void envoyer()}>
             <span>{sending ? "Envoi…" : "Envoyer"}</span>
           </button>
-          <button
-            type="button"
-            className="mailSendCaret"
-            aria-label="Programmer l'envoi"
-            title="Programmer l'envoi"
-            aria-haspopup="dialog"
-            aria-expanded={programOpen}
-            onClick={() => setProgramOpen(true)}
-          >
-            <IconChevronDown size={15} />
-          </button>
+          {envoiProgramme ? (
+            <button
+              type="button"
+              className="mailSendCaret"
+              aria-label="Programmer l'envoi"
+              title="Programmer l'envoi"
+              aria-haspopup="dialog"
+              aria-expanded={programOpen}
+              onClick={() => setProgramOpen(true)}
+            >
+              <IconChevronDown size={15} />
+            </button>
+          ) : null}
         </div>
 
         {formatVisible ? (
@@ -983,7 +990,7 @@ export function MailComposer({
         </div>
       ) : null}
 
-      {programOpen ? (
+      {envoiProgramme && programOpen ? (
         <div className="mailDialogLayer">
           <button type="button" className="mailDialogBackdrop" aria-label="Fermer" tabIndex={-1} onClick={() => setProgramOpen(false)} />
           <div className="mailDialog" role="dialog" aria-modal="true" aria-label="Programmer l'envoi">

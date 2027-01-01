@@ -78,6 +78,7 @@ export default async function TeacherReplyPage({
         brouillonId={resolvedBrouillonId}
         retour={retour}
         retourLabel={retourLabel}
+        envoiProgramme
       />
     </TeacherAppShell>
   );

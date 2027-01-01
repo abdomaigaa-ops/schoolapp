@@ -76,6 +76,7 @@ export default async function TeacherNewMessagePage({
         brouillonId={resolvedBrouillonId}
         retour={retour}
         retourLabel="Messagerie"
+        envoiProgramme
       />
     </TeacherAppShell>
   );
