@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
-  listerAReenvoyer,
+  CurseurInconnu,
+  FILE_SORTANTE_MAX,
+  listerPageSortante,
   acquitterSortant,
   marquerEnvoyeSortant,
 } from "@/features/synchronisation/server/sync-service";
@@ -12,10 +14,35 @@ function cleValide(req: Request): boolean {
   return Boolean(attendue) && token === attendue;
 }
 
+/**
+ * File sortante paginée (rétrocompatible) : sans paramètre, renvoie jusqu'à
+ * 200 éléments et le curseur `prochain`. `limite` (1 à 1000) et `apres`
+ * (identifiant du dernier élément reçu) permettent de parcourir toute la file.
+ */
 export async function GET(req: Request) {
   if (!cleValide(req)) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  const elements = await listerAReenvoyer();
-  return NextResponse.json({ elements });
+  const url = new URL(req.url);
+  const limiteBrute = url.searchParams.get("limite");
+  let limite: number | undefined;
+  if (limiteBrute !== null) {
+    if (!/^\d+$/.test(limiteBrute)) {
+      return NextResponse.json({ error: "Limite invalide" }, { status: 400 });
+    }
+    limite = Number(limiteBrute);
+    if (limite < 1 || limite > FILE_SORTANTE_MAX) {
+      return NextResponse.json({ error: `Limite hors bornes (1 à ${FILE_SORTANTE_MAX})` }, { status: 400 });
+    }
+  }
+  const apres = url.searchParams.get("apres")?.trim() || null;
+  try {
+    const { elements, prochain } = await listerPageSortante({ limite, apres });
+    return NextResponse.json({ elements, prochain });
+  } catch (erreur) {
+    if (erreur instanceof CurseurInconnu || (apres && (erreur as { code?: string }).code === "P2025")) {
+      return NextResponse.json({ error: "Curseur inconnu" }, { status: 400 });
+    }
+    throw erreur;
+  }
 }
 
 export async function POST(req: Request) {

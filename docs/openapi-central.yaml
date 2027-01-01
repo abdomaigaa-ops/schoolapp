@@ -448,14 +448,36 @@ paths:
           description: Copie absente
   /api/v1/central/sortant:
     get:
-      summary: Lister la file sortante non acquittée
-      description: Retourne les éléments sortants à renvoyer (statut != acquitte).
+      summary: Lister la file sortante non acquittée (paginée)
+      description: |
+        Retourne les éléments sortants à renvoyer (statut != acquitte), ordonnés par
+        date de création puis identifiant. Sans paramètre : jusqu'à 200 éléments.
+        Si la file est plus longue, `prochain` contient l'identifiant du dernier
+        élément reçu à passer dans `apres` pour obtenir la page suivante
+        (`prochain` vaut null en fin de file). Rétrocompatible : un appelant qui
+        ignorait `prochain` recevait déjà `elements`.
+      parameters:
+        - name: limite
+          in: query
+          required: false
+          description: Nombre d'éléments par page (1 à 1000 ; défaut 200).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 200
+        - name: apres
+          in: query
+          required: false
+          description: Identifiant du dernier élément de la page précédente (valeur de `prochain`).
+          schema:
+            type: string
       security:
         - bearerAuth: []
         - centralKey: []
       responses:
         '200':
-          description: Liste des éléments
+          description: Page d'éléments de la file sortante
           content:
             application/json:
               schema:
@@ -465,6 +487,12 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/ElementSortant'
+                  prochain:
+                    type: string
+                    nullable: true
+                    description: Curseur `apres` de la page suivante, ou null en fin de file.
+        '400':
+          description: Limite hors bornes, non numérique, ou curseur inconnu
         '401':
           description: Clé invalide
     post:

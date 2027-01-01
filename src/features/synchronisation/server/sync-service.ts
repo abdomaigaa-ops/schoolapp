@@ -1528,11 +1528,58 @@ export async function echecSortant(cle: string, erreur: string) {
   });
 }
 
-export async function listerAReenvoyer() {
-  return db.syncFileSortante.findMany({
+/** Pagination de la file sortante : bornes (un seul élément = petites pages). */
+export const FILE_SORTANTE_DEFAUT = 200;
+export const FILE_SORTANTE_MAX = 1000;
+
+export type OptionsFileSortante = { limite?: number; apres?: string | null };
+
+export type PageFileSortante = {
+  elements: Awaited<ReturnType<typeof db.syncFileSortante.findMany>>;
+  /** Identifiant à passer en `apres` pour la page suivante, ou null en fin de file. */
+  prochain: string | null;
+};
+
+function bornerLimite(limite: number | undefined): number {
+  if (limite === undefined || !Number.isFinite(limite)) return FILE_SORTANTE_DEFAUT;
+  return Math.min(Math.max(Math.trunc(limite), 1), FILE_SORTANTE_MAX);
+}
+
+/**
+ * Page de la file sortante non acquittée, ordonnée par création puis id.
+ * `apres` est l'identifiant du dernier élément de la page précédente.
+ */
+/** Curseur `apres` inconnu : la route répond 400. */
+export class CurseurInconnu extends Error {
+  constructor() {
+    super("Curseur inconnu");
+    this.name = "CurseurInconnu";
+  }
+}
+
+export async function listerPageSortante(options: OptionsFileSortante = {}): Promise<PageFileSortante> {
+  const limite = bornerLimite(options.limite);
+  if (options.apres) {
+    const existe = await db.syncFileSortante.findUnique({
+      where: { id: options.apres },
+      select: { id: true },
+    });
+    if (!existe) throw new CurseurInconnu();
+  }
+  const rows = await db.syncFileSortante.findMany({
     where: { statut: { not: "acquitte" } },
-    orderBy: { creeLe: "asc" },
+    orderBy: [{ creeLe: "asc" }, { id: "asc" }],
+    take: limite + 1,
+    ...(options.apres ? { cursor: { id: options.apres }, skip: 1 } : {}),
   });
+  const elements = rows.slice(0, limite);
+  const prochain = rows.length > limite ? (elements[elements.length - 1]?.id ?? null) : null;
+  return { elements, prochain };
+}
+
+export async function listerAReenvoyer(options: OptionsFileSortante = {}) {
+  const { elements } = await listerPageSortante(options);
+  return elements;
 }
 
 export async function reinitialiserEnvoyeNonAcquittes() {
