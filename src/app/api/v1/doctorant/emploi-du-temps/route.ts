@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentStudent } from "@/lib/session";
-import { getMoi, getSeancesMoi, getMaThese } from "@/features/doctorant/server/moi";
+import { getMoi, getSeancesMoi } from "@/features/doctorant/server/moi";
 import { peut } from "@/features/doctorant/domain/capacites";
 import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse, type SeanceResponse } from "@/lib/horaires-grid";
 import { getGrilleForWeek } from "@/lib/horaires-grille-server";
@@ -46,8 +46,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Aucune affectation active." }, { status: 403 });
   }
   const seances = await getSeancesMoi(student);
-  const these = await getMaThese(student);
-  const reunions = (these?.reunions ?? []).filter((r) => r.statut === "confirmee");
 
   const grille = await getGrilleForWeek(await studentScope(student), monday);
   const creneaux = (grille?.elements ?? []).filter((e) => e.type === "creneau");
@@ -80,26 +78,7 @@ export async function GET(request: Request) {
     toutes.push(seance);
   }
 
-  // Réunions de thèse confirmées.
-  for (const r of reunions) {
-    // r.date est ISO (AAAA-MM-JJ). Vérifier qu'elle est dans la semaine.
-    if (r.date < du || r.date > au) continue;
-    const creneau = creneaux.find((c) => c.debut === r.debut && c.fin === r.fin);
-    const seance: SeanceResponse = {
-      id: `reunion:${r.id}`,
-      date: r.date,
-      creneau_id: creneau?.id ?? `${r.debut}-${r.fin}`,
-      matiere_code: "ENCADREMENT",
-      matiere_nom: r.ordre_du_jour || "Réunion de thèse",
-      type: "reunion_encadrement",
-      groupe: null,
-      salle: r.lieu,
-      statut: "normale",
-      lien: `/doctorant/ma-these`,
-    };
-    if (!creneau) seance.horaire = { debut: r.debut, fin: r.fin };
-    toutes.push(seance);
-  }
+  // Emploi du temps = cours, TD, TP et surveillances uniquement (aucune réunion de thèse).
 
   const ordre = new Map((grille?.elements ?? []).map((e) => [e.id, e.ordre ?? 999]));
   toutes.sort((a, b) => a.date.localeCompare(b.date) || (ordre.get(a.creneau_id) ?? 999) - (ordre.get(b.creneau_id) ?? 999) || a.matiere_code.localeCompare(b.matiere_code));
