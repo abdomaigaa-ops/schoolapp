@@ -112,14 +112,19 @@ PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed
 
 ## Workflow Git de l'équipe
 
-Tout le monde travaille et pousse sur `main`. Le serveur tourne sur `main`.
+Le push sur `main` est suspendu. La branche d'intégration est `harmonisation` :
+le travail se fait sur une branche dédiée, puis passe par une pull request vers
+`harmonisation` (CI verte et accord requis). Le miroir
+`Maiga227/projet-cot-enseignant` est gelé : aucun push, aucune suppression.
 
 Règles et commandes : [docs/WORKFLOW-GIT.md](docs/WORKFLOW-GIT.md).
 ## Base de données locale
 
-- Prisma résout `DATABASE_URL` depuis le dossier `prisma/` (fichier `schema.prisma`).
-- `DATABASE_URL=file:./prisma/dev-lmd.db` pointe donc vers `prisma/prisma/dev-lmd.db`.
-- Base unique de référence : `prisma/prisma/dev-lmd.db`. Elle contient les données récentes et la grille horaire.
-- `prisma/dev-lmd.db` est une ancienne copie : ne pas l'utiliser comme base applicative.
-- Comptes de démonstration : voir `prisma/seed-uam.mjs` (aucun identifiant n'est recopié dans la documentation).
+- La base de référence est PostgreSQL : `DATABASE_URL=postgresql://<utilisateur>:<mot_de_passe>@localhost:5432/schoolapp?schema=public`
+  (voir `.env.example`, jamais versionné avec un secret).
+- Installation : `npx prisma migrate deploy` (23 migrations dans `prisma/migrations`), puis `npm run db:seed`.
+- Les anciennes bases SQLite `prisma/prisma/dev-lmd.db` et `prisma/dev-lmd.db` sont des artefacts
+  historiques : elles ne servent plus de base applicative et ne sont pas versionnées.
+- Comptes de démonstration : voir `prisma/seed-uam.mjs` (aucun identifiant n'est recopié dans la documentation ;
+  les mots de passe de démo viennent de `DEMO_PASSWORD` et `DEMO_TEACHER_PASSWORD`).
 
