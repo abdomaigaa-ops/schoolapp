@@ -124,6 +124,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/refus-doctorant-explicite` | UI : refus `forbidden()` explicite sur 3 pages doctorant au lieu de blocs fallback vides, 2 tests | `tsc`, build, 2 tests |
 | `fix/contraste-textes-secondaires` | UI : contraste AA des textes secondaires (`#6b7b8c`, `#68798b` -> `#5f7083`), 26 fichiers, 2 tests | `tsc`, build, 2 tests |
 | `fix/focus-champs-messagerie` | UI : focus clavier visible sur les champs de messagerie (Cc/Cci, objet, éditeur), 2 tests | `tsc`, build, 2 tests |
+| `fix/mouvement-reduit-toast-encadrement` | UI / accessibilité (D4) : le toast d'encadrement (`encadrementToastIn`) reste statique en `prefers-reduced-motion: reduce` (sans être masqué), 2 tests | `tsc`, build, 2 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
