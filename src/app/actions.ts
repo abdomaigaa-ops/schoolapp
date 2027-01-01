@@ -504,7 +504,6 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   restoreNotificationsRead,
-  type NotificationType,
 } from "@/lib/notifications";
 
 /** Charge la page suivante de notifications (curseur), pour le défilement. */
@@ -549,27 +548,6 @@ export async function undoMarkAllReadAction(ids: string[]) {
   revalidatePath("/doctorant/notifications");
   revalidatePath("/tableau-de-bord");
   return { success: true, unread };
-}
-
-/**
- * Crée une notification typée (événements 4.6). Idempotent par dedupeKey.
- * Le lien profond est validé dans createNotification (liste blanche).
- */
-export async function createNotificationAction(input: {
-  type: NotificationType;
-  title: string;
-  body: string;
-  link?: string | null;
-  targetWeek?: string | null;
-  targetSemester?: string | null;
-  important?: boolean;
-  dedupeKey?: string | null;
-}) {
-  const student = await getCurrentStudent();
-  if (!student) return { success: false };
-  const created = await createNotification({ ...input, studentId: student.id });
-  if (created) revalidatePath("/notifications");
-  return { success: true, created };
 }
 
 /** Marque une annonce comme lue (ouverture) : écriture légère, idempotente. */
