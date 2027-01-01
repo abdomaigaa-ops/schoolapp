@@ -291,7 +291,7 @@ Contrôle de propriété côté web (même en mode `http`) :
 | Notifications | `GET /etudiants/{id}/notifications`, `GET /enseignants/{id}/notifications` | cloches et listes |
 | Encadrement et thèse (encadrés, jalons, réunions, documents, versions) | `/encadrements…`, `/these…` | encadrement, ma thèse |
 | Supports de cours | `/supports…`, `GET /fichiers/{id}/contenu` | support de cours |
-| Messagerie (correspondants, fils, messages, brouillons, envois programmés) | `/messages…`, `/conversations…` | messagerie enseignant/doctorant |
+| Messagerie (correspondants, fils, messages, brouillons, envois programmés) | `/messages…`, `/conversations/flux` (SSE) | messagerie enseignant/doctorant |
 | Présences et incidents de surveillance | `/surveillances/{id}/presences`, `/incidents` | surveillances, appel |
 | Semaines pédagogiques (semestre, numéro 1..N, début, fin, affichée ou non) | `POST /api/v1/central/sync` entité `semaine` | emploi du temps (sélecteur fermé « Semaine N », liste reçue) |
 | Période de surveillance (du, au, active) | `POST /api/v1/central/sync` entité `periodeSurveillance` | surveillances (menu et page) |
