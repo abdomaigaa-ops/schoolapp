@@ -157,6 +157,7 @@ réponse par message avec le document joint, pour que le doctorant réponde dans
 | `fix/code-mort-modules` (locale, non poussée) | Code mort C-L1 (C1+C2) : test `tests/code-mort-modules.test.ts` écrit d'abord (2 échecs attendus) ; suppression des deux modules bloquée par le classificateur auto — en attente d'accord du propriétaire | test écrit ; suppression non exécutée |
 | `audit/entetes-securite-2027-01` | Audit des en-têtes de sécurité HTTP : H1 aucun en-tête global dans `next.config.ts` (`nosniff` seulement sur les fichiers) ; rapport `docs/AUDIT-ENTETES-SECURITE-2027-01.md` | documentation seule |
 | `fix/entetes-securite-globaux` | Sécurité H-L1 (H1) : `headers()` sur `/:path*` (`nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`), HSTS en production uniquement, pas de CSP dans ce lot ; `tests/entetes-securite-globaux.test.ts` (4 tests) | `tsc`, build, 4 tests |
+| `fix/hydratation-champs-extension` | Connexion : `suppressHydrationWarning` sur les champs identifiant, mot de passe et « se souvenir » (l'extension Grammarly injecte `__gcruniqueid` avant l'hydratation, ce qui déclenchait l'avertissement React affiché par l'indicateur de dev Next.js) ; `tests/hydratation-champs-extension.test.ts` (4 tests) | `tsc`, build, 4 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
