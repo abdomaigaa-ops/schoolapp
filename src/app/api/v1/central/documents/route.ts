@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { cleValide } from "@/lib/central/auth";
 import {
   DOCUMENT_OFFICIEL_MAX_BYTES,
   DocumentOfficielErreur,
@@ -19,16 +20,6 @@ const CHAMPS_AUTORISES = new Set([
   "sha256",
   "fichier",
 ]);
-
-function cleValide(request: Request): boolean {
-  const attendue = process.env.CENTRAL_API_KEY ?? process.env.CENTRAL_SYNC_KEY;
-  if (!attendue) return false;
-  const authorization = request.headers.get("authorization") ?? "";
-  const bearer = authorization.toLowerCase().startsWith("bearer ")
-    ? authorization.slice(7).trim()
-    : "";
-  return (bearer || request.headers.get("x-central-key")) === attendue;
-}
 
 async function lireMultipartLimite(
   request: Request,
