@@ -1,5 +1,5 @@
 /**
- * Icône de dossier unique des modules Documents et Support de cours.
+ * Icône de dossier unique des modules Documents et Supports de cours.
  * Deux états seulement : vide (0 élément) ou rempli (1 élément ou plus).
  * Ratio 156 × 124. Décorative : le nom du dossier reste en texte dans le bouton parent.
  */

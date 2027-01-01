@@ -1,9 +1,7 @@
 import { acteurConnecte } from "@/features/encadrement/server/auth-route";
 import { fichierAccessible } from "@/features/encadrement/server/mail-service";
 import { ErreurApi, reponseErreur } from "@/features/encadrement/server/http";
-import { db } from "@/lib/db";
-import { modeCentral } from "@/lib/central/config";
-import { relayerOuErreur } from "@/lib/central/relais";
+import { getFichierMessage } from "@/features/fichiers/server/fichier-service";
 
 export const dynamic = "force-dynamic";
 
@@ -28,37 +26,32 @@ const MIME: Record<string, string> = {
   ODP: "application/vnd.oasis.opendocument.presentation",
 };
 
-/** Téléchargement d'une pièce jointe (contrôle d'accès par fil). */
+/** Téléchargement d'une pièce jointe : contenu local uniquement, sans appel au central. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const acteur = await acteurConnecte();
     const { id } = await params;
-    if (modeCentral() === "http") {
-      const inline = request.url.includes("inline=1");
-      const reponse = await relayerOuErreur(
-        `/fichiers/${encodeURIComponent(id)}/contenu`,
-        inline ? { inline: "1" } : undefined,
-      );
-      return reponse ?? Response.json({ erreur: { code: "FICHIER_INTROUVABLE", message: "Ce fichier n'existe plus." } }, { status: 404 });
-    }
-    const fichier = await db.fichierMessage.findUnique({ where: { id } });
+    const fichier = await getFichierMessage(id);
     if (!fichier) throw new ErreurApi(404, "FICHIER_INTROUVABLE", "Ce fichier n'existe plus.");
     if (!(await fichierAccessible(acteur, id))) {
       throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce fichier.");
+    }
+    if (!fichier.content) {
+      throw new ErreurApi(503, "COPIE_ABSENTE", "La copie locale de ce fichier n'est pas disponible.");
     }
     const mime = MIME[fichier.type.toUpperCase()] ?? "application/octet-stream";
     const inline =
       request.url.includes("inline=1") &&
       (mime.startsWith("image/") || mime === "application/pdf" || mime.startsWith("text/"));
     const nom = fichier.nom.replace(/["\r\n]/g, "_");
-    const body = fichier.content ? new Uint8Array(fichier.content) : new Uint8Array();
+    const body = new Uint8Array(fichier.content);
     return new Response(body, {
       status: 200,
       headers: {
         "Content-Type": mime,
         "Content-Length": String(body.length),
         "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${nom}"`,
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });

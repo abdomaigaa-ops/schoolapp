@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { BoutonRetour } from "@/components/bouton-retour";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import {
   markAllAnnouncementsReadAction,
   markAnnouncementReadAction,
@@ -66,6 +68,8 @@ export function AnnoncesView({
   markReadAction,
   markAllReadAction,
   detailBasePath = "/annonces",
+  backHref,
+  backParent,
 }: {
   schoolName: string;
   academicYear?: string;
@@ -73,6 +77,8 @@ export function AnnoncesView({
   markReadAction?: (id: string) => Promise<{ success: boolean }>;
   markAllReadAction?: () => Promise<{ success: boolean; unread?: number }>;
   detailBasePath?: string;
+  backHref?: string;
+  backParent?: string;
 }) {
   const [items, setItems] = useState<AnnouncementView[]>(initial);
   const [filter, setFilter] = useState<Filter>("ALL");
@@ -146,10 +152,17 @@ export function AnnoncesView({
 
   return (
     <div className="page bg-white">
-      {/* En-tête fixe : titre + pastille de filtre à droite */}
-      <div className="page-head pl-2 pr-4 pb-2 pt-3 ann-head">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="page-title whitespace-nowrap">Annonces &amp; avis</h1>
+      {/* En-tête fixe unifié */}
+      <EnTetePilote
+        title="Annonces & avis"
+        subtitle={
+          (/^espace\b/i.test(schoolName)
+            ? `Actualités de l’${schoolName.charAt(0).toLowerCase()}${schoolName.slice(1)}`
+            : `Actualités de l’${schoolName}`) + (academicYear ? ` • ${academicYear}` : "")
+        }
+        backHref={backHref}
+        backParent={backParent}
+        right={
           <div className="relative shrink-0">
             <button
               type="button"
@@ -157,7 +170,7 @@ export function AnnoncesView({
               aria-haspopup="listbox"
               aria-expanded={menuOpen}
               aria-label="Filtrer les annonces"
-              className="flex min-h-[44px] items-center justify-center"
+              className="filtre-pilote flex h-8 items-center justify-center"
             >
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]">
                 {filtresVisibles.find((f) => f.id === filter)?.label ?? "Toutes"}
@@ -244,11 +257,8 @@ export function AnnoncesView({
               </>
             )}
           </div>
-        </div>
-        <p className="muted mt-0.5 truncate">
-          Actualités de {schoolName} • {academicYear}
-        </p>
-      </div>
+        }
+      />
 
       {/* Liste native : seule zone défilante, aucun cadre */}
       <div ref={listRef} className="page-scroll border-y border-[var(--border)]">

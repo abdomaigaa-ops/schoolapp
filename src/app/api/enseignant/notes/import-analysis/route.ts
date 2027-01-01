@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { DEMO_EVALUATIONS, DEMO_STUDENTS } from "@/app/enseignant/notes/demo-data";
+import { getEtudiantsFeuille, getFeuilleEnseignant } from "@/app/enseignant/notes/notes-persistance";
 import { analyzeCsv, MAX_REFUSED_LINES_LISTED } from "@/lib/notes-csv";
 import { buildErrorReportFileName } from "@/lib/notes-error-report";
 import { importAnalysisStore } from "@/lib/notes-import-store";
@@ -47,22 +47,23 @@ export async function POST(request: NextRequest) {
 
   const evaluationId = typeof form.get("evaluationId") === "string" ? (form.get("evaluationId") as string) : "";
   const statut = typeof form.get("statut") === "string" ? (form.get("statut") as string) : "brouillon";
-  const evaluation = DEMO_EVALUATIONS.find((e) => e.id === evaluationId);
+  const evaluation = await getFeuilleEnseignant(teacher.id, evaluationId);
   if (!evaluation) {
     return problem(404, "FEUILLE_INTROUVABLE", "Feuille introuvable", "La feuille demandée n'existe pas.", traceId);
   }
+  const etudiants = await getEtudiantsFeuille(evaluation.id);
 
   const fichier = form.get("fichier");
   if (!fichier || typeof fichier === "string") {
     return problem(400, "FICHIER_ABSENT", "Fichier absent", "Aucun fichier n'a été envoyé.", traceId);
   }
 
-  const codeFeuille = `${evaluation.code}-CC-2026S1`;
+  const codeFeuille = evaluation.code;
   const text = await fichier.text();
   const preview = analyzeCsv(
     text,
     codeFeuille,
-    DEMO_STUDENTS.map((s) => s.number),
+    etudiants.map((s) => s.number),
     fichier.name,
     fichier.size,
     statut === "verrouillee",

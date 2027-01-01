@@ -1,9 +1,9 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { signalerChangementDoctorantAction, type SignalementState } from "../../actions";
 import styles from "../../../../enseignant/emploi-du-temps/teacher-edt.module.css";
 
@@ -14,12 +14,12 @@ export function SignalementForm({ seanceId }: { seanceId: string }) {
     <section className={`page ${styles.pageWrap}`}>
       <form action={formAction} className="flex min-h-0 flex-1 flex-col">
         <input type="hidden" name="seanceId" value={seanceId} />
-        <header className={styles.detailHead}>
-          <Link href={`/doctorant/emploi-du-temps/${seanceId}`} className={styles.backLink}>
-            ← Détail de la séance
-          </Link>
-          <h1 className={styles.detailTitle}>Signaler un changement ou une absence</h1>
-        </header>
+        <EnTetePilote
+          title="Signaler un changement ou une absence"
+          subtitle="Envoyé à l'administration, qui valide et informe les étudiants."
+          backHref={`/doctorant/emploi-du-temps/${seanceId}`}
+          backParent="Détail de la séance"
+        />
 
         <div className={styles.detailScroll}>
           {state.error ? (

@@ -196,6 +196,32 @@ describe("relais des documents officiels en mode HTTP central", () => {
     expect(reponse?.headers.get("content-disposition")).toBe('attachment; filename="releve.pdf"');
     expect(Buffer.from(await reponse!.arrayBuffer()).toString()).toBe("%PDF-1.7 contenu central");
     expect(enTetesRecus.at(-1)?.authorization).toBe("Bearer cle-test");
+    // Empreinte SHA-256 du contenu relayé et taille exacte.
+    const { createHash } = await import("node:crypto");
+    const attendu = createHash("sha256").update(Buffer.from("%PDF-1.7 contenu central")).digest("hex");
+    expect(reponse?.headers.get("x-content-sha256")).toBe(attendu);
+    expect(reponse?.headers.get("content-length")).toBe(String(Buffer.byteLength("%PDF-1.7 contenu central")));
+  });
+
+  it("transmet l'identité vérifiée de l'acteur au central pour le contrôle de propriété", async () => {
+    process.env.CENTRAL_CLIENT = "http";
+    process.env.CENTRAL_API_URL = base;
+    process.env.CENTRAL_API_KEY = "cle-test";
+    routes = {
+      "GET /etudiants/e1/convocations/c1/pdf": (_req, res) => {
+        res.writeHead(200, { "Content-Type": "application/pdf" });
+        res.end(Buffer.from("%PDF-1.7 convocation"));
+      },
+    };
+    const { relayerOuErreur } = await import("@/lib/central/relais");
+    const reponse = await relayerOuErreur(
+      "/etudiants/e1/convocations/c1/pdf",
+      undefined,
+      { type: "ETUDIANT", id: "e1" },
+    );
+    expect(reponse?.status).toBe(200);
+    expect(enTetesRecus.at(-1)?.["x-acteur-type"]).toBe("ETUDIANT");
+    expect(enTetesRecus.at(-1)?.["x-acteur-id"]).toBe("e1");
   });
 
   it("suit la redirection fournie par le central quand le fichier est stocké ailleurs", async () => {

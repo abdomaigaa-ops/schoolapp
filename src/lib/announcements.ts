@@ -19,6 +19,106 @@ export type AnnouncementView = {
 
 const PAGE_SIZE = 30;
 
+/** Annonce épinglée active : bandeau de l'en-tête du tableau de bord. */
+export type PinnedAnnouncementView = {
+  id: string;
+  title: string;
+  category: AnnouncementCategory;
+  publishedAt: string;
+};
+
+function categorieAnnonce(value: string): AnnouncementCategory {
+  return (["URGENT", "EXAMENS", "INFORMATION"].includes(value)
+    ? value
+    : "INFORMATION") as AnnouncementCategory;
+}
+
+/**
+ * Annonce épinglée par l'administration pour un étudiant, tant que sa durée
+ * de vie (pinnedUntil) court. Null si aucune annonce n'est épinglée.
+ */
+export async function getPinnedStudentAnnouncement(student: {
+  program: string;
+  level: string;
+  group: string;
+}): Promise<PinnedAnnouncementView | null> {
+  const now = new Date();
+  const row = await db.announcement.findFirst({
+    where: {
+      annule: false,
+      audience: "STUDENT",
+      pinned: true,
+      OR: [{ pinnedUntil: null }, { pinnedUntil: { gt: now } }],
+      AND: [
+        { OR: [{ program: null }, { program: student.program }] },
+        { OR: [{ level: null }, { level: student.level }] },
+        { OR: [{ group: null }, { group: student.group }] },
+      ],
+    },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, category: true, publishedAt: true },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    category: categorieAnnonce(row.category),
+    publishedAt: row.publishedAt.toISOString(),
+  };
+}
+
+/**
+ * Annonce épinglée par l'administration pour les enseignants, tant que sa
+ * durée de vie (pinnedUntil) court. Null si aucune annonce n'est épinglée.
+ */
+export async function getPinnedTeacherAnnouncement(): Promise<PinnedAnnouncementView | null> {
+  await ensureAnnouncementSchema();
+  const now = new Date();
+  const row = await db.announcement.findFirst({
+    where: {
+      annule: false,
+      audience: "TEACHER",
+      pinned: true,
+      OR: [{ pinnedUntil: null }, { pinnedUntil: { gt: now } }],
+    },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, category: true, publishedAt: true },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    category: categorieAnnonce(row.category),
+    publishedAt: row.publishedAt.toISOString(),
+  };
+}
+
+/**
+ * Annonce épinglée par l'administration pour les doctorants, tant que sa
+ * durée de vie (pinnedUntil) court. Null si aucune annonce n'est épinglée.
+ */
+export async function getPinnedDoctorantAnnouncement(): Promise<PinnedAnnouncementView | null> {
+  await ensureAnnouncementSchema();
+  const now = new Date();
+  const row = await db.announcement.findFirst({
+    where: {
+      annule: false,
+      audience: "DOCTORANT",
+      pinned: true,
+      OR: [{ pinnedUntil: null }, { pinnedUntil: { gt: now } }],
+    },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, category: true, publishedAt: true },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    category: categorieAnnonce(row.category),
+    publishedAt: row.publishedAt.toISOString(),
+  };
+}
+
 function targetingKey(student: { program: string; level: string; group: string }): string {
   return `${student.program}|${student.level}|${student.group}`;
 }
@@ -38,7 +138,7 @@ export async function getStudentAnnouncements(student: {
   const key = targetingKey(student);
   const base = await cached(`annonces:${key}`, 30_000, async () => {
     const rows = await db.announcement.findMany({
-      where: {
+      where: { annule: false,
         AND: [
           { OR: [{ program: null }, { program: student.program }] },
           { OR: [{ level: null }, { level: student.level }] },
@@ -100,7 +200,7 @@ export async function getStudentAnnouncements(student: {
 export async function getTeacherAnnouncements(teacher: { id: string }): Promise<AnnouncementView[]> {
   await ensureAnnouncementSchema();
   const rows = await db.announcement.findMany({
-    where: { audience: "TEACHER" },
+    where: { annule: false, audience: "TEACHER" },
     orderBy: { publishedAt: "desc" },
     take: PAGE_SIZE,
     select: {
@@ -151,7 +251,7 @@ export async function getTeacherAnnouncements(teacher: { id: string }): Promise<
 export async function getDoctorantAnnouncements(student: { id: string }): Promise<AnnouncementView[]> {
   await ensureAnnouncementSchema();
   const rows = await db.announcement.findMany({
-    where: { audience: "DOCTORANT" },
+    where: { annule: false, audience: "DOCTORANT" },
     orderBy: { publishedAt: "desc" },
     take: PAGE_SIZE,
     select: {
@@ -202,7 +302,7 @@ export async function getDoctorantAnnouncements(student: { id: string }): Promis
 export async function markTeacherAnnouncementRead(teacherId: string, announcementId: string): Promise<boolean> {
   await ensureAnnouncementSchema();
   const targeted = await db.announcement.findFirst({
-    where: { id: announcementId, audience: "TEACHER" },
+    where: { annule: false, id: announcementId, audience: "TEACHER" },
     select: { id: true },
   });
   if (!targeted) return false;
@@ -220,7 +320,7 @@ export async function markTeacherAnnouncementRead(teacherId: string, announcemen
 export async function markDoctorantAnnouncementRead(studentId: string, announcementId: string): Promise<boolean> {
   await ensureAnnouncementSchema();
   const targeted = await db.announcement.findFirst({
-    where: { id: announcementId, audience: "DOCTORANT" },
+    where: { annule: false, id: announcementId, audience: "DOCTORANT" },
     select: { id: true },
   });
   if (!targeted) return false;
@@ -241,7 +341,7 @@ export async function markAnnouncementRead(
   announcementId: string,
 ): Promise<boolean> {
   const targeted = await db.announcement.findFirst({
-    where: {
+    where: { annule: false,
       id: announcementId,
       AND: [
         { OR: [{ program: null }, { program: student.program }] },
@@ -283,9 +383,9 @@ export async function markAllAnnouncementsRead(student: {
 export async function notifyUrgentAnnouncement(announcementId: string): Promise<void> {
   const ann = await db.announcement.findUnique({
     where: { id: announcementId },
-    select: { title: true, program: true, level: true, group: true, category: true },
+    select: { title: true, program: true, level: true, group: true, category: true, annule: true },
   });
-  if (!ann || ann.category !== "URGENT") return;
+  if (!ann || ann.annule || ann.category !== "URGENT") return;
   const where: { program?: string; level?: string; group?: string } = {};
   if (ann.program) where.program = ann.program;
   if (ann.level) where.level = ann.level;

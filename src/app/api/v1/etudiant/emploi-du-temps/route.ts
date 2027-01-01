@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/session";
-import { adapter } from "@/lib/adapter";
-import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse } from "@/lib/horaires-grid";
-import { getGrilleForWeek } from "@/lib/horaires-grille-server";
-import { studentScope } from "@/lib/horaires-scope";
-import { buildSeances } from "@/lib/schedule-seances-server";
+import { chargerSemaineEtudiant } from "@/lib/emploi-du-temps-semaine-server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,31 +14,9 @@ export async function GET(request: Request) {
   if (!semaine) {
     return NextResponse.json({ error: "Paramètre semaine manquant (format attendu : AAAA-Www)." }, { status: 400 });
   }
-  const monday = mondayOfIsoWeek(semaine);
-  if (!monday) {
+  const data = await chargerSemaineEtudiant(student, semaine);
+  if (!data) {
     return NextResponse.json({ error: "Paramètre semaine invalide (format attendu : AAAA-Www)." }, { status: 400 });
   }
-
-  const du = toIsoDate(monday);
-  const au = toIsoDate(addDays(monday, 6));
-
-  const grille = await getGrilleForWeek(await studentScope(student), monday);
-
-  const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
-
-  const slots = await db.scheduleSlot.findMany({
-    where: { group: student.group, year },
-    include: { course: { select: { code: true, title: true } } },
-    orderBy: [{ week: "asc" }, { day: "asc" }, { start: "asc" }],
-  });
-
-  const body: SemaineResponse = {
-    semaine: isoWeekKey(monday),
-    du,
-    au,
-    grille_version: grille?.version ?? "",
-    seances: buildSeances(slots, grille, du, au),
-  };
-  return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json(data.semaine, { headers: { "Cache-Control": "private, no-store" } });
 }

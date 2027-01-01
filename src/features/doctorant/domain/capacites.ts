@@ -246,7 +246,7 @@ export function menuDoctorant(capacites: Capacite[]): EntreeMenu[] {
     menu.push({ href: "/doctorant/notes", label: "Notes et évaluations", icone: "notes" });
   }
   if (aAffectation) {
-    menu.push({ href: "/doctorant/support-de-cours", label: "Support de cours", icone: "support" });
+    menu.push({ href: "/doctorant/support-de-cours", label: "Supports de cours", icone: "support" });
   }
   if (peut(capacites, "examens.surveiller", {}, { portee: "surveillance" })) {
     menu.push({ href: "/doctorant/surveillances", label: "Surveillances", icone: "surveillances" });

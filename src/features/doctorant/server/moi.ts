@@ -14,7 +14,9 @@ import {
   type SeanceAffecteeView,
   type SurveillanceView,
 } from "../domain/capacites";
-import { getCentralClient, type EvaluationTpView, type IncidentView, type OptionsAccueil } from "./central-client";
+import { getLocalCentralClient, type EvaluationTpView, type IncidentView, type OptionsAccueil } from "./central-client";
+import { filtrerParPeriodeActive } from "@/features/surveillances/server/periodes";
+import { getEtudiantsRegistreSurveillance } from "@/features/surveillances/server/registre";
 
 export type { EvaluationTpView, IncidentView };
 
@@ -35,10 +37,14 @@ export function estDoctorant(student: Pick<EtudiantSession, "level">): boolean {
   return /^doctorat/i.test(student.level.trim());
 }
 
+/** Faculté et département dérivés du libellé de formation reçu du central.
+ * Sans libellé structuré, aucune valeur n'est inventée. */
 function faculteEtDepartement(program: string): { faculte: string; departement: string; label: string } {
-  const [fac, spec] = program.split(/[—–-]/).map((s) => s.trim());
-  const faculte = fac || "FAST";
-  const matiere = spec || "Mathématiques";
+  const parts = (program ?? "").split(/[—–-]/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 0) return { faculte: "", departement: "", label: "" };
+  const faculte = parts[0];
+  const matiere = parts.slice(1).join(" — ");
+  if (!matiere) return { faculte, departement: "", label: faculte };
   const departement = `Département de ${matiere.charAt(0).toLowerCase()}${matiere.slice(1)}`;
   return { faculte, departement, label: `${faculte} • ${departement}` };
 }
@@ -65,62 +71,54 @@ export type MoiView = {
 };
 
 export function getAffectationsMoi(student: Pick<EtudiantSession, "id">, statut?: string | null) {
-  return getCentralClient().getAffectations(student.id, statut);
+  return getLocalCentralClient().getAffectations(student.id, statut);
 }
 
-export function getSurveillancesMoi(
+export async function getSurveillancesMoi(
   student: Pick<EtudiantSession, "id">,
   filtres: { du?: string | null; au?: string | null } = {},
 ) {
-  return getCentralClient().getSurveillances(student.id, filtres);
+  const liste = await getLocalCentralClient().getSurveillances(student.id, filtres);
+  // Visibilité : seulement si une période de surveillance est activée par le
+  // central ET si le doctorant a une surveillance dans cette période.
+  return filtrerParPeriodeActive(liste);
 }
 
-/** Séances dérivées des affectations actives + surveillances. */
+/** Séances : lignes en base (SeanceDoctorant) + surveillances affectées. */
 export async function getSeancesMoi(student: EtudiantSession): Promise<SeanceAffecteeView[]> {
   const [affectations, surveillances] = await Promise.all([
     getAffectationsMoi(student),
     getSurveillancesMoi(student),
   ]);
+  const actives = affectations.filter((a) => a.statut === "active" || a.statut === "a_venir");
+  const lignes = actives.length
+    ? await db.seanceDoctorant.findMany({
+        where: { affectationId: { in: actives.map((a) => a.id) } },
+        orderBy: [{ affectationId: "asc" }, { ordre: "asc" }, { id: "asc" }],
+      })
+    : [];
+  const parAffectation = new Map<string, typeof lignes>();
+  for (const ligne of lignes) {
+    const liste = parAffectation.get(ligne.affectationId) ?? [];
+    liste.push(ligne);
+    parAffectation.set(ligne.affectationId, liste);
+  }
   const seances: SeanceAffecteeView[] = [];
-  for (const a of affectations) {
-    if (a.statut !== "active" && a.statut !== "a_venir") continue;
-    if (a.type === "TP") {
+  for (const a of actives) {
+    const role = a.type === "TP" ? ("charge_tp" as const) : ("charge_td" as const);
+    const roleLabel = a.type === "TP" ? "Chargé de TP" : "Chargé de TD";
+    for (const ligne of parAffectation.get(a.id) ?? []) {
       seances.push({
-        id: `sea_${a.id}_1`,
+        id: ligne.id,
         ue: a.ue,
         ueTitre: a.ueTitre,
-        role: "charge_tp",
-        roleLabel: "Chargé de TP",
-        jour: "Lundi",
-        debut: "08:00",
-        fin: "10:00",
-        salle: "Labo info 2",
-        groupe: a.groupes[0] ?? null,
-      });
-      seances.push({
-        id: `sea_${a.id}_2`,
-        ue: a.ue,
-        ueTitre: a.ueTitre,
-        role: "charge_tp",
-        roleLabel: "Chargé de TP",
-        jour: "Mercredi",
-        debut: "14:00",
-        fin: "16:00",
-        salle: "Labo info 2",
-        groupe: a.groupes[0] ?? null,
-      });
-    } else {
-      seances.push({
-        id: `sea_${a.id}_1`,
-        ue: a.ue,
-        ueTitre: a.ueTitre,
-        role: "charge_td",
-        roleLabel: "Chargé de TD",
-        jour: "Jeudi",
-        debut: "10:00",
-        fin: "12:00",
-        salle: "Salle B105",
-        groupe: a.groupes[0] ?? null,
+        role,
+        roleLabel,
+        jour: ligne.jour.charAt(0).toUpperCase() + ligne.jour.slice(1),
+        debut: ligne.debut,
+        fin: ligne.fin,
+        salle: ligne.salle,
+        groupe: ligne.groupe ?? a.groupes[0] ?? null,
       });
     }
   }
@@ -161,26 +159,17 @@ export async function getSeanceDetailDoctorant(
   const seance = seances.find((s) => s.id === seanceId);
   if (!seance) return null;
 
-  // Étudiants : depuis l'évaluation TP/TD correspondante (ue + groupe).
+  // Étudiants : depuis l'évaluation correspondante (UE + groupe), lue en base
+  // (relation EvaluationEtudiant d'abord, liste JSON centrale ensuite).
   let students: { id: string; studentNumber: string; lastName: string; firstName: string }[] = [];
   if (seance.role !== "surveillant") {
-    try {
-      const ev = await db.evaluationCentrale.findFirst({
-        where: { ue: seance.ue, groupe: seance.groupe ?? undefined },
-        orderBy: { id: "asc" },
-      });
-      if (ev) {
-        const etus = JSON.parse(ev.etudiants) as { id: string; matricule: string; nom: string }[];
-        students = etus.map((e) => {
-          const parts = e.nom.trim().split(/\s+/);
-          const lastName = parts.length > 1 ? parts[parts.length - 1] : e.nom;
-          const firstName = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
-          return { id: e.id, studentNumber: e.matricule, lastName, firstName };
-        });
-      }
-    } catch {
-      students = [];
-    }
+    const registre = await getEtudiantsRegistreSurveillance({ ue: seance.ue, groupe: seance.groupe });
+    students = registre.map((e) => ({
+      id: e.id,
+      studentNumber: e.matricule,
+      lastName: e.nom,
+      firstName: e.prenom,
+    }));
   }
 
   const rows = await db.presenceSeanceDoctorant.findMany({ where: { seanceId } });
@@ -213,7 +202,7 @@ export async function getMoi(student: EtudiantSession): Promise<MoiView> {
   const [affectations, surveillances, options] = await Promise.all([
     getAffectationsMoi(student),
     getSurveillancesMoi(student),
-    getCentralClient().getOptions(student.id),
+    getLocalCentralClient().getOptions(student.id),
   ]);
   return {
     type: "etudiant",
@@ -243,7 +232,7 @@ export function getEvaluationsTp(
   student: EtudiantSession,
   filtres: { ue?: string; type?: string; groupe?: string } = {},
 ): Promise<EvaluationTpView[]> {
-  return getCentralClient().getEvaluationsTp(student.id, filtres);
+  return getLocalCentralClient().getEvaluationsTp(student.id, filtres);
 }
 
 export async function getEvaluationTp(student: EtudiantSession, id: string): Promise<EvaluationTpView | null> {
@@ -259,7 +248,7 @@ export async function enregistrerNotesTp(
   const [ev, affs] = await Promise.all([getEvaluationTp(student, evaluationId), getAffectationsMoi(student)]);
   if (!ev) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cette évaluation.");
   const affectation = affs.find((a) => a.type === "TP" && a.ue === ev.ue && a.groupes.includes(ev.groupe));
-  return getCentralClient().enregistrerNotes(evaluationId, notes, {
+  return getLocalCentralClient().enregistrerNotes(evaluationId, notes, {
     acteurId: student.id,
     acteurRole: "etudiant",
     affectationId: affectation?.id ?? null,
@@ -275,7 +264,7 @@ export async function soumettreNotesTp(
   const [ev, affs] = await Promise.all([getEvaluationTp(student, evaluationId), getAffectationsMoi(student)]);
   if (!ev) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cette évaluation.");
   const affectation = affs.find((a) => a.type === "TP" && a.ue === ev.ue && a.groupes.includes(ev.groupe));
-  return getCentralClient().soumettreEvaluation(evaluationId, {
+  return getLocalCentralClient().soumettreEvaluation(evaluationId, {
     acteurId: student.id,
     acteurRole: "etudiant",
     affectationId: affectation?.id ?? null,
@@ -291,14 +280,12 @@ export async function getPresencesSurveillance(student: EtudiantSession, surveil
   if (!survs.some((s) => s.id === surveillanceId)) {
     throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'êtes pas affecté à cette surveillance.");
   }
-  const client = getCentralClient();
-  const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation("eval_tp_1")]);
-  const etudiants = (ev?.etudiants ?? []).map((e) => {
-    const parts = e.nom.trim().split(/\s+/);
-    const nom = parts.length > 1 ? parts[parts.length - 1] : e.nom;
-    const prenom = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
-    return { id: e.id, matricule: e.matricule, nom, prenom };
-  });
+  const client = getLocalCentralClient();
+  const surv = survs.find((s) => s.id === surveillanceId)!;
+  const [enregistre, etudiants] = await Promise.all([
+    client.getPresences(surveillanceId),
+    getEtudiantsRegistreSurveillance({ ue: surv.ue }),
+  ]);
   const res: Record<string, "PRESENT" | "ABSENT"> = {};
   for (const e of etudiants) res[e.id] = enregistre[e.id] ?? "PRESENT";
   return { enregistre: res, etudiants };
@@ -313,12 +300,12 @@ export async function enregistrerPresencesSurveillance(
   if (!survs.some((s) => s.id === surveillanceId)) {
     throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'êtes pas affecté à cette surveillance.");
   }
-  return getCentralClient().enregistrerPresences(surveillanceId, presences, student.id);
+  return getLocalCentralClient().enregistrerPresences(surveillanceId, presences, student.id);
 }
 
 export async function getIncidentStore(student: EtudiantSession): Promise<IncidentView[]> {
   const survs = await getSurveillancesMoi(student);
-  const client = getCentralClient();
+  const client = getLocalCentralClient();
   const listes = await Promise.all(survs.map((s) => client.getIncidents(s.id)));
   return listes.flat();
 }
@@ -341,7 +328,7 @@ export async function signalerIncident(
       throw new ErreurApi(422, "VALIDATION", "Format de pièce jointe non autorisé (PDF ou image).");
     }
   }
-  return getCentralClient().signalerIncident(surveillanceId, texte, pieceJointeId, student.id);
+  return getLocalCentralClient().signalerIncident(surveillanceId, texte, pieceJointeId, student.id);
 }
 
 // ---------------------------------------------------------------------------
@@ -380,7 +367,7 @@ export type MaTheseView = {
   niveau_label: string;
   directeur: string;
   co_encadrants: string[];
-  ecole_doctorale: string;
+  ecole_doctorale: string | null;
   statut: string;
   statut_label: string;
   prochaine_reunion: ReunionTheseView | null;
@@ -466,7 +453,7 @@ export async function getMaThese(student: Pick<EtudiantSession, "id" | "level">)
     niveau_label: niveauTag(`Doctorat ${enc.annee.replace(/^D/i, "")}`),
     directeur: `Pr ${enc.teacher.firstName} ${enc.teacher.lastName}`.replace(/^Pr Pr\s+/i, "Pr "),
     co_encadrants: co,
-    ecole_doctorale: "École doctorale Sciences et Techniques — UAM",
+    ecole_doctorale: null,
     statut: enc.statut,
     statut_label: STATUTS_ENCADREMENT[enc.statut] ?? statutLabel(enc.statut),
     prochaine_reunion: prochaine,

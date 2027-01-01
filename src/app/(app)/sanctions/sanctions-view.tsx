@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { DisciplineEvent } from "@/lib/adapter";
 import { StudentFooter } from "@/components/student-footer";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 type Filter = "ALL" | "CONVOCATIONS" | "SANCTIONS";
 
@@ -144,23 +145,12 @@ export function SanctionsView({
 
   return (
     <div className="page bg-white">
-      {/* En-tête : titre seul, puis filière / année à gauche et filtre à droite */}
-      <div
-        className="page-head border-b border-[#E1E7EE] px-4 pb-3 pt-3"
-        style={{ paddingLeft: 16, paddingRight: 16 }}
-      >
-        <h1
-          className="font-bold leading-tight text-[#16202b]"
-          style={{ fontSize: "clamp(1.125rem, 5.6vw, 1.45rem)" }}
-        >
-          Sanctions &amp; Convocations
-        </h1>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 text-[13px] leading-[18px] text-[#566579]">
-            <p className="break-words">{program}</p>
-            <p className="break-words">{yearLine}</p>
-          </div>
-
+      <EnTetePilote
+        title="Sanctions & Convocations"
+        subtitle={`${program} · ${yearLine}`}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+        right={
           <div className="relative shrink-0">
             <button
               type="button"
@@ -276,8 +266,8 @@ export function SanctionsView({
               </>
             )}
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Liste des éléments : lignes cliquables, couleurs alternées comme les annonces */}
       <div className="page-scroll flex-1">

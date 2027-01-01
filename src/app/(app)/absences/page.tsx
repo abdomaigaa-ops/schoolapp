@@ -3,12 +3,13 @@ import { requireStudent } from "@/lib/session";
 import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { getBrand } from "@/lib/brand";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 
 import { AbsencesView } from "./absences-view";
 import { AbsencesLmdView, type AbsenceLmdView } from "./absences-lmd-view";
 import { politiqueDepuisMarque, echeanceJustification, type CompteurEcueModalite, type ModaliteAbsence, type StatutAbsenceLmd } from "@/lib/absences-rules";
 import { textePiecesLmd, texteOriginalLmd } from "@/lib/absences-lmd-traitement";
-import { db } from "@/lib/db";
+import { getAbsencesLmdEtudiant } from "@/features/absences/server/absence-service";
 
 const MODALITES_LMD: ModaliteAbsence[] = ["CM", "TD", "TP", "CC", "EXAMEN"];
 const STATUTS_LMD: StatutAbsenceLmd[] = ["NON_JUSTIFIEE", "EN_ATTENTE", "JUSTIFIEE", "REFUSEE"];
@@ -29,7 +30,9 @@ export default async function AbsencesPage() {
   const voc = vocabulaire(brand.profilEtablissement);
   const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const periode = await periodeCouranteEtudiant(student.id);
+  const year = years[0] ?? periode.year;
+  const semester = periode.semester;
   const absences = await adapter.getAbsences(student.id, year);
   const convocation = await adapter.getConvocation(student.id);
 
@@ -37,10 +40,7 @@ export default async function AbsencesPage() {
   // Le profil école garde l'écran et le comptage global inchangés.
   if (brand.profilEtablissement === "UNIVERSITE_LMD") {
     const politique = politiqueDepuisMarque(brand);
-    const [compteursBruts, absencesBrutes] = await Promise.all([
-      db.compteurAbsence.findMany({ where: { studentId: student.id } }),
-      db.absence.findMany({ where: { studentId: student.id }, orderBy: { date: "desc" } }),
-    ]);
+    const { compteurs: compteursBruts, absences: absencesBrutes } = await getAbsencesLmdEtudiant(student.id);
     const compteurs: CompteurEcueModalite[] = compteursBruts
       .filter((c) => estModalite(c.modalite))
       .map((c) => ({
@@ -69,7 +69,7 @@ export default async function AbsencesPage() {
         const base = parId.get(r.id);
         if (!base) return null;
         const modalite = estModalite(r.modalite) ? r.modalite : null;
-        const regle = modalite ? politique.modalites[modalite] : null;
+        const regle = modalite && politique ? politique.modalites[modalite] : null;
         // Échéance propre à CHAQUE absence (enregistrement + délai de la
         // modalité, calculés par le serveur) — pas celle du compteur.
         const echeance = regle ? echeanceJustification(r.enregistreeLe ?? r.date, regle) : null;
@@ -86,7 +86,7 @@ export default async function AbsencesPage() {
           delaiDepasse,
           delaiH: regle ? regle.delaiJustifH : null,
           textePieces: textePiecesLmd(regle ? regle.delaiJustifH : null),
-          texteOriginal: politique.justificatifOriginalRequis
+          texteOriginal: politique?.justificatifOriginalRequis
             ? texteOriginalLmd(regle ? regle.delaiJustifH : null)
             : null,
         };
@@ -94,10 +94,11 @@ export default async function AbsencesPage() {
       .filter((x): x is AbsenceLmdView => x !== null);
     return (
       <AbsencesLmdView
-        program={voc.entetePage(enteteArgs(student, st, year, "S3"))}
+        program={voc.entetePage(enteteArgs(student, st, year, semester))}
         typesSeance={voc.typesSeance}
         absences={absencesLmd}
-        compteurs={compteurs}
+        compteurs={politique ? compteurs : []}
+        nonConfigure={!politique}
       />
     );
   }
@@ -105,9 +106,9 @@ export default async function AbsencesPage() {
   return (
     <AbsencesView
       studentId={student.id}
-      program={voc.entetePage(enteteArgs(student, st, year, "S3"))}
+      program={voc.entetePage(enteteArgs(student, st, year, semester))}
       year={year}
-      semester="S3"
+      semester={semester}
       typesSeance={voc.typesSeance}
       absences={absences}
       convocation={convocation}

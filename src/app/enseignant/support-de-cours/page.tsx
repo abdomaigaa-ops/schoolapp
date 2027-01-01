@@ -1,4 +1,5 @@
 import { EspacePied } from "@/components/espace-pied";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import Link from "next/link";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherSupportCourses } from "@/features/support-cours/server/support-service";
@@ -14,14 +15,12 @@ export default async function TeacherSupportCoursesPage() {
   return (
     <TeacherAppShell teacher={teacher} shellClassName="support-shell">
       <section className="page support-page bg-white">
-        <header className="page-head px-4 pb-2 pt-2 md:px-8">
-          <h1 className="page-title text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">
-            Support de cours
-          </h1>
-          <p className="muted mt-0.5 text-[13px] text-[#5f7083]">
-            {count} matière{count > 1 ? "s" : ""}
-          </p>
-        </header>
+        <EnTetePilote
+          title="Supports de cours"
+          subtitle={`${count} matière${count > 1 ? "s" : ""}`}
+          backHref="/enseignant"
+          backParent="Tableau de bord"
+        />
 
         <div className="page-scroll min-h-0 flex-1 overflow-y-auto">
           {count === 0 ? (
@@ -76,7 +75,7 @@ export default async function TeacherSupportCoursesPage() {
           )}
         </div>
 
-        <footer className="page-foot border-t border-[var(--border)] bg-[#EEF1F6] px-4 py-2 text-center sm:px-6">
+        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
           <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
             <EspacePied espace="enseignant" />
           </p>

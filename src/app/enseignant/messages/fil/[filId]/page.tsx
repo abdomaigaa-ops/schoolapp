@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getDossiers, getThread } from "@/features/encadrement/server/mail-service";
@@ -55,19 +55,15 @@ export default async function TeacherMailThreadPage({
     return (
       <TeacherAppShell teacher={teacher} shellClassName="conversation-shell mail-shell">
         <div className="page bg-white">
-          <div className="page-head px-4 pb-2 pt-3">
-            <h1 className="page-title">Message introuvable</h1>
-          </div>
+          <EnTetePilote
+            title="Message introuvable"
+            backHref="/enseignant/messages"
+            backParent="Messagerie"
+          />
           <div className="flex flex-col items-center gap-4 px-4 py-12 text-center">
             <p className="text-[15px] text-[#26313d]">
               Ce message n&apos;existe plus ou a été supprimé.
             </p>
-            <Link
-              href="/enseignant/messages"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#1B4F8F] px-4 text-sm font-semibold text-white hover:bg-[#153c70]"
-            >
-              Retour à la messagerie
-            </Link>
           </div>
         </div>
       </TeacherAppShell>

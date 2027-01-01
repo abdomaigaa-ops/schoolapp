@@ -1,9 +1,10 @@
 import { EspacePied } from "@/components/espace-pied";
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { adapter } from "@/lib/adapter";
 import { getStudentSlotDetail } from "@/lib/student-schedule-server";
+import { MESSAGE_CALENDRIER_NON_CONFIGURE } from "@/lib/calendrier";
 import {
   changeOriginLabel,
   dateOfSlot,
@@ -25,16 +26,18 @@ export default async function StudentSessionDetailPage({ params }: PageProps) {
   const { slotId } = await params;
 
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const year = years[0] ?? "";
   const slot = await getStudentSlotDetail(student, year, slotId);
   if (!slot) notFound();
 
   const date = dateOfSlot(slot.week, slot.day);
-  const today = isSlotToday(slot.week, slot.day);
-  const future = isSlotFuture(slot.week, slot.day);
+  const dateLabel = date ? longDayDateCapitalized(date) : MESSAGE_CALENDRIER_NON_CONFIGURE;
+  const today = date ? isSlotToday(slot.week, slot.day) : false;
+  const future = date ? isSlotFuture(slot.week, slot.day) : false;
   const change = slotChange(slot);
   const originLabel = changeOriginLabel(slot.changeOrigin);
-  const oldDate = slot.oldDay !== null ? longDayDateCapitalized(dateOfSlot(slot.week, slot.oldDay)) : null;
+  const oldSlotDate = slot.oldDay !== null ? dateOfSlot(slot.week, slot.oldDay) : null;
+  const oldDate = oldSlotDate ? longDayDateCapitalized(oldSlotDate) : null;
 
   const infoText = today
     ? "En cas de changement de dernière minute, consultez cet emploi du temps."
@@ -44,23 +47,20 @@ export default async function StudentSessionDetailPage({ params }: PageProps) {
 
   return (
     <section className={`page ${styles.pageWrap}`}>
-      <header className={styles.detailHead}>
-        <Link href="/emploi-du-temps" className={styles.backLink}>
-          ← Emploi du temps
-        </Link>
-        <h1 className={styles.detailTitle}>{slot.title}</h1>
-        <p className={styles.detailSub}>
-          {slot.code} · {slot.kind}
-        </p>
-      </header>
+      <EnTetePilote
+        title={slot.title}
+        subtitle={`${slot.code.replace(/-/g, "")} · ${slot.kind}`}
+        backHref="/emploi-du-temps"
+        backParent="Emploi du temps"
+      />
 
       <div className={styles.detailScroll}>
         <ul className={styles.kvList} aria-label="Informations de la séance">
           <li className={styles.kvRow}>
             <span className={styles.kvLabel}>Date</span>
             <span className={styles.kvValue}>
-              {longDayDateCapitalized(date)}
-              {change === "rescheduled" && oldDate && oldDate !== longDayDateCapitalized(date) ? (
+              {dateLabel}
+              {change === "rescheduled" && oldDate && oldDate !== dateLabel ? (
                 <s className={styles.valueOld}>{oldDate}</s>
               ) : null}
             </span>
@@ -126,7 +126,7 @@ export default async function StudentSessionDetailPage({ params }: PageProps) {
           </div>
         ) : change === "rescheduled" ? (
           <div className={styles.noticeChanged} role="status">
-            <strong>Séance reportée</strong> : {longDayDateCapitalized(date)} · {timeRange(slot.start, slot.end)}
+            <strong>Séance reportée</strong> : {dateLabel} · {timeRange(slot.start, slot.end)}
             {slot.oldStart && slot.oldEnd ? (
               <>
                 {" "}

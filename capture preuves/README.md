@@ -69,8 +69,8 @@ capture preuves/
   partagés touchés sont le schéma et le seed).
 - Comptes de test présents après seed : `ENS-DEMO-001`
   (Moussa Garba, moussa.garba@uam.test) et `ENS-DEMO-002`
-  (Aïssata Mahamadou, aissata.mahamadou@uam.test), mot de passe
-  `TeacherDemo2026!`. Affectations de démo : ENS-DEMO-001 →
+  (Aïssata Mahamadou, aissata.mahamadou@uam.test), mot de passe défini par
+  `DEMO_TEACHER_PASSWORD`. Affectations de démo : ENS-DEMO-001 →
   MAT3011 (TD) et MAT3012 (CM), Groupe MPI-2 ; ENS-DEMO-002 →
   MAT3013 (TP) et PHY3011 (TD), Groupe MPI-2B. Un étudiant par groupe
   (2403101 / Groupe MPI-2, 2403102 / Groupe MPI-2B).
@@ -171,7 +171,8 @@ de mesures (`tsc`/`build`/HTTP), pas cette image. Fichier retiré.
   matricule `ENS-DEMO-001`, adresse `moussa.garba@uam.test` ; encadré
   « Fondation de l'espace enseignant » ; bouton « Consulter mes
   enseignements ».
-- **Essai :** connexion réussie avec `ENS-DEMO-001` / `TeacherDemo2026!`.
+- **Essai :** connexion réussie avec `ENS-DEMO-001` / mot de passe de test
+  configuré hors du dépôt.
 - **Verdict :** ✅ **Connexion et redirection correctes** (`/enseignant`,
   nom et matricule affichés). ⚠️ **Mais pas notre paradigme d'écran** :
   c'est une page « bricolée » hors de la coquille étudiante — pas de
@@ -1176,7 +1177,7 @@ Capture du défaut : `22bis-defaut-menu-tableaux-pied-576.png`
   `2403102 · Issoufou · Ibrahim · FAST — Licence 2 MPI`.
   Capture : `23bis-detail-groupe-separateurs-576.png`.
 - **Non-régression étudiante** : connexion `2403101`
-  (`SchoolApp2026`) → `/tableau-de-bord`, coquille
+  (mot de passe de test configuré hors du dépôt) → `/tableau-de-bord`, coquille
   `.phone.app-shell` sans `teacher-shell`,
   `.app-main` garde `padding-bottom: 80px` : inchangée.
 - **Tests** : `npm test` 96/96, `npx tsc --noEmit` exit 0

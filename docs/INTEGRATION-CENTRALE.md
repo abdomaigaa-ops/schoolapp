@@ -42,14 +42,16 @@
 
 ### Ce qui est déjà branché sur le commutateur
 
-| Domaine | Module | Mode local (démo) | Mode `http` |
-|---|---|---|---|
-| Étudiant : profil, notes, statistiques, emploi du temps, absences, convocations, sanctions, cours, années | `src/lib/adapter.ts` + `src/lib/adapter-http.ts` | Prisma | Endpoints `/etudiants/{id}/…` |
-| Configuration, marque, pieds de page, règles, structure | `src/lib/brand.ts` + `src/lib/central/configuration.ts` | `BRAND_CONFIG_JSON` / défauts | `GET /configuration` |
-| Doctorant : affectations, surveillances, évaluations TP, notes TP, présences, incidents | `src/features/doctorant/server/central-client.ts` | Prisma | Endpoints `/etudiants/…`, `/enseignants/…`, `/evaluations/…`, `/surveillances/…` |
-| Client HTTP, erreurs, délais, clé de service | `src/lib/central/http.ts` | — | Tous les appels |
-| Pieds de page des trois espaces | `src/components/espace-pied.tsx` | `brand.espaces` (défauts) | `GET /configuration` → `espaces` |
-| PDF et fichiers officiels (relevé, attestation, convocation, sanction, annonce, pièce jointe) | `src/lib/central/relais.ts` + routes `api/documents/[id]/pdf`, `api/convocations/[id]/pdf`, `api/sanctions/[id]/pdf`, `api/annonces/[id]/pdf`, `api/v1/fichiers/[id]/contenu` | génération locale `pdf-lib` / stockage local | Relais du contenu central ou redirection vers son stockage |
+**Décision du 30/12/2026 : aucun écran ne lit ni n'écrit directement vers le central.** Les écrans lisent la base web locale (alimentée par la synchronisation entrante) et écrivent dans la file sortante. Les modules HTTP historiques (`adapter-http.ts`, `central/relais.ts`, `HttpCentralClient`) restent disponibles pour les tests uniquement ; ils ne sont plus sélectionnés par les écrans.
+
+| Domaine | Module | Source côté écrans |
+|---|---|---|
+| Étudiant : profil, notes, statistiques, emploi du temps, absences, convocations, sanctions, cours, années | `src/lib/adapter.ts` | Base web locale uniquement (l'adaptateur HTTP n'est plus sélectionné) |
+| Configuration, marque, pieds de page, règles, structure | `src/lib/brand.ts` | Configuration en base (reçue par `configuration`), puis `BRAND_CONFIG_JSON` / défauts locaux |
+| Doctorant : affectations, surveillances, évaluations TP, notes TP, présences, incidents | `src/features/doctorant/server/central-client.ts` | `getLocalCentralClient()` : base web locale + file sortante |
+| Client HTTP, erreurs, délais, clé de service | `src/lib/central/http.ts` | Tests uniquement |
+| Pieds de page des trois espaces | `src/components/espace-pied.tsx` | `brand.espaces` issu de la configuration en base |
+| PDF et fichiers officiels (relevé, attestation, convocation, sanction, annonce, pièce jointe) | Routes de consultation + copies locales | Copie locale, sans appel au central |
 
 ### Ce qui reste à brancher avant la bascule
 
@@ -242,10 +244,10 @@ reçu sans le modifier.
 | Document | Endpoint central attendu | Remplace côté web |
 |---|---|---|
 | Relevé de notes, attestation, convention de stage, autres demandes | `GET /etudiants/{id}/documents/{documentId}/pdf` | génération locale `pdf-lib` (`src/lib/documents.ts`, `api/documents/[id]/pdf`) |
-| Convocation | `GET /convocations/{id}/pdf` | `api/convocations/[id]/pdf` |
-| Annonce officielle | `GET /annonces/{id}/pdf` | `api/annonces/[id]/pdf` |
-| Sanction | `GET /sanctions/{id}/pdf` | `api/sanctions/[id]/pdf` |
-| Fichier de support de cours / pièce jointe | `GET /fichiers/{id}/contenu` | stockage local `SupportItem.content` |
+| Convocation | `GET /etudiants/{id}/convocations/{convocationId}/pdf` | `api/convocations/[id]/pdf` |
+| Annonce officielle | `GET /annonces/{id}/pdf` (audience contrôlée avec l'identité transmise) | `api/annonces/[id]/pdf` |
+| Sanction | `GET /etudiants/{id}/sanctions/{sanctionId}/pdf` | `api/sanctions/[id]/pdf` |
+| Fichier de support de cours / pièce jointe | `GET /fichiers/{id}/contenu` (propriété contrôlée avec l'identité transmise) | stockage local `SupportItem.content` |
 | Demande de document | `POST /etudiants/{id}/documents` ; suivi `GET /etudiants/{id}/documents` | `documents.ts`, `DocumentRequest` |
 
 Réponse : `Content-Type: application/pdf` (ou type MIME d'origine) et
@@ -253,13 +255,26 @@ Réponse : `Content-Type: application/pdf` (ou type MIME d'origine) et
 stockage est externe. En mode démo, les PDF restent générés localement à
 partir des données de démonstration.
 
+Contrôle de propriété côté web (même en mode `http`) :
+
+- le chemin est porté par l'identité de session (`/etudiants/{id}/…`) pour les
+  documents, convocations et sanctions ; le web ne demande jamais l'objet d'un
+  autre étudiant ;
+- chaque appel au central transmet l'identité vérifiée par la session dans les
+  en-têtes `X-Acteur-Type` (`ETUDIANT` | `ENSEIGNANT` | `DOCTORANT`) et
+  `X-Acteur-Id` (identifiant de session, jamais une valeur d'URL) ; le central
+  refuse un fichier ou une annonce hors du périmètre de cet acteur ;
+- la réponse diffusée porte `Content-Length` et l'empreinte
+  `X-Content-SHA256` (SHA-256 hexadécimal du contenu exact relayé, sans
+  modification).
+
 ### 5.6 La vitrine des manipulations centrales
 
 | Manipulation dans le logiciel central | Ce qui doit arriver au web | Écrans concernés |
 |---|---|---|
 | Configuration de l'établissement (nom application, université, logo, pieds de page, contacts, mention légale) | `GET /configuration` (`appName`, `schoolName`, `logo`, `espaces`, `legalLine`, `contactScolarite`) | tous les écrans, `<title>`, manifest, connexion, PDF |
 | Profil d'établissement, structure (faculté, département, parcours, niveau) | `GET /configuration` → `extra.structure` ; champs `program`, `level`, `group` du dossier | en-têtes, tiroir, profil, historique |
-| Règles de calcul (pondérations, seuil, compensation, rattrapage, défaillance) | `GET /configuration` → `extra.regles` ; les décisions restent au central | notes, modules, délibération |
+| Règles de calcul (pondérations, seuil, compensation, rattrapage, défaillance) | `GET /configuration` → `extra.reglesNotation` ; les décisions restent au central | notes, modules, délibération |
 | Calendrier (année scolaire, début de semestre, semaine courante, date de référence, nombre de semaines) | `GET /configuration` → `extra.calendrier` | emploi du temps, tableau de bord, absences |
 | Référentiel filières / modules (UE) / matières (ECUE), crédits, coefficients, codes | `GET /etudiants/{id}/cours`, `GET /etudiants/{id}/notes` ; référentiel d'affectations | notes, cours, historique, supports |
 | Création / mise à jour des comptes étudiants, enseignants, doctorants | §4 + `GET /etudiants/{id}`, `GET /enseignants/{id}` | connexion, profils |
@@ -278,37 +293,45 @@ partir des données de démonstration.
 | Supports de cours | `/supports…`, `GET /fichiers/{id}/contenu` | support de cours |
 | Messagerie (correspondants, fils, messages, brouillons, envois programmés) | `/messages…`, `/conversations…` | messagerie enseignant/doctorant |
 | Présences et incidents de surveillance | `/surveillances/{id}/presences`, `/incidents` | surveillances, appel |
+| Semaines pédagogiques (semestre, numéro 1..N, début, fin, affichée ou non) | `POST /api/v1/central/sync` entité `semaine` | emploi du temps (sélecteur fermé « Semaine N », liste reçue) |
+| Période de surveillance (du, au, active) | `POST /api/v1/central/sync` entité `periodeSurveillance` | surveillances (menu et page) |
+| Campagne « Choix de filière » (ouverture, clôture, niveaux concernés, filières) | `POST /api/v1/central/sync` entité `campagne` | choix de filière |
+| Comptes enseignants (numéro, e-mail académique, e-mail personnel, provisoire) | `POST /api/v1/central/sync` entité `enseignant` | connexion, mot de passe |
+| Demandes « Mot de passe oublié ? » | `GET /api/v1/central/reinitialisations`, `POST /api/v1/central/reinitialisations/{id}/decision` | mot de passe oublié (formulaire), file d'attente centrale |
 
 ### 5.7 Écritures du web vers le central
 
 | Action du web | Endpoint central | Remarque |
 |---|---|---|
 | Enregistrer un brouillon de notes | `PUT /evaluations/{id}/notes` | rien n'est publié à ce stade |
-| Soumettre une feuille | `POST /evaluations/{id}/soumission` | statut central fait foi (`NEEDS_CORRECTION`, `VALIDATED`, `PUBLISHED`…) |
+| Soumettre une feuille | `POST /evaluations/{id}/soumission` | statut central fait foi (`recue`, `en_controle`, `validee`, `rejetee`, `publiee`, `annulee`) ; la note sortante porte `evaluationId`, `type`, `version`, `session`, `sequence`, `targetType` et `targetId` |
 | Appel de séance / surveillance | `PUT /seances/{id}/presences`, `PUT /surveillances/{id}/presences` | idempotent |
 | Signalement d'incident / changement de séance | `POST /surveillances/{id}/incidents`, `POST /seances/{id}/signalements` | pièce jointe par `/fichiers` |
 | Demande de document, justificatif d'absence | `POST /etudiants/{id}/documents`, `POST /etudiants/{id}/absences/{id}/justificatifs` | validation par la scolarité centrale |
 | Message, brouillon, envoi programmé | `/messages…` | envoi confirmé par le central |
 | Lecture d'une notification / annonce | `POST …/lue` | compteur recalculé par le central |
+| Demande « Mot de passe oublié ? » | aucune écriture centrale depuis le web : la demande reste dans la file locale `DemandeReinitialisationMotDePasse`, lue par le central via `GET /api/v1/central/reinitialisations` | le web n'envoie et ne réinitialise rien ; aucun mot de passe n'est affiché ni envoyé à une adresse saisie |
 
 ## 6. Restes de démonstration à retirer (liste de suivi)
 
-1. `src/app/enseignant/notes/demo-data.ts` : `DEMO_STUDENTS` et
-   `DEMO_EVALUATIONS` encore utilisés par la feuille de notes et l'import ;
-   les étudiants doivent venir de l'évaluation/du groupe fournis par le central.
+1. `src/app/enseignant/notes/demo-data.ts` : supprimé (Phase 3). Les étudiants
+   viennent de `EvaluationEtudiant` ou de la liste `etudiants` reçue du central ;
+   aucune liste `DEMO_STUDENTS` / `DEMO_EVALUATIONS` n'est utilisée.
 2. `src/features/doctorant/server/moi.ts` : séances
    reconstituées (`Lundi 08:00`, `Labo info 2`, `Salle B105`), évaluation fixe
    `eval_tp_1`, valeurs par défaut `FAST` / `Mathématiques`.
 3. `src/lib/teacher-schedule.ts` : dates fixes `EDT_SEMESTER_START`,
    `EDT_TODAY`, `EDT_CURRENT_WEEK`, nombre de semaines → `extra.calendrier`.
-4. `src/lib/adapter.ts` / `src/lib/modules.ts` : `REGLES_*`, pondérations
-   40/20/40 et seuil 10 → `extra.regles` (calcul central en mode http).
+4. `src/lib/modules.ts` : `extra.reglesNotation` est validé strictement, sans
+   valeur par défaut ; si une clé manque ou est invalide, le message
+   « Règles de notation absentes ou incomplètes. » s'affiche et aucun calcul
+   n'est lancé. Les constantes `REGLES_*` restent pour les tests historiques.
 5. `src/lib/matieres.ts` : `anneeScolaireEnCours()` calculée sur l'horloge
    locale → année du central.
 6. `src/lib/structure.ts` : découpage de `program` et `level` en texte →
    structure fournie par le central.
-7. `src/lib/publication-notes.ts` : publication immédiate après soumission →
-   attendre la confirmation de publication centrale.
+7. `src/lib/publication-notes.ts` : supprimé (Phase 3). Aucune publication locale ;
+   la publication vient du statut central validé/publié.
 8. Valeurs de repli de `src/lib/brand.ts` (`Université Abdou Moumouni`,
    `CNDP…`) : conservées pour la démonstration uniquement.
 
@@ -337,3 +360,171 @@ partir des données de démonstration.
    planning, surveillances, supports, encadrement, messagerie).
 6. **PDF et fichiers** : relais des documents officiels.
 7. **Retrait des données de démonstration** (§6), puis recette par espace.
+
+## 9. Synchronisation (API entrante et file sortante)
+
+- API entrante authentifiée : `POST /api/v1/central/sync` (clé `CENTRAL_API_KEY` ou `CENTRAL_SYNC_KEY`, Bearer ou `X-Central-Key`).
+- Corps JSON UTF-8 strict, 1 Mio maximum. Champs racine autorisés :
+  `idEvenement`, `entite`, `idCentral`, `version`, `date`, `operation`,
+  `donnees`, `auteur`, `annule`. Identifiants non vides (200 caractères
+  maximum), version entière positive, date ISO (`YYYY-MM-DD` ou date/heure
+  ISO avec fuseau), et `annule` doit correspondre à `operation=annuler`.
+- Entités autorisées : `configuration`, `etudiant`, `compte`, `inscription`,
+  `cours`, `affectation`, `emploiDuTemps`, `resultat`, `absence`,
+  `convocation`, `sanction`, `annonce`, `note`, `appel`, `message`,
+  `signalement`, `affectationCentrale`, `surveillance`, `presence`, `incident`,
+  `semaine`, `periodeSurveillance`, `campagne`, `enseignant`. Les données sont validées selon l'entité (champs obligatoires,
+  types, notes entre 0 et 20, statuts d'appel, ordre des heures, semaine 1..60
+  avec dates cohérentes, période du ≤ au, campagne avec au moins une filière et
+  ouverture < clôture, e-mails valides, mot de passe provisoire de 10 caractères
+  minimum accompagné de son expiration). Maximum 512 propriétés à la racine de
+  `donnees`.
+- Annulations acceptées pour les entités actuellement annulables localement :
+  `etudiant`, `compte`, `inscription`, `affectation`, `emploiDuTemps`,
+  `resultat`, `absence`, `convocation`, `sanction`, `annonce`, `semaine`,
+  `periodeSurveillance`, `campagne`. Une annulation d'une autre entité est
+  refusée (400), plutôt qu'accusée comme appliquée sans effet métier.
+- Réponses d'entrée : 400 pour JSON/données invalides, 401 pour clé invalide,
+  413 au-delà de 1 Mio, 415 si le type de contenu n'est pas JSON.
+- Persistance : table `SyncEvenementEntrant` (déduplication par `idEvenement`, journal avec `dateReception`, `auteur`, `statut`).
+- Rejeu par entité/idCentral pour reconstruire l'état local sans doublon ni écrasement silencieux.
+- Entités reçues : configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant, grille, inscriptionAnnuelle.
+- `etudiant` / `compte` ne porte que l'identité ; les champs académiques passent par `inscriptionAnnuelle` (formation, niveau, année, groupes, statut), puis sont projetés sur `Student` pour les écrans.
+- `note` exige un type `CM`, `TD`, `TP` ou `EXAMEN` (sans défaut), accepte `version`, `session`, `sequence`, `targetType` (`UE`/`ECUE`) et `targetId` ; les statuts centraux exacts sont `recue`, `en_controle`, `validee`, `rejetee`, `publiee`, `annulee`.
+- `grille` porte `idCentral`, `version`, `fuseau`, `jours`, des créneaux et des pauses structurés, sans valeur par défaut.
+- Les affectations et les campagnes restent « à confirmer par le central » dans `docs/openapi-central.yaml`.
+- Dépendance manquante : l'événement est persisté avec le statut `en_attente` puis rejoué automatiquement quand la dépendance arrive (ex. resultat avant etudiant).
+- File sortante persistante : table `SyncFileSortante` (clé unique, statut `en_attente`/`envoye`/`acquitte`/`echec`, tentatives, erreur).
+- Reprise après coupure : `reinitialiserEnvoyeNonAcquittes` repasse les envoyés non acquittés en attente.
+
+### 9.1 Documents officiels reçus et servis localement
+
+- Réception centrale : `POST /api/v1/central/documents`, authentifiée par
+  `CENTRAL_API_KEY`/`CENTRAL_SYNC_KEY` (Bearer ou `X-Central-Key`), en
+  `multipart/form-data`. Champs requis : `id`, `studentId`, `type`, `titre`,
+  `version` (entier positif), `sha256` (64 caractères hexadécimaux minuscules)
+  et `fichier`.
+- Seuls les PDF sont acceptés (extension `.pdf`, MIME `application/pdf` et
+  signature `%PDF-`, nom de fichier limité à 180 caractères), jusqu'à 10 Mio.
+  Le web recalcule SHA-256 et refuse le fichier si l'empreinte déclarée ne
+  correspond pas. Multipart limité à 10 Mio plus 64 Kio d'en-têtes.
+- Une version déjà présente avec la même empreinte est un rejeu idempotent ;
+  une empreinte différente, une métadonnée incompatible ou une version hors
+  séquence produit 409. Chaque nouvelle version est insérée, sans écraser les
+  précédentes (`DocumentOfficielVersion`).
+- Annulation centrale : `DELETE /api/v1/central/documents/{id}`. Elle marque
+  le document comme annulé sans supprimer ses versions ; le téléchargement
+  retourne ensuite 410.
+- Lecture web locale : `GET /api/v1/documents-officiels` et
+  `GET /api/v1/documents-officiels/{id}/versions/{n}/fichier`. La session web
+  doit correspondre à `studentId`; absence de session retourne 401, document
+  d'un autre étudiant 404, copie locale absente 503. Ces routes n'appellent
+  pas le système central et servent le SHA-256/Content-Length stockés.
+- Contrat OpenAPI : `docs/openapi-central.yaml`.
+
+### 9.1bis Copies locales versionnées (central/copies)
+
+- Réception centrale : `POST /api/v1/central/copies`, authentifiée par
+  `CENTRAL_API_KEY`/`CENTRAL_SYNC_KEY` (Bearer ou `X-Central-Key`), en
+  `multipart/form-data`. Champs requis : `entite`, `idCentral`, `version`
+  (entier positif), `sha256` (64 caractères hexadécimaux minuscules) et
+  `fichier`.
+- Entités autorisées : celles de `estEntiteCopieLocale` (copie locale
+  versionnée). MIME autorisés : PDF, images PNG/JPEG/WebP, texte, CSV, ZIP,
+  DOCX, PPTX, XLSX. Maximum 10 Mio par fichier.
+- Le web recalcule SHA-256 et refuse le fichier si l'empreinte déclarée ne
+  correspond pas. Multipart limité à 10 Mio plus 64 Kio d'en-têtes.
+- Une version déjà présente avec la même empreinte est un rejeu idempotent ;
+  une empreinte différente, une métadonnée incompatible ou une version hors
+  séquence produit 409. Chaque nouvelle version est insérée, sans écraser les
+  précédentes.
+- Annulation centrale : `DELETE /api/v1/central/copies/{entite}/{idCentral}`.
+  Elle marque la copie comme annulée sans supprimer ses versions.
+- Lecture web locale : `GET /api/v1/fichiers/{id}/contenu` et routes de
+  consultation. Ces routes n'appellent pas le système central.
+- Contrat OpenAPI : `docs/openapi-central.yaml`.
+
+### 9.2 Données reçues du central — point d'accès, écran, test (C10 / E)
+
+Chaque donnée a un point d'accès authentifié (clé centrale), une validation
+stricte (400 si invalide), une table locale, un CRUD par événements
+(créer/mettre à jour/annuler), la déduplication par `idEvenement`, la gestion
+du désordre (version obsolète conservée en journal, dépendance manquante mise
+en attente et rejouée) et un test base → écran.
+
+| Donnée | Point d'accès | Table locale | Écran | Test |
+|---|---|---|---|---|
+| Semaine pédagogique (semestre, numéro, début, fin, affichée) | `POST /api/v1/central/sync` — entité `semaine` | `SemainePedagogique` | Emploi du temps (3 espaces), sélecteur de semaines | `tests/lot-central.test.ts` (B4) + `tests/e2e/lot-central.spec.ts` |
+| Choix de filière (campagne, ouverture, clôture, niveaux, filières) | `POST /api/v1/central/sync` — entité `campagne` | `Campagne`, `Filiere` | Choix de filière (menu masqué si non concerné) | `tests/lot-central.test.ts` (C7/E) + e2e |
+| Période de surveillance (du, au, active) | `POST /api/v1/central/sync` — entité `periodeSurveillance` | `PeriodeSurveillance` | Surveillances (menu et page) | `tests/lot-central.test.ts` (C8) |
+| Surveillances | `POST /api/v1/central/sync` — entité `surveillance` | `Surveillance` (données centrales) | Surveillances enseignant / doctorant | `tests/sync-db.test.ts`, `tests/lot-central.test.ts` |
+| Affectations (enseignant, doctorant) | `POST /api/v1/central/sync` — entités `affectation`, `affectationCentrale` | `Affectation`, `AffectationCentrale` | Enseignements, notes/EDT/supports doctorant | `tests/sync-db.test.ts`, tests capacités |
+| Enseignant (numéro, e-mails, provisoire) | `POST /api/v1/central/sync` — entité `enseignant` | `Teacher` | Connexion, mot de passe | `tests/lot-central.test.ts` (F5) |
+| Demandes « Mot de passe oublié ? » | `GET /api/v1/central/reinitialisations`, `POST /api/v1/central/reinitialisations/{id}/decision` | `DemandeReinitialisationMotDePasse` | Mot de passe oublié, file d'attente centrale | `tests/lot-central.test.ts` (F3/F4/F8) |
+
+Sans donnée reçue, l'écran reste masqué : semaine non reçue → aucune semaine
+inventée ; période inactive ou absente → « Surveillances » masqué ; campagne
+absente ou étudiant non concerné → « Choix de filière » masqué (redirect
+`notFound()` côté serveur).
+
+### 9.3 Mots de passe (F1 à F8)
+
+- Comptes créés par le central : `POST /api/v1/central/sync` entités `compte`
+  (étudiant) et `enseignant` avec `motDePasseProvisoire` + `motDePasseExpireLe`
+  et `personalEmail`. Le mot de passe provisoire est haché dès réception,
+  jamais stocké en clair, jamais journalisé (le journal et les conflits sont
+  expurgés). `mustChangePassword` est activé et l'expiration est celle fixée par
+  le central.
+- Première connexion : session courte dédiée, seule la page
+  `/mot-de-passe/changer` est accessible ; le reste de l'application et les
+  API sont refusés. Nouveau mot de passe + confirmation, 10 caractères minimum,
+  différent du provisoire ; l'ancien est invalidé et toutes les sessions sont
+  fermées.
+- Synchro ordinaire : sans `motDePasseProvisoire`, une mise à jour de compte
+  n'écrase jamais le mot de passe choisi (même si `passwordHash` est présent).
+  Avec `motDePasseProvisoire`, la réinitialisation centrale s'applique : ancien
+  invalidé, sessions fermées, changement obligatoire.
+- « Mot de passe oublié ? » (`/mot-de-passe-oublie`) : nom, prénom, identifiant
+  ou matricule, e-mail académique, e-mail personnel. Réponse identique que le
+  compte existe ou non ; 5 demandes par heure au maximum ; le web n'envoie et
+  ne réinitialise rien. La demande est mise en file d'attente avec un
+  signalement si l'e-mail personnel saisi diffère de celui enregistré à
+  l'inscription (motif conservé, adresse enregistrée jamais affichée).
+- Central : `GET /api/v1/central/reinitialisations?statut=en_attente` lit la
+  file ; `POST /api/v1/central/reinitialisations/{id}/decision` accepte ou
+  refuse. Si accepté, le central génère un provisoire, l'envoie UNIQUEMENT à
+  l'e-mail personnel enregistré (jamais à l'adresse saisie ni à l'adresse
+  académique), prévient l'adresse académique (information sans mot de passe) et
+  le transmet par synchronisation (`motDePasseProvisoire` + expiration).
+- Démonstration : `POST /api/v1/central/reinitialisations/{id}/simuler`
+  (central simulé, refusé en mode `CENTRAL_CLIENT=http`, ne retourne jamais le
+  mot de passe, e-mails conservés dans `EmailSimule` sans le secret).
+- Hébergement web : les routes centrales sont authentifiées par
+  `CENTRAL_API_KEY`/`CENTRAL_SYNC_KEY` (Bearer ou `X-Central-Key`).
+
+## 10. Tableau des sources
+
+| Donnée | Source de vérité | Le web peut saisir | Le central peut modifier la saisie web |
+|---|---|---|---|
+| Comptes (étudiants, enseignants, doctorants) | Central | Non | Oui (statut, groupe, niveau) |
+| Inscriptions | Central | Non | Oui |
+| Cours et référentiel | Central | Non | Oui |
+| Affectations pédagogiques | Central | Non | Oui |
+| Emplois du temps et séances | Central | Non | Oui |
+| Résultats et notes publiés | Central | Non | Oui (publication) |
+| Absences | Central | Non | Oui |
+| Convocations | Central | Non | Oui |
+| Sanctions | Central | Non | Oui |
+| Annonces | Central | Non | Oui |
+| Configuration, marque, calendrier, règles | Central | Non | Oui |
+| Notes (saisie web) | Web (brouillon), central (publication) | Oui (brouillon) | Oui après soumission (correction) |
+| Appels de présence | Web (saisie), central (validation) | Oui (saisie) | Oui après envoi (correction) |
+| Messages et signalements | Web (envoi), central (validation) | Oui | Oui |
+| Documents officiels et PDF | Central | Demande | Oui |
+| Semaines pédagogiques | Central | Non | Oui |
+| Période de surveillance | Central | Non | Oui |
+| Choix de filière (campagne, filières) | Web (sélection étudiant) | Oui (choix) | Oui |
+| Mots de passe (provisoire, expiration, e-mail personnel) | Central | Non | Oui (réinitialisation) |
+| Demandes « Mot de passe oublié ? » | Web (saisie) | Oui (demande) | Oui (décision) |
+
+Un envoi reçu avant sa dépendance (ex. résultat avant l'étudiant) est mis en attente puis rejoué automatiquement quand la dépendance arrive.

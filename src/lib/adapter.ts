@@ -1,8 +1,6 @@
 import { db } from "./db";
-import { modeCentral } from "./central/config";
-import { httpAdapter } from "./adapter-http";
 import { codeModuleDe, modulesAffichage, REGLES_UNIVERSITE_LMD } from "./modules";
-import { exigencesParMatiere, type ExigencesMatiere } from "./matieres";
+import { exigencesParMatiere, inscriptionsEtudiant, type ExigencesMatiere } from "./matieres";
 
 /**
  * university-adapter
@@ -43,8 +41,10 @@ export type GradeView = {
   final: number | null;
   status: GradeStatus;
   validationCode: "VO" | "VR" | "VC" | null;
-  coefficient: number;
-  credits: number;
+  /** Coefficient central. Null s'il n'est pas fourni : aucune valeur inventée. */
+  coefficient: number | null;
+  /** Crédits centraux (décimaux). Null s'ils ne sont pas fournis. */
+  credits: number | null;
   semester: string;
   year: string;
   published: boolean;
@@ -212,7 +212,7 @@ export type CourseView = {
   code: string;
   title: string;
   teacher: string;
-  credits: number;
+  credits: number | null;
   semester: string;
   year: string;
   description: string;
@@ -354,7 +354,7 @@ const localAdapter: UniversityAdapter = {
   },
   async getGrades(studentId, year, semester) {
     const rows = await db.grade.findMany({
-      where: { studentId, year, ...(semester ? { semester } : {}) },
+      where: { annule: false, studentId, year, ...(semester ? { semester } : {}) },
       include: { course: true },
       orderBy: [{ semester: "asc" }, { course: { code: "asc" } }],
     });
@@ -371,7 +371,7 @@ const localAdapter: UniversityAdapter = {
       const ecuesMod = coursesMod.filter((c) => codeModuleDe(c.code) === courseCode.toUpperCase());
       if (ecuesMod.length > 1) {
         const rowsMod = await db.grade.findMany({
-          where: { courseId: { in: ecuesMod.map((c) => c.id) }, year, semester },
+          where: { annule: false, courseId: { in: ecuesMod.map((c) => c.id) }, year, semester },
           include: { course: true },
         });
         const exigencesMod = await exigencesParMatiere(ecuesMod.map((c) => c.code));
@@ -421,7 +421,7 @@ const localAdapter: UniversityAdapter = {
       return { courseCode, courseTitle: courseCode, metrics };
     }
     const rows = await db.grade.findMany({
-      where: { courseId: course.id, year, semester },
+      where: { annule: false, courseId: course.id, year, semester },
       include: { course: true },
     });
     const exigencesCours = (await exigencesParMatiere([course.code])).get(course.code);
@@ -516,7 +516,7 @@ const localAdapter: UniversityAdapter = {
   },
   async getAbsences(studentId, year) {
     const rows = await db.absence.findMany({
-      where: { studentId },
+      where: { annule: false, studentId },
       orderBy: { date: "desc" },
     });
     // Map courseCode -> title.
@@ -651,10 +651,51 @@ const localAdapter: UniversityAdapter = {
     return [...upcoming, ...rest];
   },
   async getCourses(studentId, year) {
+    // Les matières viennent de l'inscription centrale (ECUE des UE des
+    // semestres de l'inscription), même sans aucune note ni résultat.
+    const inscriptions = await inscriptionsEtudiant(studentId);
+    const deLAnnee = inscriptions.filter((i) => i.anneeCode === year);
+    if (deLAnnee.length > 0) {
+      const semestreIds = deLAnnee.flatMap((i) => i.semestres.map((s) => s.idCentral));
+      if (semestreIds.length === 0) return [];
+      const ecues = await db.eCUE.findMany({
+        where: { annule: false, ue: { annule: false, semestreId: { in: semestreIds } } },
+        include: {
+          ue: { include: { semestre: true } },
+          affectations: {
+            where: { status: "ACTIVE", annule: false },
+            include: { teacher: { select: { firstName: true, lastName: true } } },
+          },
+        },
+        orderBy: { code: "asc" },
+      });
+      return ecues.map((c) => ({
+        id: c.idCentral,
+        code: c.code,
+        title: c.libelle,
+        teacher: c.affectations
+          .map((a) => `${a.teacher.firstName} ${a.teacher.lastName}`.trim())
+          .filter(Boolean)
+          .join(", "),
+        credits: c.credits === null ? null : Number(c.credits),
+        semester: c.ue.semestre.code,
+        year,
+        description: c.description ?? "",
+        resources: [],
+      }));
+    }
+    // Jeu de démonstration sans inscription : matières du groupe de l'étudiant.
     const student = await db.student.findUnique({ where: { id: studentId } });
     if (!student) return [];
     const rows = await db.course.findMany({
-      where: { year, grades: { some: { studentId } } },
+      where: {
+        year,
+        annule: false,
+        OR: [
+          { slots: { some: { group: student.group, year } } },
+          { grades: { some: { studentId } } },
+        ],
+      },
       include: { resources: true },
       orderBy: { code: "asc" },
     });
@@ -676,36 +717,40 @@ const localAdapter: UniversityAdapter = {
     }));
   },
   async getYears(studentId) {
-    const rows = await db.grade.findMany({
-      where: { studentId },
-      select: { year: true },
-      distinct: ["year"],
-      orderBy: { year: "desc" },
-    });
-    return rows.map((r) => r.year);
+    const [rows, inscriptions] = await Promise.all([
+      db.grade.findMany({
+        where: { annule: false, studentId },
+        select: { year: true },
+        distinct: ["year"],
+      }),
+      inscriptionsEtudiant(studentId),
+    ]);
+    const annees = new Set<string>();
+    for (const r of rows) annees.add(r.year);
+    for (const i of inscriptions) annees.add(i.anneeCode);
+    return [...annees].sort((a, b) => b.localeCompare(a));
   },
 };
 
 /**
- * Choix de la source :
- * - CENTRAL_CLIENT=http → adaptateur HTTP central (src/lib/adapter-http.ts) ;
- * - sinon → base locale de démonstration.
- * Les écrans ne changent pas : ils consomment toujours UniversityAdapter.
+ * Source unique des écrans : la base web locale (alimentée par la
+ * synchronisation centrale). Aucun écran ne lit ni n'écrit directement vers
+ * le central ; les écritures passent par la file sortante.
  */
-export const adapter: UniversityAdapter = modeCentral() === "http" ? httpAdapter : localAdapter;
+export const adapter: UniversityAdapter = localAdapter;
 
 export function average(grades: GradeView[]) {
   const published = grades.filter((g) => g.final !== null);
-  const totalCoef = published.reduce((sum, g) => sum + g.coefficient, 0);
+  const totalCoef = published.reduce((sum, g) => sum + (g.coefficient ?? 0), 0);
   if (totalCoef === 0)
     return { average: null, totalCoef: 0, totalCredits: 0, earnedCredits: 0, validated: 0 };
-  const total = published.reduce((sum, g) => sum + (g.final as number) * g.coefficient, 0);
+  const total = published.reduce((sum, g) => sum + (g.final as number) * (g.coefficient ?? 0), 0);
   const passed = published.filter((g) => (g.final as number) >= 10);
   return {
     average: Math.round((total / totalCoef) * 100) / 100,
     totalCoef,
-    totalCredits: published.reduce((sum, g) => sum + g.credits, 0),
-    earnedCredits: passed.reduce((sum, g) => sum + g.credits, 0),
+    totalCredits: published.reduce((sum, g) => sum + (g.credits ?? 0), 0),
+    earnedCredits: passed.reduce((sum, g) => sum + (g.credits ?? 0), 0),
     validated: passed.length,
   };
 }

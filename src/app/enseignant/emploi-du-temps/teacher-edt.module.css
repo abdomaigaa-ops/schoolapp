@@ -17,7 +17,7 @@
   flex: 0 0 auto;
   padding: 8px 16px 0;
   background: #fff;
-  border-bottom: 1px solid #d6dde6;
+  border-bottom: 1px solid var(--sep);
 }
 
 .headRow {
@@ -80,8 +80,8 @@
 .dayTabs {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 6px;
-  border-top: 1px solid #eef2f7;
+  margin-top: 0;
+  border-top: none;
 }
 
 .dayTab {
@@ -399,11 +399,12 @@
 .footer {
   flex: 0 0 auto;
   margin-top: auto;
-  border-top: 1px solid #d6dde6;
+  border-top: 1px solid var(--sep);
   background: #eef2f7;
-  padding: 8px 16px;
+  padding: 6px 16px;
   text-align: center;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 15px;
   color: #64748b;
 }
 
@@ -478,8 +479,8 @@
   }
 
   .footer {
-    padding: 8px var(--page-pad, 24px);
-    font-size: 12px;
+    padding: 6px var(--page-pad, 24px);
+    font-size: 11px;
   }
 }
 
@@ -840,7 +841,7 @@
   }
 
   .footer {
-    padding: 8px var(--page-pad, 24px);
+    padding: 6px var(--page-pad, 24px);
   }
 }
 
@@ -877,7 +878,7 @@
   flex: 0 0 auto;
   padding: 8px 16px;
   background: #fff;
-  border-bottom: 1px solid #d6dde6;
+  border-bottom: 1px solid var(--sep);
 }
 
 .detailTitle {
@@ -1186,7 +1187,7 @@
   flex: 0 0 auto;
   padding: 8px 16px;
   background: #fff;
-  border-bottom: 1px solid #d6dde6;
+  border-bottom: 1px solid var(--sep);
 }
 
 .appelHeadRow {

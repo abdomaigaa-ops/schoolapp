@@ -1,6 +1,7 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 import { useRouter } from "next/navigation";
 import { TableScroller } from "@/components/table-scroller";
@@ -32,7 +33,7 @@ export function DoctorantNotesTable({
   options,
 }: {
   evaluations: DoctorantEval[];
-  options: { annee: string; semestre: string };
+  options: { annee: string | null; semestre: string | null };
 }) {
   const router = useRouter();
 
@@ -44,20 +45,18 @@ export function DoctorantNotesTable({
 
   return (
     <>
-      <header className="page-head flex items-start justify-between gap-3 border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
-        <div className="min-w-0">
-          <h1 className="page-title text-[1.25rem] font-bold leading-tight text-[#16202b] sm:text-[1.375rem]">
-            Notes et évaluations
-          </h1>
-          <p className="muted mt-0.5 text-[12px] leading-snug text-[#5f7083] sm:text-[13px]">
-            Consultation des évaluations et aperçu des feuilles de notes.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] leading-tight text-[#68798b] sm:flex-row sm:items-center sm:gap-4 sm:text-[12px]">
-          <p className="whitespace-nowrap">Année : <strong className="font-semibold text-[#16202b]">{options.annee}</strong></p>
-          <p className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">{options.semestre}</strong></p>
-        </div>
-      </header>
+      <EnTetePilote
+        title="Notes et évaluations"
+        subtitle="Liste des évaluations."
+        backHref="/doctorant"
+        backParent="Tableau de bord"
+        right={
+          <div className="flex shrink-0 flex-col items-end justify-center gap-0.5 text-right text-[11px] leading-tight text-[#68798b] sm:text-[12px]">
+            <span className="whitespace-nowrap">Année : {options.annee ?? "—"}</span>
+            <span className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">{options.semestre ?? "—"}</strong></span>
+          </div>
+        }
+      />
 
       {vues.length === 0 ? (
         <div className="px-6 py-10 text-center">
@@ -66,7 +65,7 @@ export function DoctorantNotesTable({
         </div>
       ) : (
         <TableScroller
-          cols={["15%", "17%", "29%", "18%", "16%", "20px"]}
+          cols={["15%", "17%", "29%", "18%", "calc(16% - 8px)", "28px"]}
           ariaLabel="Évaluations"
           tableClassName="notes-table teacher-notes"
           className="flex-1 min-h-0 border-b border-[var(--border)]"
@@ -114,14 +113,17 @@ export function DoctorantNotesTable({
                   aria-hidden="true"
                   className="inline-block align-middle"
                 >
-                  <polyline points="9 6 15 12 9 18" />
+                  <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21.34 15.664a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />
+                  <path d="M8 22H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                  <rect x="8" y="2" width="8" height="4" rx="1" />
                 </svg>
               </td>
             </tr>
           ))}
         </TableScroller>
       )}
-      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
+      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
           <EspacePied espace="doctorant" />
         </p>

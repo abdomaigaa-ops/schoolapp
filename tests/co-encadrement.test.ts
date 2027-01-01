@@ -21,7 +21,6 @@ describe("capacités d'encadrement par rôle (co-encadrant = enseignant normal)"
     expect(peut(co, "encadrement.planifier_reunion", { role: "co_encadrant" })).toBe(true);
     expect(peut(co, "these.deposer_version", { role: "co_encadrant" })).toBe(true);
     expect(peut(co, "encadrement.commenter_document", { role: "co_encadrant" })).toBe(true);
-    // Un directeur ne peut pas utiliser une capacité limitée au rôle co-encadrant.
     expect(peut(capacitesEncadrement("co_encadrant"), "encadrement.valider_document", { role: "directeur" })).toBe(false);
   });
 
@@ -32,22 +31,18 @@ describe("capacités d'encadrement par rôle (co-encadrant = enseignant normal)"
   });
 
   it("les 6 profils ont capacités, menu et cartes cohérents", () => {
-    // 1. Enseignant titulaire (sans rôle d'encadrement explicite)
     const titulaire = capacitesEnseignant();
     expect(peut(titulaire, "notes.soumettre")).toBe(true);
     expect(peut(titulaire, "notes.enregistrer")).toBe(true);
     expect(peut(titulaire, "encadrement.valider_document")).toBe(false);
-    // 2. Directeur
     const dir = capacitesEnseignant("directeur");
     expect(peut(dir, "encadrement.valider_document", { role: "directeur" })).toBe(true);
     expect(peut(dir, "notes.soumettre")).toBe(true);
     expect(peut(dir, "ma_these.acceder")).toBe(false);
-    // 3. Co-encadrant
     const co = capacitesEnseignant("co_encadrant");
     expect(peut(co, "encadrement.lire", { role: "co_encadrant" })).toBe(true);
     expect(peut(co, "encadrement.valider_document", { role: "co_encadrant" })).toBe(false);
     expect(peut(co, "encadrement.planifier_reunion", { role: "co_encadrant" })).toBe(true);
-    // 4. Doctorant avec TP + surveillance
     const surv = { id: "s", intitule: "E", ue: "UE", ueTitre: "T", date: "2027-01-01", debut: "08:00", fin: "10:00", salle: "A", effectif: 10, surveillants: [], consignes: "" };
     const doctTp = capacitesDoctorant(
       [{ id: "a", ue: "UE", ueTitre: "T", type: "TP", groupes: ["1"], responsable: { id: "e", nom: "N" }, du: "2026-09-01", au: "2027-01-30", statut: "active" }],
@@ -60,7 +55,6 @@ describe("capacités d'encadrement par rôle (co-encadrant = enseignant normal)"
     expect(peut(doctTp, "encadrement.commenter_document")).toBe(false);
     expect(peut(doctTp, "encadrement.valider_document")).toBe(false);
     expect(menuDoctorant(doctTp).map((m) => m.label)).toContain("Notes et évaluations");
-    // 5. Doctorant TD seul
     const doctTd = capacitesDoctorant(
       [{ id: "b", ue: "UE", ueTitre: "T", type: "TD", groupes: ["A"], responsable: { id: "e", nom: "N" }, du: "2026-09-01", au: "2027-01-30", statut: "active" }],
       [],
@@ -68,11 +62,10 @@ describe("capacités d'encadrement par rôle (co-encadrant = enseignant normal)"
     expect(peut(doctTd, "notes.enregistrer", { type: "TP" })).toBe(false);
     expect(menuDoctorant(doctTd).map((m) => m.label)).not.toContain("Notes et évaluations");
     expect(menuDoctorant(doctTd).map((m) => m.label)).toContain("Emploi du temps");
-    // 6. Doctorant sans affectation
     const doctRien = capacitesDoctorant([], []);
     expect(peut(doctRien, "seances.voir")).toBe(false);
     expect(peut(doctRien, "examens.surveiller", {}, { portee: "surveillance" })).toBe(false);
-    expect(menuDoctorant(doctRien).map((m) => m.label)).toEqual(["Tableau de bord", "Ma thèse", "Messagerie", "Mon profil"]);
+    expect(menuDoctorant(doctRien).map((m) => m.label)).toEqual(["Tableau de bord", "Ma thèse", "Messagerie", "Annonces & avis", "Mon profil"]);
   });
 });
 

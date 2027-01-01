@@ -7,22 +7,20 @@
     "build": "prisma generate && next build",
     "test": "vitest run",
     "start": "next start -H 0.0.0.0 -p 3000",
+    "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",
-    "db:seed": "node prisma/seed.mjs && node prisma/harmoniser.mjs",
-    "db:harmoniser": "node prisma/harmoniser.mjs",
-    "jury:activer": "node prisma/jury.mjs activer",
-    "jury:desactiver": "node prisma/jury.mjs desactiver"
+    "db:seed": "node prisma/seed.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.10.38",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "1.20.12",
+    "@opennextjs/cloudflare": "1.21.2",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22.10.10",
@@ -32,6 +30,16 @@
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.3",
     "vitest": "^5.1.2",
-    "wrangler": "4.148.0"
+    "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1"
+    },
+    "@opennextjs/aws": {
+      "@node-minify/terser": "^11.1.3"
+    },
+    "terser": "^5.51.4"
   }
 }

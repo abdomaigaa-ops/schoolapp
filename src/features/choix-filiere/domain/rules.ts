@@ -7,6 +7,15 @@ export function estConcerne(e: Etudiant, c: Campagne | null): c is Campagne {
   return c !== null && c.niveauxConcernes.includes(e.niveau);
 }
 
+/**
+ * « Choix de filière » n'est visible que si l'étudiant est concerné par une
+ * campagne présente (dès l'ouverture, après validation et clôture en
+ * consultation, jusqu'au retrait de la campagne par l'administration).
+ */
+export function peutVoirChoixFiliere(e: Etudiant | null, c: Campagne | null): boolean {
+  return e !== null && estConcerne(e, c);
+}
+
 export function estOuverte(c: Campagne, maintenant: Date): boolean {
   const t = maintenant.getTime();
   return t >= Date.parse(c.ouvertureLe) && t <= Date.parse(c.clotureLe);

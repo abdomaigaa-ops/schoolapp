@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { requireStudent } from "@/lib/session";
 import { getMaThese } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
-import { DoctorantFooter, EmptyState, PageHead } from "../ui";
+import { DoctorantFooter, EmptyState } from "../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -12,14 +13,11 @@ export default async function DoctorantThesePage() {
   return (
     <DoctorantAppShell student={student}>
       <section className="page bg-white">
-        <PageHead
-          titre="Ma thèse"
-          sousTitre={`${student.studentNumber}${these ? ` · ${these.niveau_label}` : ""}`}
-          action={
-            <Link href="/doctorant" className="inline-flex min-h-9 items-center text-[13px] font-semibold text-[#1b4a8a] underline">
-              Retour
-            </Link>
-          }
+        <EnTetePilote
+          title="Ma thèse"
+          subtitle={`${student.studentNumber}${these ? ` · ${these.niveau_label}` : ""}`}
+          backHref="/doctorant"
+          backParent="Tableau de bord"
         />
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-2 md:px-8">
           {!these ? (
@@ -34,7 +32,7 @@ export default async function DoctorantThesePage() {
                   ["Thèse", these.sujet],
                   ["Directeur de thèse", these.directeur],
                   ["Co-encadrants", these.co_encadrants.length ? these.co_encadrants.join(", ") : "Aucun"],
-                  ["École doctorale", these.ecole_doctorale],
+                  ["École doctorale", these.ecole_doctorale ?? "—"],
                   ["Statut", these.statut_label],
                   [
                     "Prochaine réunion",

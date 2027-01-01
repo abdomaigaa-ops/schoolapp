@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { teacherFindFirst, studentFindFirst, verifyPassword, createTeacherSession, cookieSet } =
+const { teacherFindFirst, studentFindFirst, verifyPassword, createTeacherSession, cookieSet, createStudentSession, revokeCurrentStudentSession } =
   vi.hoisted(() => ({
     teacherFindFirst: vi.fn(),
     studentFindFirst: vi.fn(),
     verifyPassword: vi.fn(),
     createTeacherSession: vi.fn(),
     cookieSet: vi.fn(),
+    createStudentSession: vi.fn(),
+    revokeCurrentStudentSession: vi.fn(),
   }));
 
 vi.mock("@/lib/db", () => ({
@@ -24,7 +26,10 @@ vi.mock("@/lib/session", () => ({
   getCurrentStudent: vi.fn(),
   SESSION_COOKIE: "sid",
   isSecureRequest: vi.fn(async () => false),
+  createStudentSession,
+  revokeCurrentStudentSession,
 }));
+
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -142,7 +147,38 @@ describe("loginAction (étudiant)", () => {
     await expect(
       loginAction({}, form({ identifiant: "etudiant1", motDePasse: "secret" })),
     ).rejects.toThrow("NEXT_REDIRECT:/tableau-de-bord");
-    expect(cookieSet).toHaveBeenCalledWith("sid", "s1", expect.objectContaining({ httpOnly: true }));
+    expect(createStudentSession).toHaveBeenCalledWith("s1", false);
+    expect(revokeCurrentStudentSession).toHaveBeenCalled();
+  });
+
+  it("compte créé par le central : connexion réussie", async () => {
+    studentFindFirst.mockResolvedValueOnce({
+      id: "stu-central",
+      passwordHash: "hash-central",
+      enrollmentStatus: "INSCRIT",
+      level: "Licence 2",
+    });
+    verifyPassword.mockReturnValueOnce(true);
+    await expect(
+      loginAction({}, form({ identifiant: "stu-central", motDePasse: "secret" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/tableau-de-bord");
+    expect(createStudentSession).toHaveBeenCalledWith("stu-central", false);
+  });
+
+  it("compte désactivé : connexion refusée", async () => {
+    studentFindFirst.mockResolvedValueOnce({
+      id: "stu-desactive",
+      passwordHash: "hash",
+      enrollmentStatus: "DESACTIVE",
+      level: "Licence 2",
+    });
+    verifyPassword.mockReturnValueOnce(true);
+    const state = await loginAction(
+      {},
+      form({ identifiant: "stu-desactive", motDePasse: "secret" }),
+    );
+    expect(state.error).toContain("en attente de validation");
+    expect(createStudentSession).not.toHaveBeenCalled();
   });
 
   it("échec : identifiants incorrects", async () => {
@@ -153,15 +189,33 @@ describe("loginAction (étudiant)", () => {
       level: "Licence 2",
     });
     verifyPassword.mockReturnValueOnce(false);
-    const state = await loginAction({}, form({ identifiant: "etudiant2", motDePasse: "mauvais" }));
+    const state = await loginAction(
+      {},
+      form({ identifiant: "etudiant2", motDePasse: "mauvais" }),
+    );
     expect(state.error).toBe("Identifiant ou mot de passe incorrect.");
     expect(cookieSet).not.toHaveBeenCalled();
   });
 
   it("erreur serveur simulée : message service indisponible et Réessayer", async () => {
     studentFindFirst.mockRejectedValueOnce(new Error("base indisponible"));
-    const state = await loginAction({}, form({ identifiant: "etudiant3", motDePasse: "secret" }));
+    const state = await loginAction(
+      {},
+      form({ identifiant: "etudiant3", motDePasse: "secret" }),
+    );
     expect(state.error).toContain("momentanément indisponible");
     expect(state.retry).toBe(true);
+  });
+
+  it("aucun compte en dur : un identifiant de démo absent de la base est refusé", async () => {
+    studentFindFirst.mockResolvedValueOnce(null);
+    teacherFindFirst.mockResolvedValueOnce(null);
+    const state = await loginAction(
+      {},
+      form({ identifiant: "ETU2400001", motDePasse: "unused-demo-test-password" }),
+    );
+    expect(state.error).toBe("Identifiant ou mot de passe incorrect.");
+    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(cookieSet).not.toHaveBeenCalled();
   });
 });

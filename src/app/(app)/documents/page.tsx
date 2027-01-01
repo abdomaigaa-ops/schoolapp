@@ -3,8 +3,9 @@ import { requireStudent } from "@/lib/session";
 import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { getBrand } from "@/lib/brand";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 
-import { db } from "@/lib/db";
+import { getDemandesDocumentEtudiant, getPeriodeDocumentsEtudiant } from "@/features/documents/server/document-service";
 import { toDocumentRow } from "@/lib/documents";
 import { DocumentsView } from "./documents-view";
 
@@ -16,14 +17,11 @@ export default async function DocumentsPage() {
   const voc = vocabulaire(brand.profilEtablissement);
   const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2026/2027";
+  const periode = await periodeCouranteEtudiant(student.id);
+  const year = years[0] ?? periode.year;
 
   // Années et semestres de l'étudiant en une seule requête (formulaire).
-  const gradeRows = await db.grade.findMany({
-    where: { studentId: student.id },
-    select: { year: true, semester: true },
-    distinct: ["year", "semester"],
-  });
+  const gradeRows = await getPeriodeDocumentsEtudiant(student.id);
   const byYear = new Map<string, string[]>();
   for (const row of gradeRows) {
     const list = byYear.get(row.year) ?? [];
@@ -39,13 +37,10 @@ export default async function DocumentsPage() {
     }));
 
   const semesters = (byYear.get(year) ?? []).slice().sort();
-  const semester = semesters[0] ?? "S3";
+  const semester = periode.semester || semesters[0] || "";
 
   // Une seule requête (pas de N+1), tri par demande la plus récente.
-  const requests = await db.documentRequest.findMany({
-    where: { studentId: student.id },
-    orderBy: { createdAt: "desc" },
-  });
+  const requests = await getDemandesDocumentEtudiant(student.id);
 
   return (
     <DocumentsView

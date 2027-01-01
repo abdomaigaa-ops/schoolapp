@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { UiSelect } from "@/components/ui-select";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { api } from "../api/client";
@@ -168,81 +169,75 @@ export function EncadresView({
       <div className={`${styles.s1Layout} ${mode === "detail" ? styles.s1LayoutDetail : ""}`}>
         {/* ---- Écran liste (maître) ---- */}
         <div className={styles.s1ListPane}>
-          <div className={styles.s1Header}>
-            <div className={styles.s1TitleRow}>
-              <h1 className={styles.pageTitle}>Mes encadrés</h1>
-              <p className={styles.s1Count}>
-                {total} encadré{total > 1 ? "s" : ""}
-              </p>
-            </div>
-            <div className={styles.s1Controls}>
-              <div className={`${styles.searchWrap} ${styles.searchWrapDesktop}`}>
-                <span className={styles.searchIcon}>
-                  <IconSearch size={16} />
-                </span>
-                <input
-                  type="search"
-                  className={styles.searchInput}
-                  value={qInput}
-                  onChange={(event) => setQInput(event.target.value)}
-                  placeholder="Rechercher…"
-                  aria-label="Rechercher par nom ou matricule"
-                  autoComplete="off"
-                />
-              </div>
-              <div className={styles.selectWrap}>
-                <UiSelect
-                  variant="pill"
-                  value={niveau}
-                  onChange={(v) => setNiveau(normaliserFiltre(v))}
-                  ariaLabel="Filtrer par niveau"
-                  options={[
-                    { value: "tous", label: "Tous les niveaux" },
-                    ...NIVEAUX.map((n) => ({ value: n.id, label: n.libelle })),
-                  ]}
-                />
-              </div>
-              <button
-                type="button"
-                className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
-                onClick={toggleSearch}
-                aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un encadré"}
-                aria-expanded={searchOpen}
-              >
-                <IconSearch size={18} />
-              </button>
-            </div>
-            {searchOpen && (
-              <div className={styles.mobileSearchRow}>
-                <div className={styles.searchWrap}>
-                  <span className={styles.searchIcon}>
-                    <IconSearch size={16} />
-                  </span>
+          <EnTetePilote
+            title="Mes encadrés"
+            subtitle={`${total} encadré${total > 1 ? "s" : ""}`}
+            backHref="/enseignant"
+            backParent="Tableau de bord"
+            right={
+              <div className="flex items-center gap-1.5">
+                <div className="hidden items-center md:flex">
                   <input
-                    type="search"
-                    className={styles.searchInput}
+                    type="text"
                     value={qInput}
                     onChange={(event) => setQInput(event.target.value)}
-                    placeholder="Rechercher…"
-                    aria-label="Rechercher par nom ou matricule"
+                    placeholder="Nom ou matricule"
+                    aria-label="Rechercher un encadré par nom ou matricule"
+                    className="lg-input !h-9 !w-[180px] !text-[16px]"
                     autoComplete="off"
-                    autoFocus
                   />
                 </div>
                 <button
                   type="button"
-                  className={styles.searchCloseBtn}
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setQInput("");
-                  }}
-                  aria-label="Fermer la recherche"
+                  onClick={toggleSearch}
+                  aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un encadré"}
+                  aria-expanded={searchOpen}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10 md:hidden"
                 >
-                  ×
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
                 </button>
+                <UiSelect
+                  variant="pill"
+                  className="!min-h-9"
+                  value={niveau}
+                  onChange={(v) => setNiveau(normaliserFiltre(v))}
+                  ariaLabel="Filtrer par niveau"
+                  options={[
+                    { value: "tous", label: "Tous" },
+                    ...NIVEAUX.map((n) => ({ value: n.id, label: n.libelle })),
+                  ]}
+                />
               </div>
-            )}
-          </div>
+            }
+          />
+          {searchOpen && (
+            <div className="flex items-center gap-2 px-4 py-1 md:hidden">
+              <input
+                type="text"
+                value={qInput}
+                onChange={(event) => setQInput(event.target.value)}
+                placeholder="Nom ou matricule"
+                aria-label="Rechercher un encadré par nom ou matricule"
+                className="lg-input !h-9 !text-[16px]"
+                autoComplete="off"
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setQInput("");
+                }}
+                aria-label="Fermer la recherche"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           <div className={styles.s1ListBody}>
             {loadingList ? (
@@ -310,12 +305,12 @@ export function EncadresView({
                       </td>
                       <td className={styles.s1CellPrenom}>{item.encadre.prenom}</td>
                       <td className={styles.s1CellNiveau}>
-                        <span className="inline-flex flex-wrap items-center gap-1.5">
-                          {niveauAnneeCourt(item.niveau, item.annee)}
-                          <span className="inline-flex items-center rounded-full bg-[#e8eef7] px-2 py-0.5 text-[11px] font-semibold text-[#1c3552]">
+                        <div className="flex flex-col items-start gap-0.5">
+                          <span>{niveauAnneeCourt(item.niveau, item.annee)}</span>
+                          <span className="text-[11px] font-semibold text-[#1c3552]">
                             {item.mon_role === "co_encadrant" ? "Co-encadrant" : "Directeur"}
                           </span>
-                        </span>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -371,18 +366,12 @@ function EspaceEncadrement({
 
   return (
     <div className={styles.s2Panel}>
-      <header className={styles.s2Header}>
-        <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à Mes encadrés">
-          <IconBack size={22} />
-        </Link>
-        <div className={styles.s2HeaderMain}>
-          <h1 className={styles.s2Name}>{nomComplet}</h1>
-          <p className={styles.s2Subtitle}>
-            {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
-          </p>
-        </div>
-
-      </header>
+      <EnTetePilote
+        title={nomComplet}
+        subtitle={`${detail.encadre.matricule} · ${niveauAnneeCourt(detail.niveau, detail.annee)}`}
+        backHref={backHref}
+        backParent="Mes encadrés"
+      />
 
       <div className={styles.s2Scroll}>
         <div className={styles.s2Grid}>
@@ -441,7 +430,7 @@ function EspaceEncadrement({
         </div>
       </div>
 
-      <div className={styles.actionBar}>
+      <div className={`${styles.actionBar} ${styles.actionBarSingle}`}>
         <Link
           href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/jalons`}
           className={styles.btnPrimary}
@@ -480,7 +469,7 @@ export function EncadrementJalonsView({
     const res = await api.repondreInvitation(reunionId, reponse);
     setReponseEnCours(null);
     if (res.ok) {
-      setToast(reponse === "confirmee" ? "Réunion acceptée : elle apparaît dans votre emploi du temps." : "Invitation refusée.");
+      setToast(reponse === "confirmee" ? "Réunion acceptée." : "Invitation refusée.");
       router.refresh();
     } else {
       setToast(res.message);
@@ -488,24 +477,22 @@ export function EncadrementJalonsView({
   };
 
   return (
+    <>
     <div className={styles.s2Panel}>
-      <header className={styles.s2Header}>
-        <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à l'encadré">
-          <IconBack size={22} />
-        </Link>
-        <div className={styles.s2HeaderMain}>
-          <h1 className={styles.s2Name}>{nomComplet}</h1>
-          <p className={styles.s2Subtitle}>
-            {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
-          </p>
-        </div>
-        <Link
-          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
-          className={styles.s2HeaderAction}
-        >
-          Planifier une réunion
-        </Link>
-      </header>
+      <EnTetePilote
+        title={nomComplet}
+        subtitle={`${detail.encadre.matricule} · ${niveauAnneeCourt(detail.niveau, detail.annee)}`}
+        backHref={backHref}
+        backParent="Mes encadrés"
+        right={
+          <Link
+            href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
+            className={styles.s2HeaderAction}
+          >
+            Planifier une réunion
+          </Link>
+        }
+      />
 
       <div className={styles.s2Scroll}>
         <div className={styles.s2Grid}>
@@ -601,7 +588,7 @@ export function EncadrementJalonsView({
       <div className={styles.actionBar}>
         <Link
           href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/documents`}
-          className={styles.btnSecondary}
+        className={styles.btnSecondary}
         >
           Documents
         </Link>
@@ -611,6 +598,8 @@ export function EncadrementJalonsView({
       </div>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
+    <TeacherFooter />
+    </>
   );
 }
 

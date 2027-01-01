@@ -24,6 +24,8 @@ export default async function NotificationsPage() {
       initialTotal={totals.total}
       initialUnreadTotal={totals.unread}
       typesDisponibles={types}
+      backHref="/tableau-de-bord"
+      backParent="Tableau de bord"
     />
   );
 }

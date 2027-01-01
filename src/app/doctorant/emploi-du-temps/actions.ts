@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
 import { requireStudent } from "@/lib/session";
 import { enregistrerPresenceSeanceDoctorant } from "@/features/doctorant/server/moi";
 

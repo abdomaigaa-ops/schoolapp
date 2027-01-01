@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherAnnouncements, markTeacherAnnouncementRead } from "@/lib/announcements";
@@ -24,11 +24,12 @@ export default async function TeacherAnnonceDetailPage({ params }: { params: Pro
   return (
     <TeacherAppShell teacher={teacher} shellClassName="support-shell">
       <div className="page bg-white">
-        <header className="page-head pl-3 pr-4 pb-2 pt-3 md:px-8">
-          <Link href="/enseignant/annonces" className="text-[13px] font-semibold text-[#1B4F8F]">‹ Retour aux annonces</Link>
-          <h1 className="page-title mt-2 text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">{a.title}</h1>
-          <p className="muted mt-0.5 text-[13px] text-[#5f7083]">{ANNONCE_CATEGORY_LABEL[a.category]} · {shortDateTime(a.publishedAt)}</p>
-        </header>
+        <EnTetePilote
+          title={a.title}
+          subtitle={`${ANNONCE_CATEGORY_LABEL[a.category]} · ${shortDateTime(a.publishedAt)}`}
+          backHref="/enseignant/annonces"
+          backParent="Annonces & avis"
+        />
         <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3 md:px-8">
           <AnnonceDetailCard a={a} downloadHref={a.attachment ? `/api/annonces/${a.id}/pdf` : ""} />
         </div>

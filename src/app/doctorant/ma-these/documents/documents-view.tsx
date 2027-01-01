@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionMenu, type SupportMenuItem } from "@/features/support-cours/components/action-menu";
@@ -464,7 +464,6 @@ export function DoctorantDocumentsView({
   const ouvrirDossier = (folder: EncadrementDossierView) => {
     router.push(`${basePath}?dossier=${encodeURIComponent(folder.id)}`);
   };
-  const retourRacine = () => router.push(basePath);
 
   const demanderNouveauDossier = () => setFolderDialog({ mode: "create" });
 
@@ -646,33 +645,18 @@ export function DoctorantDocumentsView({
   return (
     <>
       {dossierCourant ? (
-        <header className="page-head flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-[var(--border)] bg-white px-4 pb-1 pt-1 md:px-8">
-          <button
-            type="button"
-            onClick={retourRacine}
-            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-          >
-            ‹ Documents
-          </button>
-          <h1 className="min-w-0 break-words text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
-            {dossierCourant.nom}
-          </h1>
-          <p className="muted w-full text-[12px] leading-snug text-[#5f7083]">
-            {contexte} · {accordElement(total)}
-          </p>
-        </header>
+        <EnTetePilote
+          title={dossierCourant.nom}
+          subtitle={`${contexte} · ${accordElement(total)}`}
+          backHref={basePath}
+          backParent="Documents de la thèse"
+        />
       ) : (
-        <header className="page-head flex items-center gap-3 border-b border-[var(--border)] bg-white px-4 pb-1 pt-1 md:px-8">
-          <Link
-            href="/doctorant/ma-these"
-            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-          >
-            ‹ Ma thèse
-          </Link>
-          <h1 className="min-w-0 truncate text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
-            Documents de la thèse
-          </h1>
-        </header>
+        <EnTetePilote
+          title="Documents de la thèse"
+          backHref="/doctorant/ma-these"
+          backParent="Ma thèse"
+        />
       )}
 
       <div className="page-scroll min-h-0 flex-1 overflow-y-auto">

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import {
   loadNotificationsPageAction,
@@ -170,6 +171,8 @@ export function NotificationsView({
   initialUnreadTotal,
   space = "etudiant",
   typesDisponibles,
+  backHref,
+  backParent,
 }: {
   initial: NotificationView[];
   initialNextCursor: string | null;
@@ -180,6 +183,8 @@ export function NotificationsView({
   space?: "etudiant" | "doctorant";
   /** Types de notifications réellement disponibles pour l'espace utilisateur. */
   typesDisponibles?: string[];
+  backHref?: string;
+  backParent?: string;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<NotificationView[]>(initial);
@@ -347,10 +352,12 @@ export function NotificationsView({
 
   return (
     <div className="page bg-white">
-      {/* En-tête fixe : titre + pastille de filtre à droite */}
-      <div className="page-head notif-head pl-2 pr-4 pb-2 pt-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="page-title whitespace-nowrap">Notifications</h1>
+      <EnTetePilote
+        title="Notifications"
+        subtitle={subtitle}
+        backHref={backHref}
+        backParent={backParent}
+        right={
           <div className="relative shrink-0">
             <button
               type="button"
@@ -445,9 +452,8 @@ export function NotificationsView({
               </>
             )}
           </div>
-        </div>
-        <p className="muted mt-0.5 truncate">{subtitle}</p>
-      </div>
+        }
+      />
 
       {/* Liste native : seule zone défilante, aucun cadre */}
       <div ref={listRef} className="page-scroll border-y border-[var(--border)]">

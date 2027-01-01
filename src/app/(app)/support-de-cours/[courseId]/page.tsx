@@ -29,6 +29,8 @@ export default async function StudentSupportCoursePage({
       view={view}
       readOnly
       basePath="/support-de-cours"
+      rootBackHref="/tableau-de-bord"
+      rootBackParent="Tableau de bord"
       downloadBase="/api/etudiant/support-de-cours"
       footerText={brand.espaces.etudiant}
       helpText="Ouvrez un dossier ou téléchargez un fichier."

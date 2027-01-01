@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -97,7 +98,11 @@ export function MailThreadScreen({
   const [messageActif, setMessageActif] = useState<string | null>(initialMessageId);
   const [details, setDetails] = useState<Set<string>>(new Set());
   const [menuLibelles, setMenuLibelles] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; actionLabel?: string; onAction?: () => void } | null>(null);
+  const [modalToutTelecharger, setModalToutTelecharger] = useState<string | null>(null);
+  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
+  const [downloadDone, setDownloadDone] = useState<Set<string>>(new Set());
+  const [toutTelechargerProgress, setToutTelechargerProgress] = useState<number | null>(null);
   const marqueLuRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -220,7 +225,7 @@ export function MailThreadScreen({
       const res = await api.actionFil(thread.id, thread.suivis ? "non_suivi" : "suivi");
       if (res.ok) setThread((t) => ({ ...t, suivis: !t.suivis }));
     } catch {
-      setToast("Impossible de modifier le suivi.");
+      setToast({ text: "Impossible de modifier le suivi." });
     }
   }
 
@@ -230,7 +235,7 @@ export function MailThreadScreen({
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
-      setToast("Archivage impossible.");
+      setToast({ text: "Archivage impossible." });
     }
   }
 
@@ -240,7 +245,7 @@ export function MailThreadScreen({
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
-      setToast("Suppression impossible.");
+      setToast({ text: "Suppression impossible." });
     }
   }
 
@@ -251,7 +256,7 @@ export function MailThreadScreen({
       if (r.ok) setThread(r.data);
       await rafraichirCompteurs();
     } catch {
-      setToast("Restauration impossible.");
+      setToast({ text: "Restauration impossible." });
     }
   }
 
@@ -260,9 +265,9 @@ export function MailThreadScreen({
       await api.actionFil(thread.id, "non_lu");
       setThread((t) => ({ ...t, non_lus: Math.max(t.messages.length, 1) }));
       await rafraichirCompteurs();
-      setToast("Marqué comme non lu.");
+      setToast({ text: "Marqué comme non lu." });
     } catch {
-      setToast("Action impossible.");
+      setToast({ text: "Action impossible." });
     }
   }
 
@@ -273,7 +278,7 @@ export function MailThreadScreen({
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
-      setToast("Suppression impossible.");
+      setToast({ text: "Suppression impossible." });
     }
   }
 
@@ -299,6 +304,89 @@ export function MailThreadScreen({
     router.push(urlFilMail(id, { ...paramsActuels, dossier: dossierActif }, basePath));
   }
 
+  function urlFichier(p: PieceJointeView): string {
+    return `/api/v1/fichiers/${encodeURIComponent(p.id)}/contenu`;
+  }
+
+  async function telechargerUn(p: PieceJointeView, opts?: { silencieux?: boolean }) {
+    try {
+      setDownloadProgress((prev) => ({ ...prev, [p.id]: 0 }));
+      const res = await fetch(urlFichier(p));
+      if (!res.ok) throw new Error("echec");
+      const contentLength = res.headers.get("content-length");
+      const total = contentLength ? parseInt(contentLength, 10) : 0;
+      const chunks: BlobPart[] = [];
+      let received = 0;
+      if (total > 0 && res.body) {
+        const reader = res.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            received += value.length;
+            const pct = Math.min(100, Math.round((received / total) * 100));
+            setDownloadProgress((prev) => ({ ...prev, [p.id]: pct }));
+          }
+        }
+      } else {
+        const blob = await res.blob();
+        chunks.push(blob);
+        setDownloadProgress((prev) => ({ ...prev, [p.id]: 100 }));
+      }
+      const blob = new Blob(chunks);
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = p.nom;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(href);
+      setDownloadProgress((prev) => {
+        const n = { ...prev };
+        delete n[p.id];
+        return n;
+      });
+      setDownloadDone((prev) => new Set(prev).add(p.id));
+      if (!opts?.silencieux) {
+        setToast({
+          text: `✓ ${p.nom} téléchargé`,
+          actionLabel: "OUVRIR",
+          onAction: () => window.open(`${urlFichier(p)}?inline=1`, "_blank"),
+        });
+      }
+    } catch {
+      setDownloadProgress((prev) => {
+        const n = { ...prev };
+        delete n[p.id];
+        return n;
+      });
+      setToast({ text: "Téléchargement impossible." });
+    }
+  }
+
+  async function toutTelechargerAppareil(pieces: PieceJointeView[]) {
+    setToutTelechargerProgress(0);
+    let count = 0;
+    for (const p of pieces) {
+      // eslint-disable-next-line no-await-in-loop
+      await telechargerUn(p, { silencieux: true });
+      count++;
+      setToutTelechargerProgress(Math.round((count / pieces.length) * 100));
+    }
+    setToutTelechargerProgress(null);
+    setModalToutTelecharger(null);
+    setToast({
+      text: `✓ ${pieces.length} fichiers téléchargés`,
+      actionLabel: "OUVRIR",
+      onAction: () => {
+        const first = pieces[0];
+        if (first) window.open(`${urlFichier(first)}?inline=1`, "_blank");
+      },
+    });
+  }
+
   return (
     <div className="mailPage mailThreadPage">
       <div className="mailPageBody">
@@ -312,56 +400,13 @@ export function MailThreadScreen({
         />
 
         <main className="mailContent mailThreadContent" aria-label={`Message : ${thread.objet}`}>
-          <div className="mailMobileBar brand-head mailMobileOnly">
-            <button type="button" className="mailBarBtn" aria-label="Retour" onClick={() => router.push(retourCorrespondant)}>
-              <IconBack size={20} />
-            </button>
-            <span className="mailBarSpacer" />
-            {thread.dossier === "corbeille" ? (
-              <>
-                <button type="button" className="mailBarBtn" aria-label="Restaurer" onClick={() => void restaurer()}>
-                  <IconArchive size={20} />
-                </button>
-                <button type="button" className="mailBarBtn" aria-label="Supprimer définitivement" onClick={() => void supprimerDefinitif()}>
-                  <IconTrash size={20} />
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="mailBarBtn" aria-label="Archiver" onClick={() => void archiver()}>
-                  <IconArchive size={20} />
-                </button>
-                <button type="button" className="mailBarBtn" aria-label="Supprimer" onClick={() => void corbeille()}>
-                  <IconTrash size={20} />
-                </button>
-              </>
-            )}
-            <button type="button" className="mailBarBtn" aria-label="Marquer comme non lu" onClick={() => void marquerNonLu()}>
-              <IconMail size={20} />
-            </button>
-            <button
-              type="button"
-              className={`mailBarBtn ${thread.suivis ? "mailBarBtnOn" : ""}`}
-              aria-label={thread.suivis ? "Ne plus suivre" : "Suivre"}
-              aria-pressed={thread.suivis}
-              onClick={() => void toggleSuivi()}
-            >
-              <IconStar size={20} filled={thread.suivis} />
-            </button>
-          </div>
-
-          <div className="mailDesktopTop mailDesktopOnly">
-            <nav className="mailBreadcrumb" aria-label="Fil d'Ariane">
-              <Link href={`${basePath}/reception`}>Messagerie</Link>
-              <span aria-hidden="true">›</span>
-              <Link href={selection.libelle ? urlListeMail({ libelle: selection.libelle }, "", basePath) : urlListeMail({ dossier: dossierActif }, "", basePath)}>
-                {dossierLabel}
-              </Link>
-              <span aria-hidden="true">›</span>
-              <Link href={retourCorrespondant}>{thread.correspondant_nom}</Link>
-              <span aria-hidden="true">›</span>
-              <b>{thread.objet}</b>
-            </nav>
+          <EnTetePilote
+            title={thread.objet}
+            subtitle={`${thread.correspondant_nom} · ${dossierChip}`}
+            backHref={retourCorrespondant}
+            backParent={dossierLabel}
+          />
+          <div style={{ flex: "none", padding: "0 16px", overflowX: "auto" }}>
             <div className="mailToolbar" role="toolbar" aria-label="Actions du message">
               {thread.dossier === "corbeille" ? (
                 <>
@@ -468,18 +513,9 @@ export function MailThreadScreen({
 
           <div className="mailThreadScroll">
             <div className="mailThreadInner">
-              <div className="mailSubjectRow">
-                <h1 className="mailSubject">{thread.objet}</h1>
-                <button
-                  type="button"
-                  className={`mailStarBtn ${thread.suivis ? "mailStarBtnOn" : ""}`}
-                  aria-label={thread.suivis ? "Ne plus suivre" : "Suivre"}
-                  aria-pressed={thread.suivis}
-                  onClick={() => void toggleSuivi()}
-                >
-                  <IconStar size={22} filled={thread.suivis} />
-                </button>
-              </div>
+              {thread.objet.length > 40 ? (
+                <h2 className="mailSubjectFull">{thread.objet}</h2>
+              ) : null}
 
               <div className="mailMeta">
                 <Link href={urlListeMail({ dossier: thread.dossier }, "", basePath)} className="mailFolderChip">
@@ -494,6 +530,16 @@ export function MailThreadScreen({
                     Espace d&apos;encadrement
                   </Link>
                 ) : null}
+                <span className="mailMetaSpacer" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={`mailStarBtn ${thread.suivis ? "mailStarBtnOn" : ""}`}
+                  aria-label={thread.suivis ? "Ne plus suivre" : "Suivre"}
+                  aria-pressed={thread.suivis}
+                  onClick={() => void toggleSuivi()}
+                >
+                  <IconStar size={22} filled={thread.suivis} />
+                </button>
               </div>
 
               <div className="mailMsgList">
@@ -562,43 +608,158 @@ export function MailThreadScreen({
                       />
 
                       {m.pieces_jointes.length > 0 ? (
-                        <div className="mailAttachGrid">
-                          {m.pieces_jointes.map((p: PieceJointeView) => {
-                            const image = estImage(p.nom);
-                            const apercu = image || estPdf(p.nom) || estTexte(p.nom);
-                            const url = `/api/v1/fichiers/${encodeURIComponent(p.id)}/contenu`;
-                            return (
-                              <a
-                                key={p.id}
-                                className="mailAttachCard"
-                                href={apercu ? `${url}?inline=1` : url}
-                                {...(apercu
-                                  ? { target: "_blank", rel: "noopener noreferrer" }
-                                  : { download: p.nom })}
+                        <>
+                          {m.pieces_jointes.length >= 2 ? (
+                            <div className="mailAttachAllWrap">
+                              <button
+                                type="button"
+                                className="mailAttachAllBtn"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  if (toutTelechargerProgress === null) setModalToutTelecharger(m.id);
+                                }}
                               >
-                                {image ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    className="mailAttachImg"
-                                    src={`${url}?inline=1`}
-                                    alt={`Aperçu de ${p.nom}`}
-                                  />
+                                {toutTelechargerProgress !== null ? (
+                                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="12" cy="12" r="9" fill="none" stroke="#e5e7eb" strokeWidth="1.8" />
+                                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="56.55" strokeDashoffset={String(56.55 * (1 - toutTelechargerProgress / 100))} transform="rotate(-90 12 12)" />
+                                  </svg>
                                 ) : (
-                                  <ApercuPieceJointe nom={p.nom} url={url} />
+                                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                  </svg>
                                 )}
-                                <span className="mailAttachMeta">
-                                  <span className="mailAttachName" title={p.nom}>
-                                    {p.nom}
+                                <span>{toutTelechargerProgress !== null ? `Téléchargement... ${toutTelechargerProgress}%` : "Tout télécharger"}</span>
+                              </button>
+                              {modalToutTelecharger === m.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="mailAttachModalBackdrop"
+                                    aria-label="Fermer"
+                                    onClick={() => setModalToutTelecharger(null)}
+                                  />
+                                  <div className="mailAttachModal" role="dialog" aria-modal="true">
+                                    <div className="mailAttachModalHead">
+                                      <span className="mailAttachModalTitle">
+                                        Tout télécharger ({m.pieces_jointes.length} fichier{m.pieces_jointes.length > 1 ? "s" : ""})
+                                      </span>
+                                      <button
+                                        type="button"
+                                        className="mailAttachModalClose"
+                                        aria-label="Fermer"
+                                        onClick={() => setModalToutTelecharger(null)}
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      className="mailAttachModalOption"
+                                      onClick={() => void toutTelechargerAppareil(m.pieces_jointes)}
+                                    >
+                                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="7 10 12 15 17 10" />
+                                        <line x1="12" y1="15" x2="12" y2="3" />
+                                      </svg>
+                                      <span>Télécharger sur l'appareil</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="mailAttachModalCancel"
+                                      onClick={() => setModalToutTelecharger(null)}
+                                    >
+                                      Annuler
+                                    </button>
+                                  </div>
+                                </>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          <div className="mailAttachGrid">
+                            {m.pieces_jointes.map((p: PieceJointeView) => {
+                              const image = estImage(p.nom);
+                              const apercu = image || estPdf(p.nom) || estTexte(p.nom);
+                              const url = `/api/v1/fichiers/${encodeURIComponent(p.id)}/contenu`;
+                              return (
+                                <a
+                                  key={p.id}
+                                  className="mailAttachCard"
+                                  href={apercu ? `${url}?inline=1` : url}
+                                  {...(apercu
+                                    ? { target: "_blank", rel: "noopener noreferrer" }
+                                    : { download: p.nom })}
+                                  onClick={(e) => {
+                                    const t = e.target as HTMLElement;
+                                    if (t.closest("button")) {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                    }
+                                  }}
+                                >
+                                  {image ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      className="mailAttachImg"
+                                      src={`${url}?inline=1`}
+                                      alt={`Aperçu de ${p.nom}`}
+                                    />
+                                  ) : (
+                                    <ApercuPieceJointe nom={p.nom} url={url} />
+                                  )}
+                                  <span className="mailAttachMeta">
+                                    <span className="mailAttachName" title={p.nom}>
+                                      {p.nom}
+                                    </span>
+                                    <span className="mailAttachSub">
+                                      <span className="mailAttachSize">
+                                        {tailleFr(p.taille)}
+                                        {versionFr(p.version)}
+                                      </span>
+                                      <span className="mailAttachBtns">
+                                        {downloadProgress[p.id] !== undefined ? (
+                                          <span className="mailAttachIconBtn" aria-label={`Téléchargement ${downloadProgress[p.id]}%`}>
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <circle cx="12" cy="12" r="9" fill="none" stroke="#e5e7eb" strokeWidth="1.8" />
+                                              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="56.55" strokeDashoffset={String(56.55 * (1 - downloadProgress[p.id] / 100))} transform="rotate(-90 12 12)" />
+                                            </svg>
+                                          </span>
+                                        ) : downloadDone.has(p.id) ? (
+                                          <span className="mailAttachIconBtn" aria-label="Téléchargé">
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <polyline points="20 6 9 17 4 12" />
+                                            </svg>
+                                          </span>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            className="mailAttachIconBtn"
+                                            aria-label="Télécharger sur l'appareil"
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              void telechargerUn(p);
+                                            }}
+                                          >
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                              <polyline points="7 10 12 15 17 10" />
+                                              <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                          </button>
+                                        )}
+                                      </span>
+                                    </span>
                                   </span>
-                                  <span className="mailAttachSub">
-                                    {tailleFr(p.taille)}
-                                    {versionFr(p.version)}
-                                  </span>
-                                </span>
-                              </a>
-                            );
-                          })}
-                                                </div>
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </>
                       ) : null}
                       </div>
                     </article>
@@ -640,17 +801,31 @@ export function MailThreadScreen({
         </main>
       </div>
 
-      <div className="mailFoot mailFootDesktop">
+      <div className="mailFoot">
         <MailFooter basePath={basePath} />
       </div>
       <MailToastHost />
       {toast ? (
         <div className="mailToastWrap">
           <div className="mailToastSimple" role="alert">
-            <span>{toast}</span>
-            <button type="button" onClick={() => setToast(null)} aria-label="Fermer">
-              ×
-            </button>
+            <span>{toast.text}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+              {toast.actionLabel && toast.onAction ? (
+                <button
+                  type="button"
+                  className="mailToastActionBtn"
+                  onClick={() => {
+                    toast.onAction?.();
+                    setToast(null);
+                  }}
+                >
+                  {toast.actionLabel}
+                </button>
+              ) : null}
+              <button type="button" onClick={() => setToast(null)} aria-label="Fermer">
+                ×
+              </button>
+            </span>
           </div>
         </div>
       ) : null}

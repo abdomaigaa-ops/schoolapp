@@ -23,6 +23,8 @@ export default async function DoctorantSurveillancesPage() {
           sousTitre={`${liste.length} session${liste.length > 1 ? "s" : ""} affectée${liste.length > 1 ? "s" : ""}`}
           liste={liste}
           texteVide="Aucune surveillance affectée. Les sessions d'examen qui vous sont confiées apparaissent ici."
+          backHref="/doctorant"
+          backParent="Tableau de bord"
         />
         <DoctorantFooter />
       </section>

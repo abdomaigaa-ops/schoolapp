@@ -11,9 +11,11 @@ type Props = {
   semester: string;
   /** Vrai quand la campagne est ouverte ou le classement validé. */
   choixFiliereActif: boolean;
+  /** Vrai quand l'étudiant est concerné par la campagne de choix de filière. */
+  choixFiliereConcerne?: boolean;
 };
 
-export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
+export function NavDrawer({ program, semester, choixFiliereActif, choixFiliereConcerne = false }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -156,7 +158,7 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
                 // Hauteur des entrées calculée selon leur nombre (étape 2).
                 // Le bas du panneau ne prend que la zone sûre : --bottom-clear
                 // ne s'applique jamais au tiroir.
-                ["--n" as string]: ENTREES_MENU.length,
+                ["--n" as string]: ENTREES_MENU.length + 1,
                 paddingBottom: "env(safe-area-inset-bottom)",
               }}
               onTouchStart={(e) => {
@@ -173,6 +175,7 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
                 program={program}
                 semester={semester}
                 choixFiliereActif={choixFiliereActif}
+                choixFiliereConcerne={choixFiliereConcerne}
                 variant="drawer"
                 onNavigate={() => setOpen(false)}
                 onClose={fermer}

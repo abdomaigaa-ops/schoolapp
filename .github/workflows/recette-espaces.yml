@@ -1,0 +1,76 @@
+name: Recette des trois espaces
+
+on:
+  push:
+    branches: [fix/sync-conflict-preserves-db]
+  workflow_dispatch:
+
+jobs:
+  recette:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: schoolapp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schoolapp?schema=public
+      PROFIL_ETABLISSEMENT: UNIVERSITE_LMD
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+          cache: npm
+      - run: npm ci
+      - name: Generer les mots de passe de test ephemeres
+        run: |
+          student_password="$(openssl rand -hex 24)"
+          teacher_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$student_password"
+          echo "::add-mask::$teacher_password"
+          {
+            echo "DEMO_PASSWORD=$student_password"
+            echo "DEMO_TEACHER_PASSWORD=$teacher_password"
+          } >> "$GITHUB_ENV"
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - name: Charger les donnees de demonstration
+        run: node prisma/seed.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps webkit
+      - name: Demarrer le serveur
+        env:
+          CENTRAL_API_KEY: e2e-key
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3000/connexion >/dev/null; then echo "serveur pret"; break; fi
+            sleep 2
+          done
+      - name: Recette Playwright webkit
+        run: |
+          npx playwright test tests/e2e/captures-espaces.spec.ts tests/e2e/connexion-clavier.spec.ts --project=webkit-375 --project=webkit-430
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+          E2E_CENTRAL_KEY: e2e-key
+          E2E_STUDENT_ID: ETU2400001
+          E2E_STUDENT_PASSWORD: ${{ env.DEMO_PASSWORD }}
+          E2E_TEACHER_ID: ENS240001
+          E2E_TEACHER_PASSWORD: ${{ env.DEMO_TEACHER_PASSWORD }}
+          E2E_DOCTORANT_ID: ETU2200031
+          E2E_DOCTORANT_PASSWORD: ${{ env.DEMO_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recette-webkit
+          path: test-results/

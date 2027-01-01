@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -39,6 +40,7 @@ export function MailFoldersScreen({
 }) {
 
   const router = useRouter();
+  const racine = basePath.replace(/\/messages\/?$/, "");
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -69,9 +71,11 @@ export function MailFoldersScreen({
 
   return (
     <div className="mailMobileFolders">
-      <header className="mailFoldersHead">
-        <div className="mailFoldersHeadRow">
-          <h1 className="mailFolderPageTitle">Messagerie</h1>
+      <EnTetePilote
+        title="Messagerie"
+        backHref={racine}
+        backParent="Tableau de bord"
+        right={
           <button
             type="button"
             onClick={toggleSearch}
@@ -81,7 +85,8 @@ export function MailFoldersScreen({
           >
             <IconSearch size={20} />
           </button>
-        </div>
+        }
+      />
         {searchOpen ? (
           <form className="mailFolderSearchRow" role="search" onSubmit={recherche}>
             <div className="mailSearchPill">
@@ -106,7 +111,6 @@ export function MailFoldersScreen({
             </div>
           </form>
         ) : null}
-      </header>
 
       <div className="mailFoldersScroll">
         <nav aria-label="Dossiers de messagerie" className="mailFolderList">

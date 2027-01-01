@@ -24,7 +24,7 @@
 - Icône dossier : `public/icons/dossier.svg` copié à l'identique (`cmp` OK). Un seul composant `icone-dossier.tsx`, taille 68 × 60 px, proportions conservées, centré au-dessus du nom, `alt=""`, sans redessin ni conversion.
 - Routes API locales : `src/app/api/enseignant/support-de-cours/dossiers`, `dossiers/[folderId]`, `fichiers`, `fichiers/[fileId]`, `fichiers/[fileId]/download`.
 - Code principal : `src/features/support-cours/domain/rules.ts` (règles pures et textes), `server/support-service.ts` (accès et mutations Prisma), `server/http.ts` (ProblemDetails), `components/course-view.tsx`, `dialogs.tsx`, `add-file-dialog.tsx`, `action-menu.tsx`, `icone-dossier.tsx`, `icone-fichier.tsx`.
-- Données de démonstration (seed UAM) : compte enseignant C `ENS240003` (Oumarou Seyni, mot de passe `TeacherDemo2026!`) ; matière `MAT3014` « Algèbre linéaire », affectations CM `ENS240001`, TD `ENS240002`, TP `ENS240003` pour `Groupe MPI-2`. Le compte A a maintenant 3 matières (MAT3011, MAT3012, MAT3014), le compte B 3 matières, le compte C 1 matière. La matière `MAT3011` reste vide pour les captures.
+- Données de démonstration (seed UAM) : compte enseignant C `ENS240003` (Oumarou Seyni, mot de passe défini par `DEMO_TEACHER_PASSWORD`) ; matière `MAT3014` « Algèbre linéaire », affectations CM `ENS240001`, TD `ENS240002`, TP `ENS240003` pour `Groupe MPI-2`. Le compte A a maintenant 3 matières (MAT3011, MAT3012, MAT3014), le compte B 3 matières, le compte C 1 matière. La matière `MAT3011` reste vide pour les captures.
 
 ## Ce qui est testé
 

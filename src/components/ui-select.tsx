@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-export type UiSelectOption = { value: string; label: string };
+export type UiSelectOption = { value: string; label: string; displayLabel?: string };
 
 type Props = {
   value?: string;
@@ -204,7 +204,7 @@ export function UiSelect({
           style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer" }}
         >
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]">
-            {current?.label ?? ""}
+            {current?.displayLabel ?? current?.label ?? ""}
             {chevron(open, 16)}
           </span>
         </button>
@@ -227,7 +227,7 @@ export function UiSelect({
           }}
           className={`ui-select ui-select-btn w-full ${className}`}
         >
-          <span className="min-w-0 flex-1 truncate text-left">{current?.label ?? ""}</span>
+          <span className="min-w-0 flex-1 truncate text-left">{current?.displayLabel ?? current?.label ?? ""}</span>
           {chevron(open, 14)}
         </button>
       )}

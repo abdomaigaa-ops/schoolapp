@@ -1,11 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/session";
+import { deposerJustificatifLmdEtudiant } from "@/features/absences/server/absence-service";
 import { getBrand } from "@/lib/brand";
 import { politiqueDepuisMarque } from "@/lib/absences-rules";
-import { deposerJustificatifLmd } from "@/lib/absences-lmd-traitement";
 
 /**
  * Dépôt d'un justificatif LMD (prompt 2/2, étape 3) — profil
@@ -46,7 +45,10 @@ export async function deposerJustificatifLmdAction(formData: FormData) {
     }
   }
   const politique = politiqueDepuisMarque(brand);
-  const res = await deposerJustificatifLmd(db, {
+  if (!politique) {
+    return { success: false, status: 409, error: "Politique d'absences non configurée." };
+  }
+  const res = await deposerJustificatifLmdEtudiant({
     studentId: session.id,
     absenceId,
     motifCode,

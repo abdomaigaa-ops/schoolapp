@@ -1,7 +1,9 @@
 import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 import { StudentFooter } from "@/components/student-footer";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 export const dynamic = "force-dynamic";
 
@@ -9,17 +11,22 @@ export default async function CoursesPage() {
   const student = await requireStudent();
   const brand = await getBrand();
   const years = await adapter.getYears(student.id);
-  const year = years[0] ?? "2025-2026";
+  const periode = await periodeCouranteEtudiant(student.id);
+  const year = years[0] ?? periode.year;
   const courses = await adapter.getCourses(student.id, year);
+  const semestreAffiche = periode.semester.replace(/^S/i, "");
+  const sousTitre = [year, semestreAffiche ? `semestre ${semestreAffiche}` : null, `${courses.length} cours`]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="page bg-white">
-      <div className="page-head px-4 pb-2 pt-3">
-        <h1 className="page-title">Mes cours</h1>
-        <p className="muted mt-0.5">
-          {year} · semestre 3 · {courses.length} cours
-        </p>
-      </div>
+      <EnTetePilote
+        title="Mes cours"
+        subtitle={sousTitre}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+      />
 
       <div className="page-scroll px-4 pb-2">
         <div className="space-y-3">
@@ -27,10 +34,10 @@ export default async function CoursesPage() {
             <section key={course.id} className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-[var(--brand)]">{course.code}</p>
+                  <p className="text-xs font-medium text-[var(--brand)]">{course.code.replace(/-/g, "")}</p>
                   <h2 className="mt-0.5 text-base font-semibold text-slate-900">{course.title}</h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    {course.teacher} · {course.credits} crédits · {course.semester}
+                    {course.teacher || "—"} · {course.credits ?? "—"} crédits · {course.semester}
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-50 px-2 py-1 text-[11px] text-slate-600">

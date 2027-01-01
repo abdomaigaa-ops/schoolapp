@@ -27,7 +27,7 @@ const liens: { href: string; label: string; Icone: ComponentType<{ size?: number
   { href: "/enseignant", label: "Tableau de bord", Icone: IconeTableauDeBord },
   { href: "/enseignant/enseignements", label: "Mes enseignements", Icone: IconeEnseignements },
   { href: "/enseignant/emploi-du-temps", label: "Emploi du temps", Icone: IconeEmploiDuTemps },
-  { href: "/enseignant/support-de-cours", label: "Support de cours", Icone: IconeSupportDeCours },
+  { href: "/enseignant/support-de-cours", label: "Supports de cours", Icone: IconeSupportDeCours },
   { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
@@ -138,8 +138,6 @@ export function TeacherMobileMenu({
     };
   }, [open, fermer]);
 
-  const itemStyle = { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" };
-
   return (
     <>
       <button
@@ -191,7 +189,7 @@ export function TeacherMobileMenu({
                 paddingBottom: "env(safe-area-inset-bottom)",
                 overflow: "hidden",
                 touchAction: "manipulation",
-                "--n": liensAffiches.length,
+                "--n": liensAffiches.length + 1,
               } as React.CSSProperties}
               onTouchStart={(e) => {
                 debutGlissement.current = e.touches[0].clientX;
@@ -244,8 +242,7 @@ export function TeacherMobileMenu({
                           onClick={() => setOpen(false)}
                           aria-current={actif ? "page" : undefined}
                           aria-label={estMessagerie && nonLus > 0 ? `Messagerie, ${nonLus} message${nonLus > 1 ? "s" : ""} non lu${nonLus > 1 ? "s" : ""}` : undefined}
-                          className={`flex items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${actif ? "bg-[rgba(255,255,255,0.14)] font-semibold" : "font-medium"}`}
-                          style={itemStyle}
+                          className={`tiroir-item flex items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${actif ? "bg-[rgba(255,255,255,0.14)] font-semibold" : "font-medium"}`}
                         >
                           <span className="nav-icone inline-flex shrink-0" aria-hidden="true">
                             <Icone size={22} />
@@ -268,11 +265,10 @@ export function TeacherMobileMenu({
               </nav>
 
               <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
-              <form action={logoutTeacherAction} suppressHydrationWarning className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
+              <form action={logoutTeacherAction} suppressHydrationWarning className="nav-list-logout relative z-10 shrink-0 px-3 py-2.5">
                 <button
                   type="submit"
-                  className="flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
-                  style={itemStyle}
+                  className="tiroir-item flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
                 >
                   <IconeDeconnexion size={22} />
                   <span>Déconnexion</span>

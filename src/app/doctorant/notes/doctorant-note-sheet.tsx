@@ -1,10 +1,12 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { buildCsvModel, downloadCsv, downloadCsvBlob, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
+import { codeFeuilleEvaluation } from "@/lib/code-feuille";
 import {
   describeImport,
   formatTailleFichier,
@@ -15,7 +17,6 @@ import {
   type ImportState,
 } from "@/lib/notes-import-state";
 import { enregistrerNotesAction, soumettreNotesAction } from "../actions";
-import Link from "next/link";
 import styles from "../../enseignant/emploi-du-temps/teacher-edt.module.css";
 
 type SelectedFile = { file: File; name: string; size: number; tooLarge: boolean };
@@ -61,6 +62,7 @@ type Etu = { id: string; matricule: string; nom: string };
 type Ev = {
   id: string;
   intitule: string;
+  type?: string;
   ue: string;
   ueTitre: string;
   groupe: string;
@@ -69,6 +71,8 @@ type Ev = {
   notes: Record<string, number | null>;
   enregistre_le: string | null;
   soumis_le: string | null;
+  annee?: string | null;
+  semestre?: string | null;
 };
 
 function splitNom(nom: string): { nom: string; prenom: string } {
@@ -218,7 +222,12 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
     setSavedDraft(true);
   };
 
-  const codeFeuille = `${ev.ue.replace(/-/g, "")}-TP-2026S1`;
+  const codeFeuille = codeFeuilleEvaluation({
+    ue: ev.ue,
+    type: ev.type,
+    annee: ev.annee ?? null,
+    semestre: ev.semestre ?? null,
+  });
 
   const showWarnings = savedDraft && (missing.length > 0 || invalid.length > 0);
 
@@ -671,20 +680,13 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
 
   return (
     <>
-      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="min-w-0">
-            <Link href="/doctorant/notes" className={styles.backLink}>
-              ← Mes feuilles de notes
-            </Link>
-            <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">
-              Aperçu d&apos;une feuille de notes
-            </h1>
-            <p className="muted text-[12px] leading-snug sm:text-[13px]">
-              {ev.ue.replace(/-/g, "")} · {ev.ueTitre} · Travaux pratiques
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
+      <EnTetePilote
+        title="Aperçu d'une feuille de notes"
+        subtitle={`${ev.ue.replace(/-/g, "")} · ${ev.ueTitre} · Travaux pratiques`}
+        backHref="/doctorant/notes"
+        backParent="Mes feuilles de notes"
+        right={
+          <div className="flex items-center gap-2">
             <div className="hidden items-center md:flex">
               <input
                 type="text"
@@ -723,29 +725,29 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
               <span className="sm:hidden">Importer</span>
             </button>
           </div>
+        }
+      />
+      {searchOpen && (
+        <div className="flex items-center gap-2 px-4 py-1 md:hidden">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Nom ou matricule"
+            aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+            className="lg-input !h-9 !text-[16px]"
+            autoFocus
+          />
+          <button
+            type="button"
+            onClick={() => { setSearchOpen(false); setQuery(""); }}
+            aria-label="Fermer la recherche"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+          >
+            ×
+          </button>
         </div>
-        {searchOpen && (
-          <div className="mt-2 flex items-center gap-2 md:hidden">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nom ou matricule"
-              aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-              className="lg-input !h-9 !text-[16px]"
-              autoFocus
-            />
-            <button
-              type="button"
-              onClick={() => { setSearchOpen(false); setQuery(""); }}
-              aria-label="Fermer la recherche"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
-            >
-              ×
-            </button>
-          </div>
-        )}
-      </header>
+      )}
 
       {erreur ? (
         <p role="alert" className="mx-4 mt-3 rounded-[6px] bg-[#fdecea] px-4 py-2.5 text-sm font-medium text-[#c62828] sm:mx-6">
@@ -814,12 +816,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
         <div className="border-t border-[var(--border)] bg-white px-4 py-2 sm:px-6">
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 flex-1">
-              {(importedMessage ?? successMessage) && (
-                <div className="mb-1 flex w-full max-w-[520px] items-center gap-2 rounded-lg bg-[#1e293b] px-3 py-1.5 text-white shadow">
-                  <span className="text-green-400">✓</span>
-                  <p className="text-[12px] font-semibold leading-snug">{importedMessage ?? successMessage}</p>
-                </div>
-              )}
+
               {locked ? (
                 <p className="text-center text-[13px] font-semibold text-[#1c3552] md:text-left">
                   🔒 Notes transmises. Saisie verrouillée, en attente de validation.

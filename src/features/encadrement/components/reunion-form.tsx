@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
@@ -179,30 +180,15 @@ export function ReunionForm({
   };
 
   return (
-    <section className={`page ${styles.root}`}>
+    <section className={`page ${styles.root}`} data-modifie={dirty ? "true" : undefined}>
       <OfflineBanner />
 
-      <header className={styles.s3Header}>
-        <Link
-          href={retourHref}
-          className={styles.s2BackBtn}
-          aria-label="Retour à l'espace d'encadrement"
-          onClick={(event) => {
-            if (dirty) {
-              event.preventDefault();
-              setConfirmLeave(true);
-            }
-          }}
-        >
-          <IconBack size={22} />
-        </Link>
-        <div className={styles.s3HeaderMain}>
-          <h1 className={styles.s3Title}>Planifier une réunion</h1>
-          <p className={styles.s3Subtitle}>
-            {encadrement.nomComplet} · {encadrement.niveauLabel}
-          </p>
-        </div>
-      </header>
+      <EnTetePilote
+        title="Planifier une réunion"
+        subtitle={`${encadrement.nomComplet} · ${encadrement.niveauLabel}`}
+        backHref={retourHref}
+        backParent="Espace d'encadrement"
+      />
 
       <div className={styles.s3Scroll}>
         <div className={styles.s3Inner}>
@@ -357,7 +343,7 @@ export function ReunionForm({
                 })}
               </div>
               <p className={styles.subtitle} style={{ margin: 0 }}>
-                Chaque participant reçoit l&apos;invitation. Une réunion confirmée apparaît dans l&apos;emploi du temps de chaque participant qui l&apos;accepte.
+                Chaque participant reçoit l&apos;invitation. La réunion figure dans l&apos;espace d&apos;encadrement, pas dans l&apos;emploi du temps.
               </p>
             </div>
 

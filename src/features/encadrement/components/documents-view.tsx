@@ -3,6 +3,7 @@
 import { EspacePied } from "@/components/espace-pied";
 
 import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionMenu, type SupportMenuItem } from "@/features/support-cours/components/action-menu";
@@ -490,33 +491,18 @@ export function DocumentsView({
   return (
     <section className="page support-page bg-white">
       {dossierCourant ? (
-        <header className="page-head flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 pb-1 pt-1 md:px-8">
-          <button
-            type="button"
-            onClick={retourRacine}
-            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-          >
-            ‹ Documents
-          </button>
-          <h1 className="min-w-0 break-words text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
-            {dossierCourant.nom}
-          </h1>
-          <p className="w-full text-[12px] leading-snug text-[#5f7083]">
-            {nomComplet} · {niveau} · {accordElement(total)}
-          </p>
-        </header>
+        <EnTetePilote
+          title={dossierCourant.nom}
+          subtitle={`${nomComplet} · ${niveau} · ${accordElement(total)}`}
+          backHref={basePath}
+          backParent="Documents"
+        />
       ) : (
-        <header className="page-head flex items-center gap-3 px-4 pb-1 pt-1 md:px-8">
-          <Link
-            href={retourHref}
-            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-          >
-            ‹ Espace d&apos;encadrement
-          </Link>
-          <h1 className="min-w-0 truncate text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
-            Documents
-          </h1>
-        </header>
+        <EnTetePilote
+          title="Documents"
+          backHref={retourHref}
+          backParent="Espace d'encadrement"
+        />
       )}
 
       <div className="page-scroll min-h-0 flex-1 overflow-y-auto">
@@ -616,7 +602,7 @@ export function DocumentsView({
         )}
       </div>
 
-      <footer className="page-foot border-t border-[var(--border)] bg-[#EEF1F6] px-4 py-2 text-center sm:px-6">
+      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
           <EspacePied espace="enseignant" />
         </p>

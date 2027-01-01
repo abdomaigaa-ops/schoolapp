@@ -1,6 +1,7 @@
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
 import { Avatar } from "@/components/avatar";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { getMoi } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
 
@@ -43,28 +44,22 @@ export default async function DoctorantProfilePage() {
     <DoctorantAppShell student={student}>
       <section className="page bg-white">
         {/* En-tête compact, une seule rangée : titre à gauche, avatar à droite */}
-        <div
-          className="page-head prof-head flex items-center justify-between px-4"
-          style={{ gap: 10, paddingTop: 8, paddingBottom: 8 }}
-        >
-          <div className="min-w-0">
-            <h1 className="page-title" style={{ fontSize: 21, lineHeight: "25px" }}>Mon profil</h1>
-            <p
-              className="text-[12px] leading-snug text-[#4B5563]"
-              style={{ marginTop: 2, overflowWrap: "anywhere" }}
-            >
-              Données de scolarité en lecture seule
-            </p>
-          </div>
-          <Avatar
-            photoUrl={student.photoUrl}
-            initials={initials}
-            name={fullName}
-            size={44}
-            className="prof-avatar bg-[#1B4F8F] text-white"
-            style={{ fontSize: 16 }}
-          />
-        </div>
+        <EnTetePilote
+          title="Mon profil"
+          subtitle="Données de scolarité en lecture seule"
+          backHref="/doctorant"
+          backParent="Tableau de bord"
+          right={
+            <Avatar
+              photoUrl={student.photoUrl}
+              initials={initials}
+              name={fullName}
+              size={44}
+              className="prof-avatar bg-[#1B4F8F] text-white"
+              style={{ fontSize: 16 }}
+            />
+          }
+        />
 
         {/* Liste clé/valeur native : seule zone qui défile si l'écran est trop petit */}
         <div

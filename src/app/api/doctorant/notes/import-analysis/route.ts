@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { analyzeCsv, MAX_REFUSED_LINES_LISTED } from "@/lib/notes-csv";
+import { codeFeuilleEvaluation } from "@/lib/code-feuille";
 import { buildErrorReportFileName } from "@/lib/notes-error-report";
 import { importAnalysisStore } from "@/lib/notes-import-store";
 import { getCurrentStudent } from "@/lib/session";
@@ -52,7 +53,12 @@ export async function POST(request: NextRequest) {
     return problem(400, "FICHIER_ABSENT", "Fichier absent", "Aucun fichier n'a été envoyé.", traceId);
   }
 
-  const codeFeuille = `${evaluation.ue.replace(/-/g, "")}-TP-2026S1`;
+  const codeFeuille = codeFeuilleEvaluation({
+    ue: evaluation.ue,
+    type: evaluation.type,
+    annee: evaluation.annee ?? null,
+    semestre: evaluation.semestre ?? null,
+  });
   const text = await fichier.text();
   const preview = analyzeCsv(
     text,

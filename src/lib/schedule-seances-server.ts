@@ -1,5 +1,5 @@
 import "server-only";
-import { EDT_SEMESTER_START } from "@/lib/teacher-schedule";
+import { dateOfSlot } from "@/lib/teacher-schedule";
 import {
   toIsoDate,
   type GrilleResponse,
@@ -29,10 +29,8 @@ type SlotForSeance = {
   course: { code: string; title: string };
 };
 
-function dateOfScheduleSlot(week: number, day: number): Date {
-  const result = new Date(EDT_SEMESTER_START);
-  result.setDate(result.getDate() + (week - 1) * 7 + (day - 1));
-  return result;
+function dateOfScheduleSlot(week: number, day: number): Date | null {
+  return dateOfSlot(week, day);
 }
 
 function groupLabelFor(kind: string, publicLabel: string | null, group: string): string | null {
@@ -69,7 +67,10 @@ export function buildSeances(
   const seances: SeanceResponse[] = [];
 
   for (const slot of slots) {
-    const date = toIsoDate(dateOfScheduleSlot(slot.week, slot.day));
+    const slotDate = dateOfScheduleSlot(slot.week, slot.day);
+    // Sans calendrier central, aucune date n'est inventée : la séance n'est pas placée.
+    if (!slotDate) continue;
+    const date = toIsoDate(slotDate);
     if (date < du || date > au) continue;
 
     const creneauId =

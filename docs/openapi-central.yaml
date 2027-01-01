@@ -1,0 +1,874 @@
+openapi: 3.0.3
+info:
+  title: U-Connect — Synchronisation centrale
+  version: 1.0.0
+  description: Contrat de l'API de synchronisation entrante authentifiée et de la file sortante persistante.
+servers:
+  - url: http://localhost:3000
+    description: Développement local
+paths:
+  /api/v1/central/sync:
+    post:
+      summary: Recevoir un événement central
+      description: >-
+        API entrante authentifiée par clé (Bearer ou X-Central-Key). JSON strict limité à 1 Mio;
+        les champs de données requis dépendent de l'entité et de l'opération. Les entités
+        formation, niveau, semestre, ue, ecue, groupe, inscriptionAnnuelle, evaluation et grille
+        sont proposées dans x-propositionsAConfirmerParLeCentral : tous leurs champs sont
+        à confirmer par le central et ne sont pas encore acceptés par la route web.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        description: Corps JSON UTF-8 de 1 Mio maximum.
+        x-maxBodySizeBytes: 1048576
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvenementEntrant'
+      responses:
+        '200':
+          description: Événement traité
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultatReception'
+        '400':
+          description: JSON, champs, formats ou cohérence invalide
+        '401':
+          description: Clé invalide
+        '413':
+          description: Corps supérieur à 1 Mio
+        '415':
+          description: Type de contenu différent de application/json
+        '500':
+          description: Erreur serveur
+  /api/v1/central/annonces/{id}/epinglage:
+    put:
+      summary: Épingler ou dépingler une annonce (en-tête du tableau de bord)
+      description: >-
+        L'administration décide de la présence d'une annonce dans l'en-tête du tableau de bord
+        (étudiant ou enseignant selon l'audience de l'annonce) et de sa durée de vie.
+        Lit les annonces locales déjà reçues par synchronisation (entité annonce).
+        pinnedUntil dans le passé est refusé (400 DATE_PASSEE). Annonce annulée ou inconnue : 404.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: identifiant de l'annonce (idCentral reçu par synchronisation)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pinned]
+              properties:
+                pinned:
+                  type: boolean
+                  description: true = affichée dans l'en-tête, false = retirée
+                pinnedUntil:
+                  type: string
+                  nullable: true
+                  description: fin de présence dans l'en-tête (date ou date-heure ISO 8601) ; null = jusqu'au dépointage
+            example:
+              pinned: true
+              pinnedUntil: '2027-01-15T23:59:59Z'
+      responses:
+        '200':
+          description: Épinglage enregistré
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string}
+                  pinned: {type: boolean}
+                  pinnedUntil: {type: string, nullable: true}
+        '400':
+          description: Corps, épinglage ou date invalide
+        '401':
+          description: Clé invalide
+        '404':
+          description: Annonce introuvable ou annulée
+        '413':
+          description: Corps trop volumineux
+        '415':
+          description: Type de contenu différent de application/json
+  /api/v1/central/reinitialisations:
+    get:
+      summary: File d'attente « mot de passe oublié » (lue par le central)
+      description: Authentifiée par clé centrale. Retourne les demandes saisies dans le web, avec l'e-mail personnel SAISI (jamais celui enregistré à l'inscription).
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: statut
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [en_attente, acceptee, refusee]
+      responses:
+        '200':
+          description: Demandes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [demandes]
+                properties:
+                  demandes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DemandeReinitialisation'
+              example:
+                demandes:
+                  - id: dem_1
+                    identifiant: MAT-2026-001
+                    nom: Diallo
+                    prenom: Awa
+                    emailAcademique: awa.diallo@uam.test
+                    emailPersonnel: awa.perso@mail.test
+                    statut: en_attente
+                    signalement: true
+                    signalementMotif: e-mail personnel saisi différent de celui enregistré
+                    creeLe: '2026-12-29T09:00:00.000Z'
+                    traiteeLe: null
+        '401':
+          description: Clé invalide
+  /api/v1/central/reinitialisations/{id}/decision:
+    post:
+      summary: Décision du central sur une demande de réinitialisation
+      description: Le central vérifie l'identité. En cas d'acceptation, il génère lui-même le mot de passe provisoire, l'envoie uniquement à l'e-mail personnel enregistré et le transmet par synchronisation (entité compte ou enseignant, champs motDePasseProvisoire et motDePasseExpireLe). La réponse ne contient jamais de mot de passe.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [accepter, refuser]
+                traiteePar:
+                  type: string
+                  maxLength: 160
+            example:
+              decision: accepter
+              traiteePar: scolarite
+      responses:
+        '200':
+          description: Décision enregistrée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  demande:
+                    $ref: '#/components/schemas/DemandeReinitialisation'
+        '400':
+          description: Corps ou décision invalide
+        '401':
+          description: Clé invalide
+        '404':
+          description: Demande introuvable
+        '409':
+          description: Demande déjà traitée
+        '415':
+          description: Type de contenu différent de application/json
+  /api/v1/central/reinitialisations/{id}/simuler:
+    post:
+      summary: Central simulé (démonstration uniquement)
+      description: Refusé (403) en mode central HTTP. Accepte ou refuse une demande ; en cas d'acceptation, génère un mot de passe provisoire en mémoire, l'applique haché et simule l'envoi vers l'e-mail personnel enregistré. La réponse ne contient jamais le mot de passe.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [accepter, refuser]
+            example:
+              decision: accepter
+      responses:
+        '200':
+          description: Décision simulée (sans secret)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statut:
+                    type: string
+                    enum: [acceptee, refusee]
+                  emailEnvoye:
+                    type: boolean
+        '400':
+          description: Corps invalide
+        '401':
+          description: Clé invalide
+        '403':
+          description: Indisponible en mode central HTTP
+        '404':
+          description: Demande introuvable
+        '409':
+          description: Demande déjà traitée
+        '415':
+          description: Type de contenu différent de application/json
+  /api/v1/central/documents:
+    post:
+      summary: Recevoir une version de document officiel
+      description: Réception centrale en multipart. Le PDF est borné à 10 Mio et son SHA-256 est recalculé et comparé avant persistance.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        x-maxFileSizeBytes: 10485760
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, studentId, type, titre, version, sha256, fichier]
+              properties:
+                id:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                studentId:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                type:
+                  type: string
+                  pattern: '^[A-Z][A-Z0-9_]{0,79}$'
+                titre:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                version:
+                  type: integer
+                  minimum: 1
+                sha256:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+                fichier:
+                  type: string
+                  format: binary
+                  description: PDF seulement, maximum 10 Mio, nom de fichier limité à 180 caractères.
+      responses:
+        '200':
+          description: Version identique déjà reçue (rejeu idempotent)
+        '201':
+          description: Version créée et conservée
+        '400':
+          description: Métadonnées, version ou empreinte invalides
+        '401':
+          description: Clé centrale invalide
+        '409':
+          description: Version déjà utilisée, séquence invalide ou métadonnées incohérentes
+        '413':
+          description: Fichier ou multipart supérieur à la limite
+        '415':
+          description: Contenu ou type de fichier différent d'un PDF
+        '422':
+          description: Étudiant cible absent
+  /api/v1/central/documents/{id}:
+    delete:
+      summary: Annuler un document officiel
+      description: Marque le document comme annulé sans supprimer ses versions conservées.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Document annulé
+        '401':
+          description: Clé centrale invalide
+        '404':
+          description: Document absent
+  /api/v1/documents-officiels:
+    get:
+      summary: Lister les documents officiels de l'étudiant connecté
+      security:
+        - studentCookie: []
+      responses:
+        '200':
+          description: Documents et métadonnées des versions conservées
+        '401':
+          description: Session étudiante absente ou invalide
+  /api/v1/documents-officiels/{docId}/versions/{n}/fichier:
+    get:
+      summary: Télécharger une copie locale d'une version officielle
+      description: Contrôle la propriété côté web; aucune requête au système central n'est effectuée.
+      security:
+        - studentCookie: []
+      parameters:
+        - name: docId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: n
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: PDF local avec SHA-256 et Content-Length
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Session étudiante absente ou invalide
+        '404':
+          description: Document absent ou appartenant à un autre étudiant
+        '410':
+          description: Document annulé
+        '503':
+          description: Copie/version locale absente
+  /api/v1/central/copies:
+    post:
+      summary: Recevoir une copie locale versionnée
+      description: Réception centrale en multipart. Champs requis entite, idCentral, version, sha256 et fichier. Entités autorisées (copie locale versionnée). PDF, images, texte et autres MIME autorisés, jusqu'à 10 Mio. Le web recalcule SHA-256 et refuse si l'empreinte déclarée ne correspond pas.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        x-maxFileSizeBytes: 10485760
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [entite, idCentral, version, sha256, fichier]
+              properties:
+                entite:
+                  type: string
+                  maxLength: 40
+                idCentral:
+                  type: string
+                  maxLength: 200
+                version:
+                  type: integer
+                  minimum: 1
+                sha256:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+                fichier:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Copie déjà reçue (rejeu idempotent)
+        '201':
+          description: Copie créée et conservée
+        '400':
+          description: Métadonnée invalide
+        '401':
+          description: Clé centrale invalide
+        '409':
+          description: Version déjà utilisée, séquence invalide ou métadonnées incohérentes
+        '413':
+          description: Fichier supérieur à la limite
+        '415':
+          description: Type de fichier non autorisé ou contenu incohérent
+  /api/v1/central/copies/{entite}/{idCentral}:
+    delete:
+      summary: Annuler une copie locale versionnée
+      description: Marque la copie comme annulée sans supprimer ses versions conservées.
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      parameters:
+        - name: entite
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: idCentral
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Copie annulée
+        '400':
+          description: Entité inconnue
+        '401':
+          description: Clé centrale invalide
+        '404':
+          description: Copie absente
+  /api/v1/central/sortant:
+    get:
+      summary: Lister la file sortante non acquittée
+      description: Retourne les éléments sortants à renvoyer (statut != acquitte).
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      responses:
+        '200':
+          description: Liste des éléments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  elements:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ElementSortant'
+        '401':
+          description: Clé invalide
+    post:
+      summary: Accuser réception ou marquer envoyé
+      description: Marque un élément comme envoyé (statut envoye) et/ou acquitté (acquitte).
+      security:
+        - bearerAuth: []
+        - centralKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccuseReception'
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Clé manquante
+        '401':
+          description: Clé invalide
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    centralKey:
+      type: apiKey
+      in: header
+      name: X-Central-Key
+    studentCookie:
+      type: apiKey
+      in: cookie
+      name: schoolapp_student
+  schemas:
+    EvenementEntrant:
+      type: object
+      required: [idEvenement, entite, idCentral, version, date, operation, donnees]
+      additionalProperties: false
+      x-champsConfirmesEquipeCentrale:
+        description: >-
+          Décisions de l'équipe centrale du 30/12/2026 (complément après relecture).
+          Les identifiants sont des identifiants centraux stables (Guid). Crédits et
+          coefficients sont décimaux et nullables : null est conservé tel quel, jamais
+          remplacé par 0 ou 1. Aucune suppression en cascade ; une annulation conserve
+          la ligne et sa trace.
+        formation:
+          requis: [idCentral, code, libelle]
+          facultatifs: [description, statut]
+        niveau:
+          requis: [idCentral, formationId, versionProgrammeId, code, libelle]
+          facultatifs: [ordre, statut]
+        semestre:
+          requis: [idCentral, anneeId, code, libelle]
+          facultatifs: [ordre, statut, niveauIds]
+        ue:
+          requis: [idCentral, semestreId, code, libelle]
+          facultatifs: [credits, coefficient, statut]
+        ecue:
+          requis: [idCentral, ueId, code, libelle]
+          facultatifs: [description, credits, coefficient, statut]
+        groupe:
+          requis: [idCentral, niveauId, versionProgrammeId, anneeId, code, libelle, type]
+          facultatifs: [statut]
+          valeurs: {type: [TD, TP]}
+          unicite: [anneeId, versionProgrammeId, niveauId, type, code]
+        inscriptionAnnuelle:
+          requis: [idCentral, studentId, formationId, niveauId, anneeId, statut]
+          facultatifs: [groupeTdId, groupeTpId, dateDebut, dateFin]
+          valeurs: {statut: [Active, Suspendue, Annulee, Cloturee]}
+          note: Les champs académiques (formation, niveau, année, groupes, statut) passent par cette entité ; l'entité etudiant/compte ne porte que l'identité.
+        evaluation:
+          requis: [idCentral, type, version, session, sequence, targetType, targetId, code, course, group, evaluation, responsableId, statut, etudiants, notes]
+          facultatifs: [ecueId, ueId, groupeId, semestreId, anneeId, date]
+          valeurs:
+            type: [CM, TD, TP, EXAMEN]
+            targetType: [UE, ECUE]
+          sansDefaut: type, aucun type TP par défaut
+          cible: targetType (UE ou ECUE) et targetId
+          etudiants:
+            description: Liste des étudiants de l'évaluation, reçue du central.
+            champs: [idCentral, matricule, nom, prenom, groupe]
+          notes:
+            description: Notes par étudiant.
+            champs: [etudiantId, valeur]
+        resultat:
+          requis: [targetType, targetId]
+          valeurs: {targetType: [UE, ECUE]}
+          cible: targetType (UE ou ECUE) et targetId
+        noteSortante:
+          description: Élément de la file sortante (entite=note).
+          requis: [evaluationId, teacherId, code, course, group, evaluation, type, version, session, sequence, targetType, targetId, statut, notes]
+          valeurs:
+            type: [CM, TD, TP, EXAMEN]
+            targetType: [UE, ECUE]
+            statut: [recue, en_controle, validee, rejetee, publiee, annulee]
+          notes: 'Tous les types sont transmis ; evaluationId est l identifiant central de l evaluation.'
+        grille:
+          description: Grille horaire officielle (jours, créneaux, pauses structurés, sans valeur par défaut).
+          requis: [idCentral, version, fuseau, jours, creneaux, pauses, valideDu, valideAu]
+          facultatifs: [etablissement, faculte, departement, periode]
+          portee: 'Identifiants de portée : etablissement, faculte, departement, periode (optionnels, comparés par égalité).'
+          jours: '[idCentral, libelle, ordre] ou entier 1..6 (lundi à samedi)'
+          creneaux: '[idCentral, libelle, debut, fin, ordre]'
+          pauses: '[idCentral, libelle, debut, fin, ordre]'
+          sansDefaut: 'fuseau, jours, aucun créneau ni pause par défaut; grille absente ou incomplète = « non configuré »'
+        enseignant:
+          requis: [teacherNumber, firstName, lastName, email]
+          facultatifs: [personalEmail, roleCode, gradeCode, accountStatus, profilDonnees, etablissement, faculte, departement, periode, motDePasseProvisoire, motDePasseExpireLe, affiliations]
+          affiliations:
+            description: Liste des rattachements institutionnels de l'enseignant, reçue du central. Sans donnée, aucun rattachement n'est affiché.
+            champs: [facultyId, facultyLabel, departmentId, departmentLabel]
+            note: facultyId et facultyLabel sont des chaînes non vides ; departmentId et departmentLabel sont une chaîne non vide ou null ; liste de 0 à 100 éléments.
+        configuration:
+          requis: [document]
+          politiqueAbsences:
+            description: >-
+              Champs proposés pour la configuration centrale des absences du profil
+              UNIVERSITE_LMD (document.extra.politiqueAbsences). Sans configuration
+              complète, l'écran affiche « non configuré » et aucune sanction n'est
+              calculée. Les valeurs de démonstration vivent uniquement dans le seed.
+            emplacement: document.extra.politiqueAbsences
+            requis: [comptage, modalites, justificatifsRecevables, boursierSuspension, justificatifOriginalRequis, autoConvocation]
+            comptage: [PAR_ECUE, GLOBAL]
+            modalites:
+              requis: [CM, TD, TP, CC, EXAMEN]
+              champsParModalite: [suivi, obligatoire, tolerance, sanction, resultatDefaillant, delaiJustifH, delaiJustif]
+              facultatifs: [toleranceMin, toleranceMax, regleTolerance, neutralisable, rattrapageObligatoire, bloqueCompensation]
+              valeurs:
+                sanction: [AUCUNE, EXCLUSION_EPREUVE, NOTE_ZERO_SEANCE, ZERO_DEVOIR, DEF]
+                regleTolerance: [VOLUME_HORAIRE]
+                delaiJustif: [HEURES, AVANT_DELIBERATION]
+              note: tolerance et delaiJustifH acceptent un entier ou null ; toleranceMin et toleranceMax sont requis si regleTolerance vaut VOLUME_HORAIRE.
+            justificatifsRecevables:
+              type: array
+              items: {type: string, enum: [CERTIFICAT_MEDICAL, ACTE_DECES_PARENT_PROCHE, CONVOCATION_OFFICIELLE]}
+            note: Tout champ manquant ou invalide rend la politique « non configurée » (aucune valeur par défaut inventée).
+      x-aConfirmerParLeCentral:
+        description: Ces deux points restent à confirmer par le central.
+        affectations:
+          description: Noms et portée des champs d'affectation restent à confirmer par le central.
+          statut: à confirmer par le central
+        campagnes:
+          description: Champs et règles de campagne restent à confirmer par le central.
+          statut: à confirmer par le central
+        emploiDuTemps:
+          requis: [idCentral, jour, debut, fin, type, salle]
+          facultatifs: [ecueId, groupeId, semainePedagogiqueId, semestreId, anneeId, teacherId, creneauId, semaine, anneeScolaire, statut]
+          note: Les champs historiques courseId, week, day, start, end, kind, room, teacher, group, semester, year restent acceptés pour compatibilité.
+          statut: à confirmer par le central
+      properties:
+        idEvenement:
+          type: string
+          minLength: 1
+          maxLength: 200
+        entite:
+          type: string
+          enum: [configuration, etudiant, compte, inscription, cours, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, note, appel, message, signalement, affectationCentrale, surveillance, presence, incident, semaine, periodeSurveillance, campagne, enseignant, formation, niveau, semestre, ue, ecue, groupe, inscriptionAnnuelle, evaluation, grille]
+        idCentral:
+          type: string
+          minLength: 1
+          maxLength: 200
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        date:
+          type: string
+          oneOf:
+            - type: string
+              format: date
+            - type: string
+              format: date-time
+        operation:
+          type: string
+          enum: [creer, mettre_a_jour, annuler]
+        donnees:
+          type: object
+          maxProperties: 512
+          x-requiredFieldsByEntity:
+            configuration: [document]
+            etudiant: [studentNumber, firstName, lastName, email]
+            compte: [studentNumber, firstName, lastName, email]
+            inscription: [enrollmentStatus]
+            cours: [code, title, teacher, credits, semester, year, description]
+            affectation: [teacherId, courseId, groupCode, modality, academicYear, semester]
+            emploiDuTemps: [courseId, week, day, start, end, kind, room, teacher, group, semester, year]
+            resultat: [studentId, courseId, year, semester, targetType, targetId]
+            absence: [studentId, date, start, end, kind]
+            convocation: [studentId, date, location, object, status]
+            sanction: [studentId, date, motif, decision, status]
+            annonce: [title, body, category, audience]
+            # Champs facultatifs de l'annonce : pinned (booléen) et pinnedUntil (date ISO ou null)
+            # épinglent l'annonce dans l'en-tête du tableau de bord jusqu'à la fin de sa durée de vie.
+            note: [teacherId, code, course, group, evaluation, type, version, session, sequence, targetType, targetId, statut, notes]
+            appel: [slotId, teacherId, entries]
+            message: [conversationId, texte]
+            signalement: [slotId, teacherId, type, motif]
+            affectationCentrale: [studentId, ue, ueTitre, type, groupes, responsableId, responsableNom, du, au, statut]
+            surveillance: [intitule, ue, ueTitre, date, debut, fin, salle, effectif, surveillants, consignes]
+            presence: [surveillanceId, etudiantId, statut]
+            incident: [surveillanceId, texte, creePar]
+            semaine: [semestre, numero, dateDebut, dateFin]
+            periodeSurveillance: [du, au]
+            campagne: [ouvertureLe, clotureLe, niveauxConcernes, filieres]
+            enseignant: [teacherNumber, firstName, lastName, email]
+            # Champs confirmés par l'équipe centrale (voir x-champsConfirmesEquipeCentrale).
+            formation: [idCentral, code, libelle]
+            niveau: [idCentral, formationId, versionProgrammeId, code, libelle]
+            semestre: [idCentral, anneeId, code, libelle]
+            ue: [idCentral, semestreId, code, libelle]
+            ecue: [idCentral, ueId, code, libelle]
+            groupe: [idCentral, niveauId, versionProgrammeId, anneeId, code, libelle, type]
+            inscriptionAnnuelle: [idCentral, studentId, formationId, niveauId, anneeId, statut]
+            evaluation: [idCentral, type, version, session, sequence, targetType, targetId, code, course, group, evaluation, responsableId, statut, etudiants, notes]
+            grille: [version, fuseau, jours, creneaux, pauses, valideDu, valideAu]
+            enseignant: [teacherNumber, firstName, lastName, email]
+            configuration: [document]
+          x-cancelableEntities: [etudiant, compte, inscription, affectation, emploiDuTemps, resultat, absence, convocation, sanction, annonce, semaine, periodeSurveillance, campagne, inscriptionAnnuelle]
+          x-entityConstraints:
+            semaine: 'numero entier 1..60, semestre non vide, dateDebut <= dateFin, affichee booleen'
+            periodeSurveillance: 'du <= au, active booleen, libelle facultatif'
+            campagne: 'ouvertureLe < clotureLe, niveauxConcernes texte ou liste non vide, filieres liste non vide de {nom, position}'
+            compte/enseignant: 'email valide, personalEmail valide ou null, motDePasseProvisoire (10..200 caracteres) accompagne de motDePasseExpireLe ISO; un mot de passe provisoire recu est hache immediatement et n apparait jamais dans le journal'
+            evaluation/note: 'type obligatoire parmi CM, TD, TP, EXAMEN sans defaut; version, session, sequence; targetType UE ou ECUE avec targetId; aucun statut TP par defaut'
+            resultat: 'targetType UE ou ECUE avec targetId'
+            inscriptionAnnuelle: 'studentId, formationId, niveauId, anneeId obligatoires; statut Active, Suspendue, Annulee ou Cloturee'
+            grille: 'version, fuseau, jours (1..6), creneaux, pauses, valideDu et valideAu obligatoires; aucune valeur par defaut; portee par identifiants optionnels; creneaux et pauses structures avec debut < fin; valideDu <= valideAu; grille incomplète = non configuré'
+            annonce: 'pinned booleen (defaut false) et pinnedUntil date ISO ou null; pinned=true et pinnedUntil dans le passe : annonce non affichee dans l en-tete'
+            enseignant: 'affiliations facultatives : liste de {facultyId, facultyLabel, departmentId, departmentLabel}; sans donnée, rien n est affiché'
+            configuration: 'document.extra.politiqueAbsences propose les seuils et règles d absences LMD; sans configuration complète, non configuré et aucune sanction calculée'
+          x-entityExamples:
+            semaine:
+              semestre: S3
+              numero: 1
+              dateDebut: '2026-10-05'
+              dateFin: '2026-10-11'
+              affichee: true
+            periodeSurveillance:
+              libelle: Examens S3
+              du: '2026-12-01'
+              au: '2027-02-28'
+              active: true
+            campagne:
+              ouvertureLe: '2026-12-08T08:00:00Z'
+              clotureLe: '2026-12-31T23:59:00Z'
+              niveauxConcernes: [Licence 2]
+              filieres:
+                - nom: Informatique
+                  position: 1
+            compte:
+              studentNumber: MAT-2026-001
+              firstName: Awa
+              lastName: Diallo
+              email: awa.diallo@uam.test
+              personalEmail: awa.perso@mail.test
+              program: FAST - Licence 2 MPI
+              level: Licence 2
+              group: MPI-2
+              startYear: 2026/2027
+              enrollmentStatus: INSCRIT
+              motDePasseProvisoire: 'Exemple-Provisoire-2026'
+              motDePasseExpireLe: '2027-01-05T10:00:00Z'
+          x-maxTextFieldLength: 100000
+          description: >-
+            Les champs requis sont listés par entité dans x-requiredFieldsByEntity;
+            les autres champs sont facultatifs et contrôlés par type, format et taille.
+            Les notes doivent référencer un étudiant avec une valeur de 0 à 20
+            (ou null); les appels valident étudiants et statuts; les créneaux
+            valident semaine, jour, heures et ordre début/fin. Une annulation doit
+            correspondre à operation=annuler et n'est acceptée que pour les entités
+            de x-cancelableEntities. Chaque valeur textuelle contrôlée est limitée
+            à 100 000 caractères.
+        auteur:
+          type: string
+          maxLength: 160
+        annule:
+          type: boolean
+          description: Doit correspondre à operation=annuler.
+    DemandeReinitialisation:
+      type: object
+      properties:
+        id:
+          type: string
+        identifiant:
+          type: string
+        nom:
+          type: string
+        prenom:
+          type: string
+        emailAcademique:
+          type: string
+          format: email
+        emailPersonnel:
+          type: string
+          format: email
+          description: Adresse saisie dans le formulaire (jamais celle enregistrée à l'inscription).
+        statut:
+          type: string
+          enum: [en_attente, acceptee, refusee]
+        signalement:
+          type: boolean
+        signalementMotif:
+          type: string
+          nullable: true
+        creeLe:
+          type: string
+          format: date-time
+        traiteeLe:
+          type: string
+          format: date-time
+          nullable: true
+    ResultatReception:
+      type: object
+      properties:
+        statut:
+          type: string
+          enum: [applique, doublon, obsolete, annulation, conflit, en_attente]
+        idEvenement:
+          type: string
+        conflit:
+          type: object
+    ElementSortant:
+      type: object
+      properties:
+        cle:
+          type: string
+        entite:
+          type: string
+        idCentral:
+          type: string
+          nullable: true
+        operation:
+          type: string
+          enum: [creer, mettre_a_jour, annuler]
+        donnees:
+          type: object
+        creeLe:
+          type: string
+          format: date-time
+        statut:
+          type: string
+          enum: [en_attente, envoye, echec, acquitte]
+    NoteSortante:
+      type: object
+      description: Contenu de l'élément de file sortante pour entite=note.
+      required: [evaluationId, teacherId, code, course, group, evaluation, type, version, session, sequence, targetType, targetId, statut, notes]
+      properties:
+        evaluationId:
+          type: string
+          description: Identifiant central de l'évaluation.
+        teacherId:
+          type: string
+        code:
+          type: string
+        course:
+          type: string
+        group:
+          type: string
+        evaluation:
+          type: string
+        type:
+          type: string
+          enum: [CM, TD, TP, EXAMEN]
+        version:
+          type: integer
+          minimum: 1
+        session:
+          type: string
+        sequence:
+          type: integer
+          minimum: 1
+        targetType:
+          type: string
+          enum: [UE, ECUE]
+        targetId:
+          type: string
+        statut:
+          type: string
+          enum: [recue, en_controle, validee, rejetee, publiee, annulee]
+        notes:
+          type: array
+          items:
+            type: object
+            required: [etudiantId, valeur]
+            properties:
+              etudiantId:
+                type: string
+              valeur:
+                type: number
+                nullable: true
+                minimum: 0
+                maximum: 20
+    AccuseReception:
+      type: object
+      required: [cle]
+      properties:
+        cle:
+          type: string
+        statut:
+          type: string
+          enum: [envoye, acquitte]
+        acquitter:
+          type: boolean
+        acquitteLe:
+          type: string
+          format: date-time

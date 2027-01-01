@@ -22,7 +22,7 @@ const LIENS: { href: string; label: string; Icone: ComponentType<{ size?: number
   { href: "/enseignant", label: "Tableau de bord", Icone: IconeTableauDeBord },
   { href: "/enseignant/enseignements", label: "Mes enseignements", Icone: IconeEnseignements },
   { href: "/enseignant/emploi-du-temps", label: "Emploi du temps", Icone: IconeEmploiDuTemps },
-  { href: "/enseignant/support-de-cours", label: "Support de cours", Icone: IconeSupportDeCours },
+  { href: "/enseignant/support-de-cours", label: "Supports de cours", Icone: IconeSupportDeCours },
   { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },

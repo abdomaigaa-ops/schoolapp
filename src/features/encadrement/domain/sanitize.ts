@@ -168,8 +168,16 @@ function decoderEntites(v: string): string {
 function hrefSur(href: string): string | null {
   const v = decoderEntites(href).trim();
   if (!v || /[\u0000-\u001f\s]/.test(v)) return null;
-  if (/^(https?:\/\/|mailto:|\/)/i.test(v)) return v;
+  if (/^(https?:\/\/|mailto:)/i.test(v)) return v;
   return null;
+}
+
+/** Transforme les URL nues d'un texte en liens cliquables. */
+function linkifierTexte(texte: string): string {
+  return texte.replace(
+    /(https?:\/\/[^\s<>&"']+|mailto:[^\s<>&"']+)/gi,
+    (url) => `<a href="${echapperAttribut(url)}" target="_blank" rel="noopener noreferrer">${echapperHtml(url)}</a>`,
+  );
 }
 
 /** Assainit un fragment HTML selon la liste blanche du courrier. */
@@ -192,7 +200,7 @@ export function sanitizeHtml(input: string): string {
       continue;
     }
     if (!token.startsWith("<")) {
-      if (!ignorer) out += token;
+      if (!ignorer) out += pile.includes("a") ? token : linkifierTexte(token);
       continue;
     }
     if (token.startsWith("<!--")) continue;

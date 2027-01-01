@@ -35,6 +35,7 @@ import type {
 } from "@/lib/absences-rules";
 import { TableScroller } from "@/components/table-scroller";
 import { UiSelect } from "@/components/ui-select";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { JustificatifsField, type Justificatif } from "./justificatifs";
 import { deposerJustificatifLmdAction } from "@/app/actions-lmd";
 
@@ -181,12 +182,15 @@ export function AbsencesLmdView({
   absences,
   compteurs,
   typesSeance,
+  nonConfigure = false,
 }: {
   program: string;
   absences: AbsenceLmdView[];
   /** Compteurs précalculés côté serveur (étape 1), jamais recalculés ici. */
   compteurs: CompteurEcueModalite[];
   typesSeance?: Record<string, string>;
+  /** Vrai quand la configuration centrale des absences est absente ou incomplète. */
+  nonConfigure?: boolean;
 }) {
   const [filter, setFilter] = useState<Filter>("ALL");
   // Lignes dépliées : clé = id de l'absence. Fermées par défaut.
@@ -378,12 +382,13 @@ export function AbsencesLmdView({
 
   return (
     <div className="page bg-white">
-      {/* En-tête fixe */}
-      <div className="page-head notes-toolbar px-4 pb-2 pt-3">
-        <div className="edt-head">
-          <div className="edt-head-row">
-            <h1 className="page-title whitespace-nowrap">Absences</h1>
-            <div className="relative shrink-0">
+      <EnTetePilote
+        title="Absences"
+        subtitle={program}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+        right={
+          <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
@@ -499,12 +504,8 @@ export function AbsencesLmdView({
                 </>
               )}
             </div>
-          </div>
-          <p className="muted edt-sub mt-0.5">
-            {program}
-          </p>
-        </div>
-      </div>
+        }
+      />
 
       {/* Tableau : en-tête fixe, seules les lignes défilent */}
       {absences.length === 0 ? (
@@ -709,30 +710,44 @@ export function AbsencesLmdView({
       )}
 
       {/* Bande d'alerte : priorité ROUGE > ORANGE > JAUNE > VERT */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="page-foot mt-auto alertd abs-lmd-alert flex items-center justify-center gap-2.5 px-3 py-1"
-        style={{
-          marginTop: "auto",
-          backgroundColor: alerte.bg,
-          color: alerte.text,
-        }}
-      >
-        <span className="flex min-w-0 items-start gap-2 text-left">
-          <span className="mt-[1px] shrink-0 translate-x-[1px]">
-            <IconeAlerte />
-          </span>
+      {nonConfigure ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="page-foot mt-auto alertd abs-lmd-alert flex items-center justify-center gap-2.5 px-3 py-1"
+          style={{ marginTop: "auto", backgroundColor: "#EEF3FA", color: "#26313d" }}
+        >
           <span className="min-w-0 text-[11px] leading-[15px]">
-            <span className="font-bold">{alerte.titre}</span>{" "}
-            <span>{alerte.detail}</span>
+            <span className="font-bold">Politique d&apos;absences non configurée.</span>{" "}
+            <span>Aucune sanction n&apos;est calculée.</span>
           </span>
-        </span>
-        <span className="shrink-0 whitespace-nowrap text-[10px] font-bold tabular-nums">
-          {compteurs.filter((c) => c.niveau === "ROUGE").length} /{" "}
-          {compteurs.filter((c) => c.consequence).length}
-        </span>
-      </div>
+        </div>
+      ) : (
+        <div
+          role="status"
+          aria-live="polite"
+          className="page-foot mt-auto alertd abs-lmd-alert flex items-center justify-center gap-2.5 px-3 py-1"
+          style={{
+            marginTop: "auto",
+            backgroundColor: alerte.bg,
+            color: alerte.text,
+          }}
+        >
+          <span className="flex min-w-0 items-start gap-2 text-left">
+            <span className="mt-[1px] shrink-0 translate-x-[1px]">
+              <IconeAlerte />
+            </span>
+            <span className="min-w-0 text-[11px] leading-[15px]">
+              <span className="font-bold">{alerte.titre}</span>{" "}
+              <span>{alerte.detail}</span>
+            </span>
+          </span>
+          <span className="shrink-0 whitespace-nowrap text-[10px] font-bold tabular-nums">
+            {compteurs.filter((c) => c.niveau === "ROUGE").length} /{" "}
+            {compteurs.filter((c) => c.consequence).length}
+          </span>
+        </div>
+      )}
 
             {/* Fenêtre « Justifier » (étape 3) : même patron que l'école — glisse du haut sur mobile, fenêtre centrée sur ordinateur (globals.css), formulaire défilable, bouton fixe en bas. */}
       {justifyFor ? (

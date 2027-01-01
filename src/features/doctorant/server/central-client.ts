@@ -5,10 +5,16 @@
  * CENTRAL_CLIENT=http et CENTRAL_API_URL=https://… .
  */
 
+import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { ErreurApi } from "@/features/encadrement/server/http";
+import { enqueuerSortant } from "@/features/synchronisation/server/sync-service";
 import type { AffectationView, SurveillanceView } from "../domain/capacites";
 import { getConfigCentrale } from "@/lib/central/config";
+import { lireConfigurationLocale } from "@/lib/configuration-locale";
+import { optionsAccueilPour, type OptionsAccueil } from "@/lib/options-accueil";
+
+export type { OptionsAccueil };
 
 export type EvaluationTpView = {
   id: string;
@@ -23,6 +29,9 @@ export type EvaluationTpView = {
   statut: "a_saisir" | "enregistre" | "soumis";
   enregistre_le: string | null;
   soumis_le: string | null;
+  /** Année et semestre centraux de l'évaluation (null si absents). */
+  annee?: string | null;
+  semestre?: string | null;
 };
 
 export type IncidentView = {
@@ -37,16 +46,6 @@ export type MetaNote = {
   acteurId: string;
   acteurRole: "enseignant" | "etudiant";
   affectationId?: string | null;
-};
-
-/** Année et semestre d'accueil du doctorant (fournis par le central). */
-export type OptionsAccueil = { annee: string; semestre: string };
-
-/** Table de démonstration locale (mode sans central uniquement), par matricule. */
-const OPTIONS_DEMO_LOCAL: Record<string, OptionsAccueil> = {
-  ETU2200035: { annee: "2026/2027", semestre: "Semestre 3" },
-  ETU2200034: { annee: "2026/2027", semestre: "Semestre 5" },
-  ETU2200031: { annee: "2026/2027", semestre: "Semestre 3" },
 };
 
 export type CentralClient = {
@@ -136,6 +135,23 @@ function surveillanceView(r: {
   };
 }
 
+/** Étudiants d'une évaluation : relation EvaluationEtudiant d'abord, liste JSON ensuite. */
+async function etudiantsDeEvaluation(r: { id: string; etudiants: string }): Promise<{ id: string; matricule: string; nom: string }[]> {
+  const liens = await db.evaluationEtudiant.findMany({
+    where: { evaluationId: r.id },
+    include: { student: true },
+    orderBy: [{ student: { studentNumber: "asc" } }, { id: "asc" }],
+  });
+  if (liens.length > 0) {
+    return liens.map((l) => ({
+      id: l.student.id,
+      matricule: l.student.studentNumber,
+      nom: `${l.student.firstName} ${l.student.lastName}`.trim(),
+    }));
+  }
+  return parseJson(r.etudiants, []);
+}
+
 async function evaluationView(
   r: {
     id: string;
@@ -149,10 +165,12 @@ async function evaluationView(
     statut: string;
     enregistreLe: Date | null;
     soumisLe: Date | null;
+    annee?: { code: string } | null;
+    semestre?: { code: string } | null;
   },
 ): Promise<EvaluationTpView> {
-  const etudiants = parseJson<{ id: string; matricule: string; nom: string }[]>(r.etudiants, []);
-  const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId: r.id } });
+  const etudiants = await etudiantsDeEvaluation(r);
+  const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId: r.id, annule: false } });
   const notes: Record<string, number | null> = {};
   for (const etu of etudiants) notes[etu.id] = null;
   for (const n of notesRows) notes[n.etudiantId] = n.valeur;
@@ -169,18 +187,42 @@ async function evaluationView(
     statut: r.statut === "soumis" ? "soumis" : r.statut === "enregistre" ? "enregistre" : "a_saisir",
     enregistre_le: r.enregistreLe ? r.enregistreLe.toISOString() : null,
     soumis_le: r.soumisLe ? r.soumisLe.toISOString() : null,
+    annee: r.annee?.code ?? null,
+    semestre: r.semestre?.code ?? null,
   };
+}
+
+const STATUTS_CENTRAUX_VERROU = new Set([
+  "en_controle",
+  "validee",
+  "publiee",
+  "annulee",
+]);
+
+/** Saisie verrouillée dès en_controle (ou validé/publié), sauf rejet. */
+function saisieVerrouillee(r: { statut: string; statutCentral: string | null }): boolean {
+  const central = r.statutCentral?.trim() || null;
+  if (central === "rejetee") return false;
+  return r.statut === "soumis" || (central !== null && STATUTS_CENTRAUX_VERROU.has(central));
 }
 
 class LocalCentralClient implements CentralClient {
   readonly mode = "local" as const;
 
   async getOptions(studentId: string): Promise<OptionsAccueil> {
-    const etu = await db.student.findUnique({
-      where: { id: studentId },
-      select: { studentNumber: true },
-    });
-    return (etu && OPTIONS_DEMO_LOCAL[etu.studentNumber]) || { annee: "2026/2027", semestre: "Semestre 1" };
+    const [etu, configuration] = await Promise.all([
+      db.student.findUnique({
+        where: { id: studentId },
+        select: { studentNumber: true },
+      }),
+      lireConfigurationLocale(),
+    ]);
+    const extra = configuration?.extra;
+    const options =
+      extra && typeof extra === "object" && !Array.isArray(extra)
+        ? (extra as Record<string, unknown>).optionsAccueil
+        : null;
+    return optionsAccueilPour(options, etu?.studentNumber ?? null);
   }
 
   async getAffectations(studentId: string, statut?: string | null): Promise<AffectationView[]> {
@@ -197,6 +239,7 @@ class LocalCentralClient implements CentralClient {
   ): Promise<SurveillanceView[]> {
     const rows = await db.surveillanceCentrale.findMany({
       where: {
+        annule: false,
         studentId,
         ...(filtres.du || filtres.au
           ? { date: { ...(filtres.du ? { gte: filtres.du } : {}), ...(filtres.au ? { lte: filtres.au } : {}) } }
@@ -209,7 +252,7 @@ class LocalCentralClient implements CentralClient {
 
   async getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
     const rows = await db.surveillanceCentrale.findMany({
-      where: { teacherId },
+      where: { teacherId, annule: false },
       orderBy: [{ date: "asc" }, { debut: "asc" }],
     });
     return rows.map(surveillanceView);
@@ -225,7 +268,8 @@ class LocalCentralClient implements CentralClient {
     );
     if (affs.length === 0) return [];
     const rows = await db.evaluationCentrale.findMany({
-      where: { type: "TP" },
+      where: { type: "TP", annule: false },
+      include: { annee: { select: { code: true } }, semestre: { select: { code: true } } },
       orderBy: { id: "asc" },
     });
     const autorisees = rows.filter((r) =>
@@ -241,8 +285,11 @@ class LocalCentralClient implements CentralClient {
   }
 
   async getEvaluation(id: string): Promise<EvaluationTpView | null> {
-    const r = await db.evaluationCentrale.findUnique({ where: { id } });
-    return r ? evaluationView(r) : null;
+    const r = await db.evaluationCentrale.findUnique({
+      where: { id },
+      include: { annee: { select: { code: true } }, semestre: { select: { code: true } } },
+    });
+    return r && !r.annule ? evaluationView(r) : null;
   }
 
   async enregistrerNotes(
@@ -251,12 +298,11 @@ class LocalCentralClient implements CentralClient {
     meta: MetaNote,
   ): Promise<EvaluationTpView> {
     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
-    if (!r) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
-    if (r.type !== "TP") throw new ErreurApi(403, "ACCES_REFUSE", "Seules les évaluations de TP ont des notes.");
-    if (r.statut === "soumis") {
-      throw new ErreurApi(409, "EVALUATION_SOUMISE", "Cette évaluation a été soumise par l'enseignant.");
+    if (!r || r.annule) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
+    if (saisieVerrouillee(r)) {
+      throw new ErreurApi(409, "EVALUATION_VERROUILLEE", "La saisie est verrouillée : cette évaluation est en contrôle ou validée.");
     }
-    const etudiants = parseJson<{ id: string }[]>(r.etudiants, []);
+    const etudiants = await etudiantsDeEvaluation(r);
     const maintenant = new Date();
     await db.$transaction(async (tx) => {
       for (const etu of etudiants) {
@@ -287,20 +333,53 @@ class LocalCentralClient implements CentralClient {
           details: JSON.stringify(notes).slice(0, 2000),
         },
       });
+      await enqueuerSortant(
+        {
+          cle: `note:${evaluationId}:${randomUUID()}`,
+          entite: "note",
+          idCentral: evaluationId,
+          operation: "mettre_a_jour",
+          donnees: {
+            evaluationId: r.id,
+            teacherId: meta.acteurId,
+            code: r.ue,
+            course: r.ueTitre,
+            group: r.groupe,
+            evaluation: r.intitule,
+            type: r.type,
+            version: r.version,
+            session: r.session,
+            sequence: r.sequence,
+            targetType: r.targetType,
+            targetId: r.targetId,
+            statut: "recue",
+            notes: etudiants.map((etu) => ({ etudiantId: etu.id, valeur: notes[etu.id] ?? null })),
+          },
+        },
+        tx,
+      );
     });
     return (await this.getEvaluation(evaluationId))!;
   }
 
   async soumettreEvaluation(evaluationId: string, meta: MetaNote): Promise<EvaluationTpView> {
     const r = await db.evaluationCentrale.findUnique({ where: { id: evaluationId } });
-    if (!r) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
+    if (!r || r.annule) throw new ErreurApi(404, "EVALUATION_INTROUVABLE", "Cette évaluation n'existe pas.");
+    if (saisieVerrouillee(r)) {
+      throw new ErreurApi(409, "EVALUATION_VERROUILLEE", "La saisie est verrouillée : cette évaluation est en contrôle ou validée.");
+    }
     const maintenant = new Date();
-    await db.$transaction([
-      db.evaluationCentrale.update({
+    const etudiants = await etudiantsDeEvaluation(r);
+    const notesRows = await db.noteEvaluation.findMany({ where: { evaluationId } });
+    const notes: Record<string, number | null> = {};
+    for (const etu of etudiants) notes[etu.id] = null;
+    for (const n of notesRows) notes[n.etudiantId] = n.valeur;
+    await db.$transaction(async (tx) => {
+      await tx.evaluationCentrale.update({
         where: { id: evaluationId },
         data: { statut: "soumis", soumisLe: maintenant, soumisPar: meta.acteurId },
-      }),
-      db.auditNote.create({
+      });
+      await tx.auditNote.create({
         data: {
           evaluationId,
           action: "soumettre",
@@ -308,13 +387,38 @@ class LocalCentralClient implements CentralClient {
           acteurRole: meta.acteurRole,
           details: "",
         },
-      }),
-    ]);
+      });
+      await enqueuerSortant(
+        {
+          cle: `note:${evaluationId}:${randomUUID()}`,
+          entite: "note",
+          idCentral: evaluationId,
+          operation: "mettre_a_jour",
+          donnees: {
+            evaluationId: r.id,
+            teacherId: meta.acteurId,
+            code: r.ue,
+            course: r.ueTitre,
+            group: r.groupe,
+            evaluation: r.intitule,
+            type: r.type,
+            version: r.version,
+            session: r.session,
+            sequence: r.sequence,
+            targetType: r.targetType,
+            targetId: r.targetId,
+            statut: "en_controle",
+            notes: etudiants.map((etu) => ({ etudiantId: etu.id, valeur: notes[etu.id] ?? null })),
+          },
+        },
+        tx,
+      );
+    });
     return (await this.getEvaluation(evaluationId))!;
   }
 
   async getPresences(surveillanceId: string) {
-    const rows = await db.presenceSurveillance.findMany({ where: { surveillanceId } });
+    const rows = await db.presenceSurveillance.findMany({ where: { surveillanceId, annule: false } });
     const res: Record<string, "PRESENT" | "ABSENT"> = {};
     for (const r of rows) res[r.etudiantId] = r.statut === "ABSENT" ? "ABSENT" : "PRESENT";
     return res;
@@ -325,21 +429,35 @@ class LocalCentralClient implements CentralClient {
     presences: Record<string, "PRESENT" | "ABSENT">,
     acteurId: string,
   ) {
-    await db.$transaction(
-      Object.entries(presences).map(([etudiantId, statut]) =>
-        db.presenceSurveillance.upsert({
+    await db.$transaction(async (tx) => {
+      for (const [etudiantId, statut] of Object.entries(presences)) {
+        await tx.presenceSurveillance.upsert({
           where: { surveillanceId_etudiantId: { surveillanceId, etudiantId } },
           create: { surveillanceId, etudiantId, statut, enregistrePar: acteurId },
           update: { statut, enregistrePar: acteurId, enregistreLe: new Date() },
-        }),
-      ),
-    );
+        });
+      }
+      await enqueuerSortant(
+        {
+          cle: `presence:${surveillanceId}:${randomUUID()}`,
+          entite: "presence",
+          idCentral: surveillanceId,
+          operation: "mettre_a_jour",
+          donnees: {
+            surveillanceId,
+            acteurId,
+            entries: Object.entries(presences).map(([etudiantId, statut]) => ({ etudiantId, statut })),
+          },
+        },
+        tx,
+      );
+    });
     return this.getPresences(surveillanceId);
   }
 
   async getIncidents(surveillanceId: string): Promise<IncidentView[]> {
     const rows = await db.incidentSurveillance.findMany({
-      where: { surveillanceId },
+      where: { surveillanceId, annule: false },
       orderBy: { creeLe: "desc" },
     });
     return rows.map((r) => ({
@@ -359,8 +477,21 @@ class LocalCentralClient implements CentralClient {
   ): Promise<IncidentView> {
     const t = texte.trim();
     if (!t) throw new ErreurApi(422, "VALIDATION", "Décrivez l'incident.");
-    const r = await db.incidentSurveillance.create({
-      data: { surveillanceId, texte: t.slice(0, 1000), pieceJointeId, creePar: acteurId },
+    const r = await db.$transaction(async (tx) => {
+      const cree = await tx.incidentSurveillance.create({
+        data: { surveillanceId, texte: t.slice(0, 1000), pieceJointeId, creePar: acteurId },
+      });
+      await enqueuerSortant(
+        {
+          cle: `incident:${cree.id}`,
+          entite: "incident",
+          idCentral: cree.id,
+          operation: "creer",
+          donnees: { surveillanceId, texte: cree.texte, pieceJointeId, creePar: acteurId },
+        },
+        tx,
+      );
+      return cree;
     });
     return {
       id: r.id,
@@ -404,6 +535,10 @@ export class HttpCentralClient implements CentralClient {
           Accept: "application/json",
           ...(corps !== undefined ? { "Content-Type": "application/json" } : {}),
           ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
+          // Toute écriture directe porte une clé d'idempotence (Q11).
+          ...(methode !== "GET" && methode !== "HEAD"
+            ? { "Idempotency-Key": crypto.randomUUID() }
+            : {}),
         },
         body: corps !== undefined ? JSON.stringify(corps) : undefined,
         signal: controleur.signal,
@@ -496,4 +631,14 @@ export function getCentralClient(): CentralClient {
     g.__uconnectCentralClient = process.env.CENTRAL_CLIENT === "http" ? new HttpCentralClient() : new LocalCentralClient();
   }
   return g.__uconnectCentralClient;
+}
+
+const localCentralClient = new LocalCentralClient();
+
+/**
+ * Client local unique des écrans doctorant/enseignant : lit et écrit la base
+ * locale, sans appel réseau. Les saisies partent par la file sortante.
+ */
+export function getLocalCentralClient(): LocalCentralClient {
+  return localCentralClient;
 }

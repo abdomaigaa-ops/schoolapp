@@ -18,7 +18,13 @@ export default async function TeacherNoteSheetPage({ params }: PageProps) {
   return (
     <TeacherAppShell teacher={teacher}>
       <section className="page">
-        <TeacherNoteSheet evaluation={evaluation} initialNotes={etat.notes} initialStatut={etat.statut} />
+        <TeacherNoteSheet
+          evaluation={evaluation}
+          students={etat.students}
+          initialNotes={etat.notes}
+          initialStatut={etat.statut}
+          initialVerrouillee={etat.verrouillee}
+        />
       </section>
     </TeacherAppShell>
   );

@@ -115,7 +115,7 @@ test.describe("Lot 1 — emploi du temps", () => {
     );
     await openStudentEdt(page);
     await page.goto("/emploi-du-temps");
-    await expect(page.getByText("Aucune grille horaire n'est définie pour cette semaine.").first()).toBeVisible();
+    await expect(page.getByText("Grille horaire non configurée pour cette semaine.").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Réessayer" }).first()).toBeVisible();
     await expect(page.getByText("Vérifiez votre connexion", { exact: false })).toHaveCount(0);
     await page.screenshot({ path: `docs/refonte-ui/captures/lot1/${test.info().project.name}-apres-etudiant-edt-404.png`, fullPage: false });
@@ -172,7 +172,7 @@ test.describe("Lot 1 — emploi du temps enseignant", () => {
     await loginTeacher(page);
     await expect(page).toHaveURL(/\/enseignant$/);
     await page.goto("/enseignant/emploi-du-temps");
-    await expect(page.getByText("Aucune grille horaire n'est définie pour cette semaine.").first()).toBeVisible();
+    await expect(page.getByText("Grille horaire non configurée pour cette semaine.").first()).toBeVisible();
     await checkNoOverflow(page);
     await page.screenshot({ path: `docs/refonte-ui/captures/lot1/${test.info().project.name}-apres-enseignant-edt-404.png`, fullPage: false });
   });

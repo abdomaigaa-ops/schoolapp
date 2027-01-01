@@ -16,12 +16,12 @@ export default async function TeacherChangeRequestPage({ params }: PageProps) {
   const { slotId } = await params;
   const detail = await getTeacherSlotDetail(teacher.id, slotId);
   if (!detail) notFound();
-  if (detail.slot.cancelled || !isSlotFuture(detail.slot.week, detail.slot.day)) {
+  const date = dateOfSlot(detail.slot.week, detail.slot.day);
+  if (detail.slot.cancelled || !date || !isSlotFuture(detail.slot.week, detail.slot.day)) {
     redirect(`/enseignant/emploi-du-temps/${slotId}`);
   }
 
   const { slot } = detail;
-  const date = dateOfSlot(slot.week, slot.day);
   const seanceLabel = `${slot.course.title} · ${shortDayDate(date)} · ${slot.start}–${slot.end}`;
 
   return (

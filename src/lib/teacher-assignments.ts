@@ -1,5 +1,4 @@
 import { db } from "@/lib/db";
-import { structureEtudiant } from "@/lib/structure";
 import type { ProfilEtablissement } from "@/lib/vocabulaire";
 
 const STUDENT_LIST_PERMISSION = "STUDENT_LIST_READ";
@@ -24,7 +23,10 @@ export async function getTeacherAssignments(teacherId: string) {
         { OR: [{ validTo: null }, { validTo: { gte: now } }] },
       ],
     },
-    include: { course: { select: { code: true, title: true, year: true, semester: true } } },
+    include: {
+      course: { select: { code: true, title: true, year: true, semester: true } },
+      semestreRef: { select: { code: true } },
+    },
     orderBy: [{ academicYear: "desc" }, { semester: "asc" }, { course: { code: "asc" } }],
   });
 
@@ -84,23 +86,6 @@ type BrandStructureLike = {
   departementLibelle?: string;
 };
 
-/**
- * Departements derives du prefixe du code cours (MAT, PHY, CHM...).
- * Referentiel local temporaire : la plateforme centrale fournira le
- * vrai rattachement de l'enseignant, qui se branchera ici sans changer
- * l'affichage (ou via brand.extra.structure.departementLibelle).
- */
-const DEPARTEMENTS_PAR_PREFIXE: Record<string, { nom: string; label: string }> = {
-  MAT: { nom: "Mathématiques", label: "Département de mathématiques" },
-  STA: { nom: "Mathématiques", label: "Département de mathématiques" },
-  PHY: { nom: "Physique", label: "Département de physique" },
-  CHM: { nom: "Chimie", label: "Département de chimie" },
-  BIO: { nom: "Biologie", label: "Département de biologie" },
-  INF: { nom: "Informatique", label: "Département d'informatique" },
-  GEO: { nom: "Géologie", label: "Département de géologie" },
-  ANG: { nom: "Anglais", label: "Département d'anglais" },
-};
-
 export type TeacherAffiliation = {
   faculte: string | null;
   departement: string | null;
@@ -109,6 +94,39 @@ export type TeacherAffiliation = {
   label: string | null;
 };
 
+type AffiliationCentrale = {
+  facultyId?: unknown;
+  facultyLabel?: unknown;
+  departmentId?: unknown;
+  departmentLabel?: unknown;
+};
+
+/**
+ * Lit la liste centrale des affiliations. Retourne null si le champ est
+ * absent, vide ou illisible (aucun rattachement n'est alors déduit).
+ */
+function lireAffiliations(raw: string | null | undefined): { facultes: string[]; departements: string[] } | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    const facultes: string[] = [];
+    const departements: string[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") continue;
+      const a = item as AffiliationCentrale;
+      const facultyLabel = typeof a.facultyLabel === "string" ? a.facultyLabel.trim() : "";
+      const departmentLabel = typeof a.departmentLabel === "string" ? a.departmentLabel.trim() : "";
+      if (facultyLabel && !facultes.includes(facultyLabel)) facultes.push(facultyLabel);
+      if (departmentLabel && !departements.includes(departmentLabel)) departements.push(departmentLabel);
+    }
+    if (facultes.length === 0 && departements.length === 0) return null;
+    return { facultes, departements };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Rattachement affiche sous « Espace enseignant » dans le menu et sur
  * l'accueil : faculte puis departement(s) de l'enseignant.
@@ -116,14 +134,13 @@ export type TeacherAffiliation = {
  * Aucun niveau etudiant (« Licence 2 ») ni parcours (« MPI ») : un
  * enseignant appartient a une faculte et a un departement.
  *
- * Le modele enseignant ne porte aucun champ faculte/departement : la
- * faculte est lue depuis les groupes de ses affectations actives
- * (programmes des etudiants inscrits, meme derivation que l'etudiant)
- * et le departement depuis le code de ses cours affectes. La
- * configuration de marque (extra.structure), quand elle est fournie,
- * reste prioritaire. Aucun libelle d'enseignant n'est ecrit en dur.
- * Renvoie des champs null si rien n'est connu : les lignes ne
- * s'affichent alors pas, sans casser l'ecran.
+ * Seuls les champs centraux de l'enseignant (Teacher.faculte,
+ * Teacher.departement, alimentes par la synchronisation « enseignant »)
+ * et la configuration de marque (extra.structure), quand elle est fournie,
+ * font foi. Aucune deduction depuis les etudiants, les affectations ou les
+ * codes de cours (ENS-PROFIL). Aucun libelle n'est ecrit en dur.
+ * Renvoie des champs null si rien n'est connu (non configure) : les lignes
+ * ne s'affichent alors pas, sans casser l'ecran.
  */
 export async function getTeacherAffiliation(
   teacherId: string,
@@ -131,58 +148,44 @@ export async function getTeacherAffiliation(
   brandStructure?: BrandStructureLike | null,
 ): Promise<TeacherAffiliation> {
   const vide: TeacherAffiliation = { faculte: null, departement: null, departements: [], departementLibelles: [], label: null };
+  void profil;
   try {
-    const now = new Date();
-    const assignments = await db.teachingAssignment.findMany({
-      where: {
-        teacherId,
-        status: "ACTIVE",
-        AND: [
-          { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
-          { OR: [{ validTo: null }, { validTo: { gte: now } }] },
-        ],
-      },
-      include: { course: { select: { code: true } } },
-      orderBy: [{ course: { code: "asc" } }],
-    });
-    const actifs = assignments.filter((item) => hasPermission(item.permissionCodes, "ASSIGNMENT_READ"));
     const cfg = brandStructure ?? undefined;
+    const teacher = await db.teacher.findUnique({
+      where: { id: teacherId },
+      select: { faculte: true, departement: true, etablissement: true, affiliations: true },
+    });
+
+    // Affiliations institutionnelles reçues du central : liste de
+    // { facultyId, facultyLabel, departmentId, departmentLabel }. Elles font
+    // foi quand elles sont fournies ; sans donnée, rien n'est affiché.
+    const affiliations = lireAffiliations(teacher?.affiliations);
+    if (affiliations) {
+      const fac = affiliations.facultes;
+      const dep = affiliations.departements;
+      return {
+        faculte: fac.length ? fac.join(" • ") : null,
+        departement: dep.length ? dep.join(", ") : null,
+        departements: dep,
+        departementLibelles: [...dep],
+        label: [...fac, ...dep].join(" • ") || null,
+      };
+    }
 
     const departementLabels: string[] = [];
     const departementNoms: string[] = [];
-    for (const item of actifs) {
-      const prefixe = (item.course.code.match(/^[A-Za-z]+/)?.[0] ?? "").toUpperCase();
-      const dept = DEPARTEMENTS_PAR_PREFIXE[prefixe];
-      if (dept && !departementLabels.includes(dept.label)) {
-        departementLabels.push(dept.label);
-        departementNoms.push(dept.nom);
-      }
-    }
+    const departementCentral = teacher?.departement?.trim() || null;
     if (cfg?.departementLibelle) {
-      departementLabels.length = 0;
-      departementNoms.length = 0;
       departementLabels.push(cfg.departementLibelle);
       departementNoms.push(cfg.departementLibelle.replace(/^Département\s+(d'|de\s+)/i, ""));
+    } else if (departementCentral) {
+      departementLabels.push(departementCentral);
+      departementNoms.push(departementCentral);
     }
 
-    let faculte: string | null = cfg?.faculteCode ?? null;
-    if (!faculte) {
-      const groupCodes = [...new Set(actifs.map((item) => item.groupCode))];
-      if (groupCodes.length) {
-        const students = await db.student.findMany({
-          where: {
-            profilDonnees: "UNIVERSITE_LMD",
-            enrollmentStatus: "INSCRIT",
-            group: { in: groupCodes },
-          },
-          select: { program: true, level: true },
-        });
-        for (const stu of students) {
-          const code = structureEtudiant({ program: stu.program, level: stu.level }, profil, cfg as never).faculte.code;
-          if (code) { faculte = code; break; }
-        }
-      }
-    }
+    // Faculté : champ central de l'enseignant ou configuration, jamais déduite
+    // des étudiants, des affectations ou des codes de cours.
+    const faculte: string | null = cfg?.faculteCode ?? teacher?.faculte?.trim() ?? null;
 
     const label = [faculte, ...departementLabels].filter(Boolean).join(" • ") || null;
     return {

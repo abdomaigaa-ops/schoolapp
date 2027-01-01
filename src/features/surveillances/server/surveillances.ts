@@ -1,13 +1,18 @@
 import { db } from "@/lib/db";
 import { ErreurApi } from "@/features/encadrement/server/http";
-import { getCentralClient, type IncidentView } from "@/features/doctorant/server/central-client";
+import { getLocalCentralClient, type IncidentView } from "@/features/doctorant/server/central-client";
 import { typeFichierDocument } from "@/features/encadrement/server/documents-service";
 import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
+import { filtrerParPeriodeActive } from "./periodes";
+import { getEtudiantsRegistreSurveillance } from "./registre";
 
 const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
 
-export function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
-  return getCentralClient().getSurveillancesEnseignant(teacherId);
+export async function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
+  const liste = await getLocalCentralClient().getSurveillancesEnseignant(teacherId);
+  // Visibilité : période de surveillance activée par le central +
+  // au moins une surveillance de cette personne dans la période.
+  return filtrerParPeriodeActive(liste);
 }
 
 async function survAutorisee(teacherId: string, surveillanceId: string): Promise<SurveillanceView> {
@@ -18,15 +23,12 @@ async function survAutorisee(teacherId: string, surveillanceId: string): Promise
 }
 
 export async function getPresencesEnseignant(teacherId: string, surveillanceId: string) {
-  await survAutorisee(teacherId, surveillanceId);
-  const client = getCentralClient();
-  const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation("eval_tp_1")]);
-  const etudiants = (ev?.etudiants ?? []).map((e) => {
-    const parts = e.nom.trim().split(/\s+/);
-    const nom = parts.length > 1 ? parts[parts.length - 1] : e.nom;
-    const prenom = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
-    return { id: e.id, matricule: e.matricule, nom, prenom };
-  });
+  const surv = await survAutorisee(teacherId, surveillanceId);
+  const client = getLocalCentralClient();
+  const [enregistre, etudiants] = await Promise.all([
+    client.getPresences(surveillanceId),
+    getEtudiantsRegistreSurveillance({ ue: surv.ue }),
+  ]);
   const res: Record<string, "PRESENT" | "ABSENT"> = {};
   for (const e of etudiants) res[e.id] = enregistre[e.id] ?? "PRESENT";
   return { enregistre: res, etudiants };
@@ -38,12 +40,12 @@ export async function enregistrerPresencesEnseignant(
   presences: Record<string, "PRESENT" | "ABSENT">,
 ) {
   await survAutorisee(teacherId, surveillanceId);
-  return getCentralClient().enregistrerPresences(surveillanceId, presences, teacherId);
+  return getLocalCentralClient().enregistrerPresences(surveillanceId, presences, teacherId);
 }
 
 export async function getIncidentsEnseignant(teacherId: string, surveillanceId: string): Promise<IncidentView[]> {
   await survAutorisee(teacherId, surveillanceId);
-  return getCentralClient().getIncidents(surveillanceId);
+  return getLocalCentralClient().getIncidents(surveillanceId);
 }
 
 /** Contrôle et enregistre une pièce jointe d'incident (PDF ou image, 10 Mo max). */
@@ -98,5 +100,5 @@ export async function signalerIncidentEnseignant(
     await verifierPieceIncident(pieceJointeId);
     pieceId = pieceJointeId;
   }
-  return getCentralClient().signalerIncident(surveillanceId, t.slice(0, 2000), pieceId, teacherId);
+  return getLocalCentralClient().signalerIncident(surveillanceId, t.slice(0, 2000), pieceId, teacherId);
 }

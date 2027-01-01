@@ -180,8 +180,9 @@ export type SchemaNotation = {
 export type Ecue = {
   code: string;
   intitule: string;
-  coefficient: number;
-  credits?: number;
+  /** Coefficient central. Null s'il n'est pas fourni : aucune valeur inventée. */
+  coefficient: number | null;
+  credits?: number | null;
   modalites: ModaliteSeance[];
   schemaNotation?: SchemaNotation;
 };
@@ -190,7 +191,7 @@ export type ModuleUe = {
   code: string;
   intitule: string;
   semestre: number;
-  credits: number;
+  credits: number | null;
   ecues: Ecue[];
 };
 
@@ -207,8 +208,8 @@ export type NoteEcue = {
   /** Rattrapage (« Rat. »). */
   retake: number | null;
   jury: number | null;
-  coefficient: number;
-  credits: number;
+  coefficient: number | null;
+  credits: number | null;
   published?: boolean;
   /** La matière comporte un CC : la note de CC est exigée pour la note finale. */
   aCc?: boolean;
@@ -281,60 +282,89 @@ export function reglesParProfil(profil: ProfilEtablissement): ReglesNotation {
   return profil === "UNIVERSITE_LMD" ? REGLES_UNIVERSITE_LMD : REGLES_ECOLE_INGENIEUR;
 }
 
-function nombreValide(v: unknown, min: number, max: number): number | null {
-  return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+export const MESSAGE_REGLES_ABSENTES = "Règles de notation absentes ou incomplètes.";
+
+export type ResultatReglesNotation =
+  | { ok: true; regles: ReglesNotation }
+  | { ok: false; erreur: string };
+
+function nombreDansPlage(v: unknown, min: number, max: number): v is number {
+  return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 }
 
 /**
- * Applique une surcharge venant de la configuration (ex. extra.reglesNotation
- * de la marque). Toute valeur illisible retombe sur le défaut du profil.
+ * Valide strictement extra.reglesNotation. Aucune valeur par défaut n'est
+ * ajoutée : chaque clé officielle est requise avec son type et ses bornes.
  */
-export function resoudreRegles(
-  profil: ProfilEtablissement,
-  surcharge?: unknown,
-): ReglesNotation {
-  const base = reglesParProfil(profil);
-  if (!surcharge || typeof surcharge !== "object") return base;
+export function validerReglesNotation(surcharge: unknown): ResultatReglesNotation {
+  if (!surcharge || typeof surcharge !== "object" || Array.isArray(surcharge)) {
+    return { ok: false, erreur: MESSAGE_REGLES_ABSENTES };
+  }
   const s = surcharge as Record<string, unknown>;
-  const schemaSrc = (s.schema ?? {}) as Record<string, unknown>;
-  const poidsCc = nombreValide(schemaSrc.poidsCc ?? s.poidsCc, 0, 100);
-  const poidsTp = nombreValide(schemaSrc.poidsTp ?? s.poidsTp, 0, 100);
-  const poidsExamen = nombreValide(schemaSrc.poidsExamen ?? s.poidsExamen, 0, 100);
-  const seuil = nombreValide(s.seuilValidation, 0, 20);
-  const seuilComp = nombreValide(s.seuilCompensationSemestre, 0, 20);
+  const schema = s.schema;
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
+    return { ok: false, erreur: MESSAGE_REGLES_ABSENTES };
+  }
+  const sc = schema as Record<string, unknown>;
+  if (
+    !nombreDansPlage(sc.poidsCc, 0, 100) ||
+    !nombreDansPlage(sc.poidsTp, 0, 100) ||
+    !nombreDansPlage(sc.poidsExamen, 0, 100) ||
+    !nombreDansPlage(s.seuilValidation, 0, 20) ||
+    !(s.seuilCompensationSemestre === null || nombreDansPlage(s.seuilCompensationSemestre, 0, 20)) ||
+    typeof s.juryPeutRelever !== "boolean" ||
+    typeof s.meilleureSessionRattrapage !== "boolean" ||
+    typeof s.compensationModule !== "boolean" ||
+    typeof s.compensationSemestre !== "boolean" ||
+    typeof s.statutDefaillantActif !== "boolean" ||
+    typeof s.affichePonderations !== "boolean"
+  ) {
+    return { ok: false, erreur: MESSAGE_REGLES_ABSENTES };
+  }
   return {
-    schema: {
-      poidsCc: poidsCc ?? base.schema.poidsCc,
-      poidsTp: poidsTp ?? base.schema.poidsTp,
-      poidsExamen: poidsExamen ?? base.schema.poidsExamen,
+    ok: true,
+    regles: {
+      schema: { poidsCc: sc.poidsCc, poidsTp: sc.poidsTp, poidsExamen: sc.poidsExamen },
+      seuilValidation: s.seuilValidation,
+      juryPeutRelever: s.juryPeutRelever,
+      meilleureSessionRattrapage: s.meilleureSessionRattrapage,
+      compensationModule: s.compensationModule,
+      compensationSemestre: s.compensationSemestre,
+      seuilCompensationSemestre: s.seuilCompensationSemestre,
+      statutDefaillantActif: s.statutDefaillantActif,
+      affichePonderations: s.affichePonderations,
     },
-    seuilValidation: seuil ?? base.seuilValidation,
-    juryPeutRelever: typeof s.juryPeutRelever === "boolean" ? s.juryPeutRelever : base.juryPeutRelever,
-    meilleureSessionRattrapage:
-      typeof s.meilleureSessionRattrapage === "boolean"
-        ? s.meilleureSessionRattrapage
-        : base.meilleureSessionRattrapage,
-    compensationModule:
-      typeof s.compensationModule === "boolean" ? s.compensationModule : base.compensationModule,
-    compensationSemestre:
-      typeof s.compensationSemestre === "boolean"
-        ? s.compensationSemestre
-        : base.compensationSemestre,
-    seuilCompensationSemestre:
-      s.seuilCompensationSemestre === null ? null : (seuilComp ?? base.seuilCompensationSemestre),
-    statutDefaillantActif:
-      typeof s.statutDefaillantActif === "boolean" ? s.statutDefaillantActif : base.statutDefaillantActif,
-    affichePonderations:
-      typeof s.affichePonderations === "boolean" ? s.affichePonderations : base.affichePonderations,
   };
 }
 
-/** Règles lues depuis la marque (profil + surcharge éventuelle). */
+/**
+ * Applique extra.reglesNotation sans repli : une règle absente ou illisible
+ * lève une erreur claire et aucun calcul n'est lancé.
+ */
+export function resoudreRegles(
+  _profil: ProfilEtablissement,
+  surcharge?: unknown,
+): ReglesNotation {
+  const resultat = validerReglesNotation(surcharge);
+  if (!resultat.ok) throw new Error(resultat.erreur);
+  return resultat.regles;
+}
+
+export function validerReglesDepuisMarque(brand: {
+  profilEtablissement: ProfilEtablissement;
+  extra?: Record<string, unknown>;
+}): ResultatReglesNotation {
+  return validerReglesNotation(brand.extra?.reglesNotation);
+}
+
+/** Règles lues depuis la marque (stricte, sans valeur par défaut). */
 export function reglesDepuisMarque(brand: {
   profilEtablissement: ProfilEtablissement;
   extra?: Record<string, unknown>;
 }): ReglesNotation {
-  return resoudreRegles(brand.profilEtablissement, brand.extra?.reglesNotation);
+  const resultat = validerReglesDepuisMarque(brand);
+  if (!resultat.ok) throw new Error(resultat.erreur);
+  return resultat.regles;
 }
 
 /** Texte de la formule, généré depuis le schéma (pour l'écran Notes, étape 3). */
@@ -429,7 +459,7 @@ export type NoteModule = {
   code: string;
   finale: number | null;
   decision: DecisionModule;
-  credits: number;
+  credits: number | null;
   /** Vrai tant qu'un module est défaillant ou une note manque. */
   provisoire: boolean;
   /** Vrai seulement si un module est explicitement DEFAILLANT. */
@@ -440,12 +470,12 @@ export type NoteModule = {
   detailEcue: { code: string; finale: number | null; decision: DecisionEcue }[];
 };
 
-function poidsEcue(def: Ecue | undefined, note: NoteEcue): number {
-  if (def && def.coefficient > 0) return def.coefficient;
-  if (note.coefficient > 0) return note.coefficient;
+function poidsEcue(def: Ecue | undefined, note: NoteEcue): number | null {
+  if (def && def.coefficient !== null && def.coefficient > 0) return def.coefficient;
+  if (note.coefficient !== null && note.coefficient > 0) return note.coefficient;
   if (def?.credits && def.credits > 0) return def.credits;
-  if (note.credits > 0) return note.credits;
-  return 1;
+  if (note.credits !== null && note.credits > 0) return note.credits;
+  return null;
 }
 
 /**
@@ -503,6 +533,7 @@ export function noteModule(
   let toutesValidees = true;
   let releveParJury = false;
   let rattrapageUtile = false;
+  let poidsManquant = false;
   for (const def of moduleUe.ecues) {
     const note = trouverNote(def.code);
     const finale = note ? computeFinalEcue(note, regles) : null;
@@ -516,6 +547,11 @@ export function noteModule(
       continue;
     }
     const poids = poidsEcue(def, note);
+    if (poids === null) {
+      // Sans coefficient ni crédit fourni, aucune moyenne n'est inventée.
+      poidsManquant = true;
+      continue;
+    }
     somme += finale * poids;
     poidsTotal += poids;
     if (finale < regles.seuilValidation) toutesValidees = false;
@@ -525,7 +561,7 @@ export function noteModule(
     }
     if (note.retake !== null && note.value !== null && note.retake > note.value) rattrapageUtile = true;
   }
-  if (!toutesPubliees || poidsTotal === 0) {
+  if (!toutesPubliees || poidsTotal === 0 || poidsManquant) {
     return {
       code: moduleUe.code,
       finale: null,
@@ -572,10 +608,10 @@ export function appliquerCompensationSemestre(resultats: NoteModule[], regles: R
   if (!regles.compensationSemestre || regles.seuilCompensationSemestre === null) return resultats;
   const publies = resultats.filter((r) => r.finale !== null);
   if (!publies.length) return resultats;
-  const poids = (r: NoteModule) => Math.max(r.credits, 1);
-  const moyenne =
-    publies.reduce((s, r) => s + (r.finale as number) * poids(r), 0) /
-    publies.reduce((s, r) => s + poids(r), 0);
+  const poids = (r: NoteModule) => (r.credits !== null && r.credits > 0 ? r.credits : 0);
+  const totalPoids = publies.reduce((s, r) => s + poids(r), 0);
+  if (totalPoids === 0) return resultats;
+  const moyenne = publies.reduce((s, r) => s + (r.finale as number) * poids(r), 0) / totalPoids;
   if (moyenne < regles.seuilValidation) return resultats;
   const seuilComp = regles.seuilCompensationSemestre;
   return resultats.map((r) =>
@@ -598,8 +634,8 @@ export type LigneNoteBrute = {
   value: number | null;
   retake: number | null;
   jury: number | null;
-  coefficient: number;
-  credits: number;
+  coefficient: number | null;
+  credits: number | null;
   semester: string;
   published: boolean;
   /** La matière comporte un CC / un TP (déduit des évaluations déclarées). */
@@ -633,7 +669,9 @@ export function modulesDepuisLignes(lignes: LigneNoteBrute[]): ModuleUe[] {
       code,
       intitule: g.titre,
       semestre: g.semestre,
-      credits: g.ecues.reduce((s, e) => s + (e.credits ?? 0), 0),
+      credits: g.ecues.every((e) => e.credits !== null && e.credits !== undefined)
+        ? g.ecues.reduce((s, e) => s + (e.credits as number), 0)
+        : null,
       ecues: g.ecues,
     }))
     .sort((a, b) => a.code.localeCompare(b.code));
@@ -668,8 +706,8 @@ export type ModuleAffichage = {
   /** Code du module formaté pour l'écran (MAT-301). */
   codeAffiche: string;
   titre: string;
-  /** Somme des crédits des ECUE du module. */
-  credits: number;
+  /** Somme des crédits des ECUE du module. Null si un crédit manque. */
+  credits: number | null;
   ecues: EcueAffichage[];
   note: NoteModule;
 };
@@ -701,7 +739,7 @@ export function modulesAffichage(
       code,
       intitule: g.titre,
       semestre: g.lignes.length ? (semestreEnNombre(g.lignes[0].semester) ?? 0) : 0,
-      credits: g.lignes.reduce((s, l) => s + (l.credits ?? 0), 0),
+      credits: g.lignes.every((l) => l.credits !== null) ? g.lignes.reduce((s, l) => s + (l.credits as number), 0) : null,
       ecues: g.lignes.map((l) => ({
         code: l.courseCode,
         intitule: l.courseTitle,
@@ -761,11 +799,11 @@ export function resumeModules(modules: ModuleAffichage[]): {
   provisoire: boolean;
 } {
   const publies = modules.filter((m) => m.note.finale !== null);
-  const poids = (m: ModuleAffichage) => Math.max(m.credits, 1);
-  const moyenne = publies.length
+  const poids = (m: ModuleAffichage) => (m.credits !== null && m.credits > 0 ? m.credits : 0);
+  const totalPoids = publies.reduce((s, m) => s + poids(m), 0);
+  const moyenne = publies.length && totalPoids > 0
     ? Math.round(
-        (publies.reduce((s, m) => s + (m.note.finale as number) * poids(m), 0) /
-          publies.reduce((s, m) => s + poids(m), 0)) *
+        (publies.reduce((s, m) => s + (m.note.finale as number) * poids(m), 0) / totalPoids) *
           100,
       ) / 100
     : null;

@@ -1,0 +1,161 @@
+/* =====================================================================
+   ÉCRANS D'ACCÈS (connexion, mot de passe oublié, changement du mot de
+   passe) — MOBILE UNIQUEMENT (< 768 px).
+
+   Clavier fermé : colonne sur toute la hauteur ; la carte grandit et le
+   pied (mention HAPDP + ©) est poussé en bas par margin-top:auto, dans le
+   flux (jamais fixed ni sticky).
+
+   Clavier ouvert : détecté par le FOCUS d'un champ (attribut data-clavier
+   posé par <ClavierFocus />), pas par la taille de la fenêtre. Le bandeau
+   bleu devient compact (titre seul, ≈ 60 px), le sous-titre disparaît, les
+   champs et le bouton restent visibles ensemble ; la mention et le ©
+   restent sous la carte, hors de la vue, et se retrouvent en défilant.
+   À la fermeture du clavier, tout revient comme avant.
+
+   Tablette et ordinateur : aucune règle ici (media query), le rendu
+   existant de globals.css s'applique.
+   ===================================================================== */
+@media (max-width: 767.98px) {
+  /* ---- Colonne défilante et pied poussé en bas ---- */
+  .phone.login .login-side {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .phone.login .login-side::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .phone.login .login-brand {
+    flex: 0 0 auto;
+  }
+  .phone.login .login-card {
+    flex: 1 0 auto;
+  }
+  .phone.login .login-foot {
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
+
+  /* ---- Connexion : clavier ouvert ---- */
+  .phone[data-clavier="ouvert"] .login-brand {
+    padding: 8px 16px 10px;
+  }
+  .phone[data-clavier="ouvert"] .login-brand .login-app,
+  .phone[data-clavier="ouvert"] .login-brand .login-school {
+    margin-top: 0;
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+  .phone[data-clavier="ouvert"] .login-brand .login-portail,
+  .phone[data-clavier="ouvert"] .login-brand .login-tagline-m,
+  .phone[data-clavier="ouvert"] .login-brand .login-tagline-d,
+  .phone[data-clavier="ouvert"] .login-brand .login-fullname {
+    display: none;
+  }
+  .phone[data-clavier="ouvert"] .login-card {
+    flex: 1 0 100%;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .phone[data-clavier="ouvert"] .login-title {
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+  .phone[data-clavier="ouvert"] .login-sub {
+    display: none;
+  }
+  .phone[data-clavier="ouvert"] .login-card form {
+    margin-top: 8px;
+  }
+  .phone[data-clavier="ouvert"] .login-card form > div.mt-3 {
+    margin-top: 8px;
+  }
+  .phone[data-clavier="ouvert"] .login-card form > div.mt-2\.5 {
+    margin-top: 8px;
+  }
+  .phone[data-clavier="ouvert"] .login-card .btn-primary {
+    margin-top: 10px;
+  }
+  .phone[data-clavier="ouvert"] .login-card .login-signup {
+    margin-top: 8px;
+  }
+  .phone[data-clavier="ouvert"] .login-foot {
+    margin-top: 0;
+  }
+
+  /* ---- Mot de passe oublié, changement du mot de passe ---- */
+  .phone.auth-simple .brand-head {
+    flex: 0 0 auto;
+  }
+  .phone.auth-simple .auth-simple-body {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .phone.auth-simple .auth-simple-body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .brand-head {
+    padding: 8px 16px 10px;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .brand-head p:first-child {
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .brand-head p:last-child {
+    display: none;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-body {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-title {
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-intro,
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-aide {
+    display: none;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-card {
+    margin-top: 6px;
+    padding: 8px 12px;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-card form {
+    margin-top: 0;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-card .lg-label {
+    margin-bottom: 2px;
+    line-height: 1.2;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-card .lg-input {
+    height: 38px;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-card form > div.mt-3 {
+    margin-top: 6px;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-card form > .grid {
+    gap: 8px;
+  }
+  .phone.auth-simple[data-clavier="ouvert"] .auth-simple-card .btn-primary {
+    margin-top: 8px;
+    min-height: 42px;
+  }
+}

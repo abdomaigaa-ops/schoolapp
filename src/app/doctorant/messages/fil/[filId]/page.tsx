@@ -1,6 +1,8 @@
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { agirSurFil, getDossiers, getThread } from "@/features/encadrement/server/mail-service";
+import { ErreurApi } from "@/features/encadrement/server/http";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre, MAIL_BASE_DOCTORANT } from "@/features/encadrement/domain/mail";
 import { MailThreadScreen } from "@/features/encadrement/components/mail-thread-screen";
 import { DoctorantAppShell } from "../../../doctorant-shell";
@@ -29,12 +31,35 @@ export default async function DoctorantMailThreadPage({
   const message = premier(sp.message).trim() || null;
   const acteur = { role: "etudiant" as const, id: student.id };
   let thread;
+  let introuvable = false;
   try {
     thread = await getThread(acteur, filId);
-  } catch {
-    notFound();
+  } catch (e) {
+    if (e instanceof ErreurApi && e.status === 404) {
+      introuvable = true;
+    } else {
+      notFound();
+    }
   }
-  if (thread.non_lus > 0) {
+  if (introuvable) {
+    return (
+      <DoctorantAppShell student={student} shellClassName="conversation-shell mail-shell">
+        <div className="page bg-white">
+          <EnTetePilote
+            title="Message introuvable"
+            backHref={MAIL_BASE_DOCTORANT}
+            backParent="Messagerie"
+          />
+          <div className="flex flex-col items-center gap-4 px-4 py-12 text-center">
+            <p className="text-[15px] text-[#26313d]">
+              Ce message n&apos;existe plus ou a été supprimé.
+            </p>
+          </div>
+        </div>
+      </DoctorantAppShell>
+    );
+  }
+  if (thread!.non_lus > 0) {
     try {
       await agirSurFil(acteur, filId, "lu");
     } catch {
@@ -45,9 +70,9 @@ export default async function DoctorantMailThreadPage({
   return (
     <DoctorantAppShell student={student} shellClassName="conversation-shell mail-shell">
       <MailThreadScreen
-        thread={thread}
+        thread={thread!}
         initialCounters={counters}
-        selection={{ dossier: dossier ?? thread.dossier, libelle, filtre, q, encadrement }}
+        selection={{ dossier: dossier ?? thread!.dossier, libelle, filtre, q, encadrement }}
         userId={student.id}
         teacherName={`${student.firstName} ${student.lastName}`}
         basePath={MAIL_BASE_DOCTORANT}

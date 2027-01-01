@@ -1,12 +1,12 @@
 "use client";
 
 import { EspacePied } from "@/components/espace-pied";
-import Link from "next/link";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import styles from "../emploi-du-temps/teacher-edt.module.css";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
-import { type DemoEvaluation, DEMO_STUDENTS } from "./demo-data";
+import type { FeuilleEtudiant, FeuilleEvaluation } from "./types";
 import { enregistrerNotesEnseignantAction, soumettreNotesEnseignantAction } from "./actions";
 import { buildCsvModel, downloadCsv, downloadCsvBlob, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
 import {
@@ -60,34 +60,36 @@ function IconSpinner() {
 
 export function TeacherNoteSheet({
   evaluation,
+  students,
   initialNotes = {},
   initialStatut = "a_saisir",
+  initialVerrouillee = false,
 }: {
-  evaluation?: DemoEvaluation;
+  evaluation: FeuilleEvaluation;
+  students: FeuilleEtudiant[];
   initialNotes?: Record<string, number | null>;
   initialStatut?: string;
+  initialVerrouillee?: boolean;
 }) {
-  const EVAL = evaluation ?? { code: "MAT3011", course: "Analyse numérique", evaluation: "Contrôle continu", id: "demo-eval-01", session: "Ordinaire", group: "MPI-2", students: 4 };
+  const EVAL = evaluation;
 
-  const codeFeuille = `${EVAL.code}-CC-2026S1`;
+  const codeFeuille = EVAL.code;
 
   const [grades, setGrades] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
-    for (const s of DEMO_STUDENTS) {
+    for (const s of students) {
       const v = initialNotes[s.number];
       init[s.number] = v != null ? String(v) : "";
     }
     return init;
   });
-  const [draftModalOpen, setDraftModalOpen] = useState(false);
   const [transmitModalOpen, setTransmitModalOpen] = useState(false);
   const [transmitting, setTransmitting] = useState(false);
-  const [locked, setLocked] = useState(initialStatut === "soumis");
+  const [locked, setLocked] = useState(initialStatut === "soumis" || initialVerrouillee);
   const [savedDraft, setSavedDraft] = useState(initialStatut === "enregistre");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -112,7 +114,6 @@ export function TeacherNoteSheet({
   const confirmDialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => {
-    if (draftTimer.current) clearTimeout(draftTimer.current);
     if (xhrRef.current) {
       const xhr = xhrRef.current;
       xhrRef.current = null;
@@ -169,8 +170,8 @@ export function TeacherNoteSheet({
 
   const normalizedQuery = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
   const filteredStudents = useMemo(() => {
-    if (!normalizedQuery) return DEMO_STUDENTS;
-    return DEMO_STUDENTS.filter((s) => {
+    if (!normalizedQuery) return students;
+    return students.filter((s) => {
       const fullName1 = `${s.lastName} ${s.firstName}`;
       const fullName2 = `${s.firstName} ${s.lastName}`;
       return [s.number, s.lastName, s.firstName, fullName1, fullName2].some((v) =>
@@ -179,27 +180,14 @@ export function TeacherNoteSheet({
     });
   }, [normalizedQuery]);
 
-  const missing = DEMO_STUDENTS.filter((s) => grades[s.number].trim() === "");
-  const invalid = DEMO_STUDENTS.filter((s) => {
+  const missing = students.filter((s) => grades[s.number].trim() === "");
+  const invalid = students.filter((s) => {
     const v = grades[s.number].trim();
     if (v === "") return false;
     if (/^def$/i.test(v)) return false;
     const n = Number(v.replace(",", "."));
     return Number.isNaN(n) || n < 0 || n > 20;
   });
-
-  const openDraftModal = () => {
-    setDraftModalOpen(true);
-    if (draftTimer.current) clearTimeout(draftTimer.current);
-    draftTimer.current = setTimeout(() => {
-      setDraftModalOpen(false);
-    }, 3000);
-  };
-
-  const closeDraftModal = () => {
-    if (draftTimer.current) clearTimeout(draftTimer.current);
-    setDraftModalOpen(false);
-  };
 
   const handleSave = async () => {
     if (locked) return;
@@ -210,7 +198,6 @@ export function TeacherNoteSheet({
       return;
     }
     setSavedDraft(true);
-    openDraftModal();
   };
 
   const handleSaveClick = async () => {
@@ -231,7 +218,7 @@ export function TeacherNoteSheet({
     }
   };
 
-  const focusFirst = (list: typeof DEMO_STUDENTS) => {
+  const focusFirst = (list: FeuilleEtudiant[]) => {
     if (list.length === 0) return;
     const target = list[0].number;
     if (!filteredStudents.some((s) => s.number === target)) {
@@ -294,7 +281,7 @@ export function TeacherNoteSheet({
   };
 
   const downloadTemplate = () => {
-    const content = buildCsvModel(codeFeuille, DEMO_STUDENTS);
+    const content = buildCsvModel(codeFeuille, students);
     downloadCsv(`${EVAL.code}_Controle-continu.csv`, content);
   };
 
@@ -425,7 +412,7 @@ export function TeacherNoteSheet({
   const affectedExisting = useMemo(() => {
     if (!preview) return [];
     const readySet = new Set(preview.ready.map((r) => r.matricule.toLowerCase()));
-    return DEMO_STUDENTS.filter((s) => readySet.has(s.number.toLowerCase()) && grades[s.number].trim() !== "");
+    return students.filter((s) => readySet.has(s.number.toLowerCase()) && grades[s.number].trim() !== "");
   }, [preview, grades]);
 
   const applyNotes = () => {
@@ -433,13 +420,13 @@ export function TeacherNoteSheet({
     setGrades((g) => {
       const next = { ...g };
       for (const r of preview.ready) {
-        const student = DEMO_STUDENTS.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
+        const student = students.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
         if (student) next[student.number] = r.note;
       }
       return next;
     });
     setImportedNumbers(new Set(preview.ready.map((r) => {
-      const student = DEMO_STUDENTS.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
+      const student = students.find((s) => s.number.toLowerCase() === r.matricule.toLowerCase());
       return student ? student.number : r.matricule;
     })));
     setImportedMessage(`${preview.ready.length} note${preview.ready.length > 1 ? "s" : ""} importée${preview.ready.length > 1 ? "s" : ""}. Vérifiez-les puis enregistrez. Rien n'est transmis.`);
@@ -704,20 +691,13 @@ export function TeacherNoteSheet({
 
   return (
     <>
-      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="min-w-0">
-            <Link href="/enseignant/notes" className={styles.backLink}>
-              ← Mes feuilles de notes
-            </Link>
-            <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">
-              Feuille de notes
-            </h1>
-            <p className="muted text-[12px] leading-snug sm:text-[13px]">
-              {EVAL.code} · {EVAL.course} · {EVAL.evaluation}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
+      <EnTetePilote
+        title="Feuille de notes"
+        subtitle={`${EVAL.code.replace(/-/g, "")} · ${EVAL.course} · ${EVAL.evaluation}`}
+        backHref="/enseignant/notes"
+        backParent="Mes feuilles de notes"
+        right={
+          <div className="flex items-center gap-2">
             <div className="hidden items-center md:flex">
               <input
                 type="text"
@@ -756,29 +736,29 @@ export function TeacherNoteSheet({
               <span className="sm:hidden">Importer</span>
             </button>
           </div>
+        }
+      />
+      {searchOpen && (
+        <div className="flex items-center gap-2 px-4 py-1 md:hidden">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Nom ou matricule"
+            aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+            className="lg-input !h-9 !text-[16px]"
+            autoFocus
+          />
+          <button
+            type="button"
+            onClick={() => { setSearchOpen(false); setQuery(""); }}
+            aria-label="Fermer la recherche"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+          >
+            ×
+          </button>
         </div>
-        {searchOpen && (
-          <div className="mt-2 flex items-center gap-2 md:hidden">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nom ou matricule"
-              aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-              className="lg-input !h-9 !text-[16px]"
-              autoFocus
-            />
-            <button
-              type="button"
-              onClick={() => { setSearchOpen(false); setQuery(""); }}
-              aria-label="Fermer la recherche"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
-            >
-              ×
-            </button>
-          </div>
-        )}
-      </header>
+      )}
 
       {saveError && (
         <p role="alert" className="mx-4 mt-3 rounded-[6px] bg-[#fdecea] px-4 py-2.5 text-sm font-medium text-[#c62828] sm:mx-6">
@@ -815,7 +795,7 @@ export function TeacherNoteSheet({
               let borderClass = "border-[var(--border)]";
               if (!locked && savedDraft) {
                 if (isInvalid) borderClass = "border-red-500";
-                else if (isMissing) borderClass = "border-amber-500";
+                else if (isMissing) borderClass = "border-amber-800";
               }
               const imported = importedNumbers.has(student.number);
               return (
@@ -846,12 +826,7 @@ export function TeacherNoteSheet({
       <div className="border-t border-[var(--border)] bg-white px-4 py-2 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 flex-1">
-            {importedMessage && (
-              <div className="mb-1 flex w-full max-w-[520px] items-center gap-2 rounded-lg bg-[#1e293b] px-3 py-1.5 text-white shadow">
-                <span className="text-green-400">✓</span>
-                <p className="text-[12px] font-semibold leading-snug">{importedMessage}</p>
-              </div>
-            )}
+
             {locked ? (
               <p className="text-center text-[13px] font-semibold text-[#1c3552] md:text-left">
                 🔒 Notes transmises. Saisie verrouillée, en attente de validation.
@@ -921,7 +896,7 @@ export function TeacherNoteSheet({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 id="import-title" className="text-lg font-bold text-[#1c3552]">Importer des notes</h2>
-                <p className="mt-1 text-sm text-[#68798b]">{EVAL.code} · {EVAL.evaluation}</p>
+                <p className="mt-1 text-sm text-[#68798b]">{EVAL.code.replace(/-/g, "")} · {EVAL.evaluation}</p>
               </div>
               <button
                 type="button"
@@ -942,7 +917,7 @@ export function TeacherNoteSheet({
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">1</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-[#26313d]">Téléchargez le modèle</p>
-                    <p className="mt-1 text-xs text-[#68798b]">Il contient déjà vos {DEMO_STUDENTS.length} étudiants. Remplissez seulement la colonne « note ».</p>
+                    <p className="mt-1 text-xs text-[#68798b]">Il contient déjà vos {students.length} étudiants. Remplissez seulement la colonne « note ».</p>
                     <button
                       type="button"
                       onClick={downloadTemplate}
@@ -1031,7 +1006,7 @@ export function TeacherNoteSheet({
           <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
             <h2 className="text-lg font-bold text-[#1c3552]">Transmettre les notes ?</h2>
             <p className="mt-1 text-sm text-[#68798b]">
-              {EVAL.code} · {EVAL.evaluation} · {DEMO_STUDENTS.length} étudiants
+              {EVAL.code.replace(/-/g, "")} · {EVAL.evaluation} · {students.length} étudiants
             </p>
             <p className="mt-3 text-sm text-[#26313d]">
               Après transmission, la saisie est verrouillée. La plateforme valide
@@ -1056,21 +1031,6 @@ export function TeacherNoteSheet({
                 {transmitting ? "Envoi…" : "Transmettre"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Draft modal */}
-      {draftModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-          onClick={closeDraftModal}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
-            <h2 className="text-lg font-bold text-[#1c3552]">✓ Brouillon enregistré</h2>
-            <p className="mt-3 text-sm text-[#26313d]">Vous pouvez encore le modifier.</p>
           </div>
         </div>
       )}

@@ -1,8 +1,8 @@
 /**
  * Harmonisation des comptes et du jeu LMD (à lancer sur le serveur, sans risque :
  * le script est idempotent et peut être relancé).
- *   1. Même mot de passe (Maiga@227) pour tous les comptes étudiants,
- *      doctorants et enseignants.
+ *   1. Mot de passe de démonstration fourni par DEMO_PASSWORD pour les comptes
+ *      étudiants et doctorants.
  *   2. Catalogue S3 : modules à sous-modules (deux au plus par module) et
  *      matières seules. Catalogue S4 : matières inscrites, sans note et sans
  *      évaluation en attendant le semestre 4.
@@ -22,7 +22,8 @@ try {
 }
 
 const db = new PrismaClient();
-const MOT_DE_PASSE = "Maiga@227";
+const MOT_DE_PASSE = process.env.DEMO_PASSWORD;
+if (!MOT_DE_PASSE) throw new Error("DEMO_PASSWORD est requis (voir .env.example).");
 const GROUPE = "Groupe MPI-2";
 const PROFIL = "UNIVERSITE_LMD";
 const YEAR = "2026/2027";

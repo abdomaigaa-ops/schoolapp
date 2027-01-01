@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { TableScroller } from "@/components/table-scroller";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { UiSelect } from "@/components/ui-select";
 import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
 import styles from "../surveillances.module.css";
@@ -138,12 +139,16 @@ export function SurveillancesListeView({
   sousTitre,
   liste,
   texteVide,
+  backHref,
+  backParent,
 }: {
   basePath: string;
   titre: string;
   sousTitre: string;
   liste: SurveillanceView[];
   texteVide: string;
+  backHref?: string;
+  backParent?: string;
 }) {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -176,45 +181,47 @@ export function SurveillancesListeView({
 
   return (
     <>
-      <header className={styles.head}>
-        <div className={styles.headRow}>
-          <div className={styles.headText}>
-            <h1 className={styles.title}>{titre}</h1>
-            <p className={styles.sub}>{sousTitre}</p>
-          </div>
-          <button
-            type="button"
-            onClick={toggleSearch}
-            aria-label={searchOpen ? "Fermer la recherche" : "Rechercher une surveillance"}
-            aria-expanded={searchOpen}
-            className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
-          >
-            <SearchIcon size={18} />
-          </button>
-          <div className={styles.searchDesktop}>
-            <SearchField
-              query={query}
-              setQuery={setQuery}
-              placeholder="Matière, date ou salle"
-              ariaLabel="Rechercher une surveillance par matière, date ou salle"
-            />
-          </div>
-        </div>
-        {searchOpen ? (
-          <div className={styles.searchMobile}>
-            <SearchField
-              inputRef={searchInputRef}
-              query={query}
-              setQuery={setQuery}
-              placeholder="Matière, date ou salle"
-              ariaLabel="Rechercher une surveillance par matière, date ou salle"
-            />
-            <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>
-              ×
+      <EnTetePilote
+        title={titre}
+        subtitle={sousTitre}
+        backHref={backHref}
+        backParent={backParent}
+        right={
+          <div className={styles.headRow}>
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-label={searchOpen ? "Fermer la recherche" : "Rechercher une surveillance"}
+              aria-expanded={searchOpen}
+              className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
+            >
+              <SearchIcon size={18} />
             </button>
+            <div className={styles.searchDesktop}>
+              <SearchField
+                query={query}
+                setQuery={setQuery}
+                placeholder="Matière, date ou salle"
+                ariaLabel="Rechercher une surveillance par matière, date ou salle"
+              />
+            </div>
           </div>
-        ) : null}
-      </header>
+        }
+      />
+      {searchOpen ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 16px 8px" }}>
+          <SearchField
+            inputRef={searchInputRef}
+            query={query}
+            setQuery={setQuery}
+            placeholder="Matière, date ou salle"
+            ariaLabel="Rechercher une surveillance par matière, date ou salle"
+          />
+          <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>
+            ×
+          </button>
+        </div>
+      ) : null}
 
       {liste.length === 0 ? (
         <div className={styles.emptyBox}>
@@ -304,17 +311,12 @@ function SurveillanceHead({
   subtitle: string;
 }) {
   return (
-    <header className={styles.head}>
-      <div className={styles.headRow}>
-        <div className={styles.headText}>
-          <Link href={backHref} className={styles.backLink}>
-            ← {backLabel}
-          </Link>
-          <h1 className={styles.title}>{title}</h1>
-          <p className={styles.sub}>{subtitle}</p>
-        </div>
-      </div>
-    </header>
+    <EnTetePilote
+      title={title}
+      subtitle={subtitle}
+      backHref={backHref}
+      backParent={backLabel}
+    />
   );
 }
 
@@ -326,7 +328,7 @@ export function SurveillanceConsignesView({
   basePath: string;
   surv: SurveillanceView;
 }) {
-  const subtitle = `${surv.ue} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
+  const subtitle = `${surv.ue.replace(/-/g, "")} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
   const infos: [string, string][] = [
     ["Date", dateFr(surv.date)],
     ["Horaire", `${surv.debut} – ${surv.fin}`],
@@ -446,37 +448,37 @@ export function SurveillancePresenceView({
   };
 
   const baseDetail = `${basePath}/${encodeURIComponent(surv.id)}`;
-  const subtitle = `${surv.ue} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
+  const subtitle = `${surv.ue.replace(/-/g, "")} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
 
   return (
     <form action={presenceAction} className="flex min-h-0 flex-1 flex-col">
-      <header className={styles.head}>
-        <div className={styles.headRow}>
-          <div className={styles.headText}>
-            <Link href={baseDetail} className={styles.backLink}>
-              ← Consignes
-            </Link>
-            <h1 className={styles.title}>{surv.intitule}</h1>
-            <p className={styles.sub}>{subtitle}</p>
+      <EnTetePilote
+        title={surv.intitule}
+        subtitle={subtitle}
+        backHref={baseDetail}
+        backParent="Consignes"
+        right={
+          <div className={styles.headRow}>
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
+              aria-expanded={searchOpen}
+              className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
+            >
+              <SearchIcon size={18} />
+            </button>
+            <div className={styles.searchDesktop}>
+              <SearchField
+                query={query}
+                setQuery={setQuery}
+                placeholder="Nom ou matricule"
+                ariaLabel="Rechercher un étudiant par matricule, nom ou prénom"
+              />
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={toggleSearch}
-            aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
-            aria-expanded={searchOpen}
-            className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
-          >
-            <SearchIcon size={18} />
-          </button>
-          <div className={styles.searchDesktop}>
-            <SearchField
-              query={query}
-              setQuery={setQuery}
-              placeholder="Nom ou matricule"
-              ariaLabel="Rechercher un étudiant par matricule, nom ou prénom"
-            />
-          </div>
-        </div>
+        }
+      />
         {searchOpen ? (
           <div className={styles.searchMobile}>
             <SearchField
@@ -491,7 +493,6 @@ export function SurveillancePresenceView({
             </button>
           </div>
         ) : null}
-      </header>
 
       <div className={styles.stats} aria-live="polite">
         <div className={styles.statCounts}>
@@ -629,7 +630,7 @@ export function SurveillanceIncidentView({
   const cameraRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
   const baseDetail = `${basePath}/${encodeURIComponent(surv.id)}`;
-  const subtitle = `${surv.ue} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
+  const subtitle = `${surv.ue.replace(/-/g, "")} · ${dateFr(surv.date)} · ${surv.debut}–${surv.fin} · ${surv.salle}`;
 
   useEffect(() => {
     return () => {

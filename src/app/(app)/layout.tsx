@@ -17,6 +17,7 @@ import { SidebarToggle } from "@/components/sidebar-toggle";
 import { etudiantCourant } from "@/features/choix-filiere/server/session";
 import { campagneActive } from "@/features/choix-filiere/server/repository";
 import { estConcerne, estOuverte } from "@/features/choix-filiere/domain/rules";
+import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Isolation des espaces : ce layout est réservé aux étudiants simples.
@@ -33,16 +34,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // État de l'entrée « Choix de filière » : étudiant concerné et campagne ouverte.
   const etudiant = await etudiantCourant();
   const campagne = await campagneActive();
-  const choixFiliereActif =
+  const choixFiliereConcerne =
     etudiant !== null &&
     campagne !== null &&
-    estConcerne(etudiant, campagne) &&
-    estOuverte(campagne, new Date());
+    estConcerne(etudiant, campagne);
+  const choixFiliereActif =
+    choixFiliereConcerne &&
+    estOuverte(campagne!, new Date());
 
   const initials = `${student.firstName.charAt(0)}${student.lastName.charAt(0)}`.toUpperCase();
   const fullName = `${student.firstName} ${student.lastName}`;
   const brand = await getBrand();
   const vocLayout = vocabulaire(brand.profilEtablissement);
+  const periodeLayout = await periodeCouranteEtudiant(student.id);
+  const semesterLayout = periodeLayout.semester;
   const structureLayout = structureEtudiant(
     { program: student.program, level: student.level },
     brand.profilEtablissement,
@@ -55,8 +60,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     parcoursLibelle: structureLayout.parcours.libelle,
     programme: student.program,
     niveau: student.level,
-    annee: "",
-    semestreNum: "3",
+    annee: periodeLayout.year,
+    semestreNum: semesterLayout.replace(/^S/i, ""),
   });
 
   return (
@@ -66,8 +71,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <aside id="menu-app" className="app-sidebar brand-head">
         <NavList
           program={enteteMenuLayout}
-          semester="S3"
+          semester={semesterLayout}
           choixFiliereActif={choixFiliereActif}
+          choixFiliereConcerne={choixFiliereConcerne}
           variant="sidebar"
         />
       </aside>
@@ -75,8 +81,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="topbar-trigger relative z-10 flex items-center justify-self-start">
           <NavDrawer
             program={enteteMenuLayout}
-            semester="S3"
+            semester={semesterLayout}
             choixFiliereActif={choixFiliereActif}
+            choixFiliereConcerne={choixFiliereConcerne}
           />
           <SidebarToggle />
         </div>

@@ -2,6 +2,7 @@ import { requireTeacher } from "@/lib/teacher-session";
 import { getBrand } from "@/lib/brand";
 import { getTeacherAffiliation } from "@/lib/teacher-assignments";
 import { Avatar } from "@/components/avatar";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
@@ -35,12 +36,12 @@ export default async function TeacherProfilePage() {
   const initials = `${teacher.firstName.charAt(0)}${teacher.lastName.charAt(0)}`.toUpperCase();
   const fullName = `${teacher.firstName} ${teacher.lastName}`;
 
-  const structure = brand.extra?.structure as { faculteNom?: string } | undefined;
-  const faculteAffichee = structure?.faculteNom?.trim() || affiliation.faculte;
-
   const gradeCode = (teacher.gradeCode ?? "").trim().toUpperCase();
   const grade = GRADES[gradeCode] ?? TIRET;
 
+  // Rattachement : uniquement les affiliations reçues du central. Sans
+  // donnée, les lignes Faculté et Département(s) ne sont pas affichées.
+  const faculteAffichee = affiliation.faculte?.trim() || null;
   const departements = affiliation.departements.length
     ? affiliation.departements.join(" · ")
     : affiliation.departement;
@@ -52,8 +53,8 @@ export default async function TeacherProfilePage() {
     { label: "Adresse professionnelle", value: teacher.email?.trim() || TIRET },
     { label: "Grade", value: grade },
     { label: "Statut professionnel", value: TIRET },
-    { label: "Faculté", value: faculteAffichee?.trim() || TIRET },
-    { label: "Département(s)", value: departements?.trim() || TIRET },
+    ...(faculteAffichee ? [{ label: "Faculté", value: faculteAffichee }] : []),
+    ...(departements?.trim() ? [{ label: "Département(s)", value: departements.trim() }] : []),
     { label: "Responsabilités administratives", value: TIRET },
   ];
 
@@ -73,22 +74,21 @@ export default async function TeacherProfilePage() {
     <TeacherAppShell teacher={teacher}>
       <section className="page bg-white">
         {/* En-tête compact, une seule rangée : titre à gauche, avatar à droite */}
-        <div
-          className="page-head prof-head flex items-center justify-between px-4"
-          style={{ gap: 10, paddingTop: 8, paddingBottom: 8 }}
-        >
-          <div className="min-w-0">
-            <h1 className="page-title" style={{ fontSize: 21, lineHeight: "25px" }}>Mon profil</h1>
-          </div>
-          <Avatar
-            photoUrl={null}
-            initials={initials}
-            name={fullName}
-            size={44}
-            className="prof-avatar bg-[#1B4F8F] text-white"
-            style={{ fontSize: 16 }}
-          />
-        </div>
+        <EnTetePilote
+          title="Mon profil"
+          backHref="/enseignant"
+          backParent="Tableau de bord"
+          right={
+            <Avatar
+              photoUrl={null}
+              initials={initials}
+              name={fullName}
+              size={44}
+              className="prof-avatar bg-[#1B4F8F] text-white"
+              style={{ fontSize: 16 }}
+            />
+          }
+        />
 
         {/* Tableau clé/valeur : seule zone qui défile si l'écran est trop petit */}
         <div
@@ -112,10 +112,16 @@ export default async function TeacherProfilePage() {
                   style={{
                     fontWeight: row.highlight ? 700 : 500,
                     color: row.highlight ? "#166534" : "#16202b",
-                    overflowWrap: "anywhere",
                   }}
                 >
-                  {row.value}
+                  {row.label === "Adresse professionnelle" && row.value.includes("@") ? (
+                    <>
+                      {row.value.split("@")[0]}@<wbr />
+                      {row.value.split("@").slice(1).join("@")}
+                    </>
+                  ) : (
+                    row.value
+                  )}
                 </span>
               </li>
             ))}

@@ -1,0 +1,9 @@
+-- Annulations reçues du central : marquer sans supprimer les lignes.
+ALTER TABLE "Grade" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Absence" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Announcement" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "SurveillanceCentrale" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "EvaluationCentrale" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "NoteEvaluation" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "PresenceSurveillance" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "IncidentSurveillance" ADD COLUMN "annule" BOOLEAN NOT NULL DEFAULT false;

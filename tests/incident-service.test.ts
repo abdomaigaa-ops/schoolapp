@@ -2,19 +2,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   fichierFindUnique: vi.fn(),
+  periodeFindFirst: vi.fn(),
   getSurveillances: vi.fn(),
   signalerIncidentCentral: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: { fichierMessage: { findUnique: m.fichierFindUnique } },
+  db: {
+    fichierMessage: { findUnique: m.fichierFindUnique },
+    periodeSurveillance: { findFirst: m.periodeFindFirst },
+  },
 }));
-vi.mock("@/features/doctorant/server/central-client", () => ({
-  getCentralClient: () => ({
+vi.mock("@/features/doctorant/server/central-client", () => {
+  const client = {
     getSurveillances: m.getSurveillances,
     signalerIncident: m.signalerIncidentCentral,
-  }),
-}));
+  };
+  return { getCentralClient: () => client, getLocalCentralClient: () => client };
+});
 
 import { estDoctorant, signalerIncident } from "@/features/doctorant/server/moi";
 import { ErreurApi } from "@/features/encadrement/server/http";
@@ -48,6 +53,14 @@ describe("signalerIncident — validation avant l'appel central", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     m.getSurveillances.mockResolvedValue([surveillance]);
+    // Période de surveillance activée par le central (condition de visibilité C8).
+    m.periodeFindFirst.mockResolvedValue({
+      id: "per-1",
+      libelle: "Examens",
+      du: "2026-12-01",
+      au: "2027-02-28",
+      active: true,
+    });
   });
 
   it("refuse une surveillance qui n'est pas dans les affectations du doctorant (403)", async () => {

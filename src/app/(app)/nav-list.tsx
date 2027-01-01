@@ -14,6 +14,8 @@ type Props = {
   semester: string;
   /** Vrai quand la campagne est ouverte ou le classement validé. */
   choixFiliereActif: boolean;
+  /** Vrai quand l'étudiant est concerné par la campagne de choix de filière. */
+  choixFiliereConcerne?: boolean;
   /** "drawer" : tiroir mobile ; "sidebar" : menu latéral permanent. */
   variant: "drawer" | "sidebar";
   /** Appelé au clic sur une entrée (fermeture du tiroir). */
@@ -31,6 +33,7 @@ export function NavList({
   program,
   semester,
   choixFiliereActif,
+  choixFiliereConcerne = false,
   variant,
   onNavigate,
   onClose,
@@ -41,10 +44,7 @@ export function NavList({
   const progExplicite = program;
   const pathname = usePathname();
 
-  const itemStyle =
-    variant === "drawer"
-      ? { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" }
-      : undefined;
+  const itemClass = variant === "drawer" ? " tiroir-item" : "";
 
   return (
     <>
@@ -92,7 +92,7 @@ export function NavList({
         style={{ overflowY: "auto", overscrollBehavior: "none" }}
       >
         <ul className="flex w-full flex-col justify-evenly" style={{ flex: "1 0 auto" }}>
-          {ENTREES_MENU.filter((e) => e.id !== "choix-filiere" || vocNav.orientationEntree !== null).map((entree) => {
+          {ENTREES_MENU.filter((e) => e.id !== "choix-filiere" || (vocNav.orientationEntree !== null && choixFiliereConcerne)).map((entree) => {
             const active = pathname === entree.route || pathname.startsWith(`${entree.route}/`);
             const inactive = entreeInactive(entree, choixFiliereActif);
             const Icone = entree.Icone;
@@ -103,10 +103,10 @@ export function NavList({
                   aria-current={active ? "page" : undefined}
                   aria-label={inactive ? `${entree.libelle}, inactif` : undefined}
                   onClick={onNavigate}
-                  className={`flex items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${
-                    active ? "bg-[rgba(255,255,255,0.14)] font-semibold" : "font-medium"
-                  }`}
-                  style={inactive ? { ...itemStyle, opacity: 0.72 } : itemStyle}
+                  className={`flex items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white${
+                    active ? " bg-[rgba(255,255,255,0.14)] font-semibold" : " font-medium"
+                  }${itemClass}`}
+                  style={inactive ? { opacity: 0.72 } : undefined}
                 >
                   <Icone size={22} />
                   <span className="truncate">{entree.id === "choix-filiere" ? (vocNav.orientationEntree ?? entree.libelle) : entree.libelle}</span>
@@ -127,13 +127,12 @@ export function NavList({
       <form
         action={logoutAction}
         suppressHydrationWarning
-        className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
+        className="nav-list-logout relative z-10 shrink-0 px-3 py-2.5"
+        style={variant === "drawer" ? undefined : { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
       >
         <button
           type="submit"
-          className="flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
-          style={itemStyle}
+          className={`flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white${itemClass}`}
         >
           <IconeDeconnexion size={22} />
           <span>Déconnexion</span>

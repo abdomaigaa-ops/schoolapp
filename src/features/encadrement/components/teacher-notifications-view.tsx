@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { announceTeacherUnread } from "@/components/notification-badge";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { api } from "../api/client";
 import { notificationDateLabel } from "../domain/format";
 import type { TeacherNotificationType, TeacherNotificationView } from "../domain/types";
@@ -235,64 +236,65 @@ export function TeacherNotificationsView({
 
   return (
     <section className={`page ${styles.root} ${styles.notifRoot}`}>
-      <div className={styles.notifHead}>
-        <div className={styles.notifTitleRow}>
-          <h1 className={styles.pageTitle}>Notifications</h1>
-          <div className={styles.notifFilterWrap}>
-            <button
-              type="button"
-              className={styles.notifFilterBtn}
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-haspopup="listbox"
-              aria-expanded={menuOpen}
-              aria-label="Filtrer les notifications"
-            >
-              {filtresVisibles.find((f) => f.id === filter)?.label ?? "Toutes"}
-              <IconChevronDown
-                size={16}
-                style={{
-                  transition: "transform 120ms ease",
-                  transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
-                  flexShrink: 0,
-                }}
-              />
-            </button>
-            {menuOpen && (
-              <>
-                <div
-                  className={styles.notifFilterBackdrop}
-                  onClick={() => setMenuOpen(false)}
-                  aria-hidden="true"
-                />
-                <ul role="listbox" aria-label="Filtrer les notifications" className={styles.notifFilterMenu}>
-                  {filtresVisibles.map((f) => {
-                    const selected = f.id === filter;
-                    return (
-                      <li key={f.id} role="none">
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          className={`${styles.notifFilterOption} ${selected ? styles.notifFilterOptionActive : ""}`}
-                          onClick={() => {
-                            setFilter(f.id);
-                            setMenuOpen(false);
-                          }}
-                        >
-                          <span className={styles.notifCheck}>{selected ? <IconCheck size={16} /> : null}</span>
-                          <span>{f.label}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </div>
-        </div>
-        <p className={styles.notifSubtitle}>{subtitle}</p>
-      </div>
-
+      <EnTetePilote
+        title="Notifications"
+        subtitle={subtitle}
+        backHref="/enseignant"
+        backParent="Tableau de bord"
+        right={
+              <div className={styles.notifFilterWrap}>
+                <button
+                  type="button"
+                  className={styles.notifFilterBtn}
+                  onClick={() => setMenuOpen((o) => !o)}
+                  aria-haspopup="listbox"
+                  aria-expanded={menuOpen}
+                  aria-label="Filtrer les notifications"
+                >
+                  {filtresVisibles.find((f) => f.id === filter)?.label ?? "Toutes"}
+                  <IconChevronDown
+                    size={16}
+                    style={{
+                      transition: "transform 120ms ease",
+                      transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
+                      flexShrink: 0,
+                    }}
+                  />
+                </button>
+                {menuOpen && (
+                  <>
+                    <div
+                      className={styles.notifFilterBackdrop}
+                      onClick={() => setMenuOpen(false)}
+                      aria-hidden="true"
+                    />
+                    <ul role="listbox" aria-label="Filtrer les notifications" className={styles.notifFilterMenu}>
+                      {filtresVisibles.map((f) => {
+                        const selected = f.id === filter;
+                        return (
+                          <li key={f.id} role="none">
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              className={`${styles.notifFilterOption} ${selected ? styles.notifFilterOptionActive : ""}`}
+                              onClick={() => {
+                                setFilter(f.id);
+                                setMenuOpen(false);
+                              }}
+                            >
+                              <span className={styles.notifCheck}>{selected ? <IconCheck size={16} /> : null}</span>
+                              <span>{f.label}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+              </div>
+        }
+      />
       <div ref={listRef} className={styles.notifScroll}>
         {total === 0 ? (
           <EmptyState title="Aucune notification.">

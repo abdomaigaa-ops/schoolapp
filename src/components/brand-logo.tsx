@@ -2,7 +2,7 @@
 
 import { useBrand } from "./brand-provider";
 import { Emblem } from "./emblem";
-import { SCHOOL_SIGLA } from "@/lib/brand";
+import { SCHOOL_SIGLA } from "@/lib/brand-base";
 
 /**
  * Logo de la marque : celui fourni par le logiciel de gestion s'il existe,

@@ -1,80 +1,87 @@
 # Workflow Git de l'équipe — U-Connect / SchoolApp
 
 Date d'adoption : 23 décembre 2026.
+Mise à jour : 27 décembre 2026 — **push sur `main` suspendu**.
 
 Ce document est la référence commune pour le travail sur le code.
-Il s'applique aux deux dépôts :
-
-- `abdomaigaa-ops/schoolapp` (dépôt principal)
-- `Maiga227/projet-cot-enseignant` (second dépôt, à garder synchronisé)
 
 ## 1. Principe
 
-- Tout le monde travaille et pousse sur la branche `main`.
-- Le serveur `172.16.10.108:3000` tourne sur `main`.
-- Pas de développement sur une autre branche. Pas de développement sur une ancienne copie sans synchronisation.
+- **Le push sur `main` est suspendu.** Personne ne pousse sur `main`.
+- **Le miroir `Maiga227/projet-cot-enseignant` est gelé** : aucun push, aucune
+  suppression.
+- La branche d'intégration est `harmonisation` (dépôt `abdomaigaa-ops/schoolapp`).
+- Le travail se fait sur une branche dédiée, puis passe par une pull request
+  vers `harmonisation`. Aucune fusion sans accord.
+- Le serveur `172.16.10.108:3000` ne suit plus `main` tant que le push sur
+  `main` est suspendu.
+- Pas de développement sur une ancienne copie sans synchronisation.
 
 ## 2. Règles obligatoires
 
 | Moment | Action |
 |---|---|
-| Début du travail | `git pull origin main` |
-| Avant de pousser | `git pull origin main` |
+| Début du travail | se synchroniser sur la branche de la pull request |
+| Avant de pousser | vérifier le dernier commit distant |
 | Vérification | `npx tsc --noEmit` et les tests |
 | Compilation | `npm run build` |
-| Publication | `git push origin main`, seulement si tout est valide |
-| Serveur | `git pull origin main`, puis `npm run build` et redémarrage |
+| Publication | push sur la branche de la pull request uniquement |
+| Intégration | pull request vers `harmonisation`, CI verte, accord requis |
+| Serveur | mise à jour suspendue avec `main` |
 
 Règles complémentaires :
 
-- Ne jamais pousser sur une branche autre que `main`.
+- Ne jamais pousser sur `main` ni sur le miroir.
+- Aucune fusion sans accord.
 - Ne jamais publier si `tsc`, les tests ou `build` échouent.
-- Ne jamais utiliser de commande destructive (`reset --hard`, `push --force`, suppression de branche) pour régler une divergence Git.
-- Préserver les fonctions étudiantes et enseignantes déjà validées.
-- Ne pas développer séparément dans les deux dépôts. Le même changement va dans les deux, sur `main`.
+- Ne jamais utiliser de commande destructive (`reset --hard`, `push --force`,
+  suppression de branche) pour régler une divergence Git.
+- Ne jamais écrire de contenu provisoire, de test désactivé ou de mot de passe
+  en clair.
+- Petits lots. CI verte après chaque lot.
+- Préserver les fonctions étudiantes, enseignantes et doctorantes validées.
+- Pour un gros fichier, faire des modifications ciblées par un workflow
+  temporaire, puis supprimer ce workflow.
 
 ## 3. Commandes du quotidien
 
-Début du travail :
+Début du travail sur une branche de travail :
 
 ```bash
-git checkout main
-git pull origin main
+git fetch origin
+git checkout <branche-de-travail>
+git pull origin <branche-de-travail>
 ```
 
 Avant de pousser :
 
 ```bash
-git pull origin main
+git fetch origin
 npx tsc --noEmit
 npx vitest run
 npm run build
 git status
 git add <fichiers modifiés>
 git commit -m "<message clair>"
-git push origin main
+git push origin <branche-de-travail>
 ```
 
-Si `git pull origin main` signale une divergence : ne pas forcer. Appeler quelqu'un de l'équipe et régler le conflit à la main.
+Si `git pull` signale une divergence : ne pas forcer. Régler le conflit à la
+main ou demander de l'aide.
 
 ## 4. Mise à jour du serveur (172.16.10.108:3000)
 
-```bash
-cd <dossier du projet sur le serveur>
-git checkout main
-git pull origin main
-npm run build
-# redémarrer le serveur
-```
+Suspendue : le serveur suit `main`, et le push sur `main` est suspendu.
+Reprendre ce point seulement après décision d'équipe.
 
-Contrôle : `git log --oneline -3` doit montrer le dernier commit poussé sur `main`.
-
-## 5. Les deux dépôts
+## 5. Le miroir
 
 - `abdomaigaa-ops/schoolapp` est la référence principale.
-- `Maiga227/projet-cot-enseignant` doit rester synchronisé avec elle.
-- Un changement validé est poussé sur `main` dans les deux dépôts.
+- `Maiga227/projet-cot-enseignant` est gelé : aucun push, aucune suppression.
+- Aucune synchronisation automatique tant que le gel est en vigueur.
 
-## 6. Option (plus de sécurité, non retenue pour l'instant)
+## 6. Reprise du push sur `main`
 
-Une branche `dev` peut servir au travail quotidien. On la fusionne dans `main` seulement quand elle est stable. Le serveur reste sur `main`. Pour notre cas, le travail direct sur `main` est le plus simple.
+Le push sur `main` ne reprend que sur décision explicite de l'équipe. La
+reprise demande : confirmer la branche validée, vérifier la CI verte, et
+documenter la décision dans `docs/SUIVI-HARMONISATION.md`.

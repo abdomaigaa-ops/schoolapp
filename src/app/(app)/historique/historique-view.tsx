@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { TableScroller } from "@/components/table-scroller";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 
 type SemRow = {
   /** « S2 » */
@@ -70,12 +71,12 @@ export function HistoriqueView({
 
   return (
     <div className="page bg-white">
-      {/* En-tête : titre + pastille de filtre à droite */}
-      <div className="page-head px-4 pb-2 pt-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="page-title">Historique</h1>
-          </div>
+      <EnTetePilote
+        title="Historique"
+        subtitle={program}
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+        right={
           <div className="relative shrink-0" ref={menuRef}>
             <button
               type="button"
@@ -147,11 +148,8 @@ export function HistoriqueView({
               </div>
             )}
           </div>
-        </div>
-        <p className="muted mt-0.5 whitespace-nowrap text-[0.8125rem]">
-          {program}
-        </p>
-      </div>
+        }
+      />
 
       {/* Un seul tableau des semestres antérieurs : l'intérieur seul défile. */}
       <section className="hist-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">

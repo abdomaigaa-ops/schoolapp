@@ -1,6 +1,7 @@
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
 import { Avatar } from "@/components/avatar";
+import { EnTetePilote } from "@/components/en-tete-pilote";
 import { vocabulaire } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 
@@ -48,23 +49,21 @@ export default async function ProfilePage() {
 
   return (
     <div className="page bg-white">
-      {/* En-tête compact, une seule rangée : titre à gauche, photo à droite */}
-      <div
-        className="page-head prof-head flex items-center justify-between px-4"
-        style={{ gap: 10, paddingTop: 8, paddingBottom: 8 }}
-      >
-        <div className="min-w-0">
-          <h1 className="page-title" style={{ fontSize: 21, lineHeight: "25px" }}>Mon profil</h1>
-        </div>
-        <Avatar
-          photoUrl={student.photoUrl}
-          initials={initials}
-          name={fullName}
-          size={44}
-          className="prof-avatar bg-[#1B4F8F] text-white"
-          style={{ fontSize: 16 }}
-        />
-      </div>
+      <EnTetePilote
+        title="Mon profil"
+        backHref="/tableau-de-bord"
+        backParent="Tableau de bord"
+        right={
+          <Avatar
+            photoUrl={student.photoUrl}
+            initials={initials}
+            name={fullName}
+            size={44}
+            className="prof-avatar bg-[#1B4F8F] text-white"
+            style={{ fontSize: 16 }}
+          />
+        }
+      />
 
       {/* Liste clé/valeur native : seule zone qui défile si l'écran est trop petit */}
       <div

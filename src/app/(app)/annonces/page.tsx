@@ -11,10 +11,16 @@ export default async function AnnoncesPage() {
   const student = await requireStudent();
   const brand = await getBrand();
   const years = await adapter.getYears(student.id);
-  const academicYear = formatYearLabel(years[0] ?? "2026/2027");
+  const academicYear = formatYearLabel(years[0] ?? "");
   const initial = await getStudentAnnouncements(student);
 
   return (
-    <AnnoncesView schoolName={brand.schoolName} academicYear={academicYear} initial={initial} />
+    <AnnoncesView
+      schoolName={brand.schoolName}
+      academicYear={academicYear}
+      initial={initial}
+      backHref="/tableau-de-bord"
+      backParent="Tableau de bord"
+    />
   );
 }
