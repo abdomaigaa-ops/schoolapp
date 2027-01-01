@@ -642,9 +642,21 @@ export function MailThreadScreen({
                                     aria-label="Fermer"
                                     onClick={() => setModalToutTelecharger(null)}
                                   />
-                                  <div className="mailAttachModal" role="dialog" aria-modal="true">
+                                  <div
+                                    className="mailAttachModal"
+                                    role="dialog"
+                                    aria-modal="true"
+                                    aria-labelledby={`mail-attach-modal-titre-${m.id}`}
+                                    tabIndex={-1}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Escape") {
+                                        e.preventDefault();
+                                        setModalToutTelecharger(null);
+                                      }
+                                    }}
+                                  >
                                     <div className="mailAttachModalHead">
-                                      <span className="mailAttachModalTitle">
+                                      <span className="mailAttachModalTitle" id={`mail-attach-modal-titre-${m.id}`}>
                                         Tout télécharger ({m.pieces_jointes.length} fichier{m.pieces_jointes.length > 1 ? "s" : ""})
                                       </span>
                                       <button

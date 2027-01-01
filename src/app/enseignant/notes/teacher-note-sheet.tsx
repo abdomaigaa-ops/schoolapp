@@ -1002,9 +1002,10 @@ export function TeacherNoteSheet({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="enseignant-dialog-transmettre-titre"
         >
           <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
-            <h2 className="text-lg font-bold text-[#1c3552]">Transmettre les notes ?</h2>
+            <h2 id="enseignant-dialog-transmettre-titre" className="text-lg font-bold text-[#1c3552]">Transmettre les notes ?</h2>
             <p className="mt-1 text-sm text-[#68798b]">
               {EVAL.code.replace(/-/g, "")} · {EVAL.evaluation} · {students.length} étudiants
             </p>
@@ -1037,9 +1038,9 @@ export function TeacherNoteSheet({
 
       {/* Replace confirmation modal */}
       {confirmReplaceOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5 md:px-6" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5 md:px-6" role="dialog" aria-modal="true" aria-labelledby="enseignant-dialog-remplacer-titre">
           <div ref={confirmDialogRef} className="w-full max-w-[430px] rounded-lg bg-white p-5 shadow-lg md:max-w-[520px]">
-            <h2 className="text-lg font-bold text-[#1c3552]">Remplacer les notes saisies ?</h2>
+            <h2 id="enseignant-dialog-remplacer-titre" className="text-lg font-bold text-[#1c3552]">Remplacer les notes saisies ?</h2>
             <p className="mt-3 text-sm text-[#26313d]">
               {affectedExisting.length} note{affectedExisting.length > 1 ? "s" : ""} déjà saisie{affectedExisting.length > 1 ? "s" : ""} dans cette feuille sera{affectedExisting.length > 1 ? "ont" : ""} remplacée{affectedExisting.length > 1 ? "s" : ""} par celles du fichier : {affectedExisting.map((s) => `${s.lastName} ${s.firstName}`).join(" et ")}.
             </p>
