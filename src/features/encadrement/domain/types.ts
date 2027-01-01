@@ -355,7 +355,7 @@ export type EncadrementDossierView = {
 };
 
 export type EncadrementDocumentsView = {
-  encadrement: { id: string; encadre: EncadreIdentite; niveau: string; annee: string };
+  encadrement: { id: string; encadre: EncadreIdentite; niveau: string; annee: string; mon_role?: "directeur" | "co_encadrant" };
   dossiers: EncadrementDossierView[];
   dossier_courant: string | null;
   dossier_manquant: boolean;

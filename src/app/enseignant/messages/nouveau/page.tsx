@@ -1,5 +1,6 @@
 import { requireTeacher } from "@/lib/teacher-session";
 import { chargerBrouillon, annuaireMail } from "@/features/encadrement/server/mail-service";
+import { pieceJointeDocument } from "@/features/encadrement/server/documents-service";
 import { titreEnseignant } from "@/lib/teacher-title";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre, construireQsMail } from "@/features/encadrement/domain/mail";
 import type { MailComposeView, MailParticipant } from "@/features/encadrement/domain/mail";
@@ -26,6 +27,8 @@ export default async function TeacherNewMessagePage({
   const encadrement = premier(sp.encadrement).trim() || null;
   const brouillonId = premier(sp.brouillon).trim() || null;
   const correspondant = premier(sp.correspondant).trim() || null;
+  const objet = premier(sp.objet).trim().slice(0, 200);
+  const documentId = premier(sp.document).trim() || null;
 
   const de = {
     nom: `${titreEnseignant(teacher.gradeCode)} ${teacher.firstName} ${teacher.lastName}`.trim(),
@@ -65,6 +68,18 @@ export default async function TeacherNewMessagePage({
     }
   }
 
+  // Réponse à un document d'encadrement : objet prérempli et version courante jointe.
+  if (!brouillonId) {
+    if (objet) initial = { ...initial, objet };
+    if (documentId) {
+      try {
+        const piece = await pieceJointeDocument(teacher.id, documentId);
+        if (piece) initial = { ...initial, pieces_jointes: [...initial.pieces_jointes, piece] };
+      } catch {
+        // Document inaccessible ou supprimé : le message s'ouvre sans pièce jointe.
+      }
+    }
+  }
   const selection = { dossier: dossier ?? (libelle ? null : "reception"), libelle, filtre, q, encadrement };
   const retour = `/enseignant/messages/reception${construireQsMail(selection)}`;
 
