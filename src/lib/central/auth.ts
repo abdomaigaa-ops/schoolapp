@@ -8,6 +8,7 @@
  * SHA-256 et `timingSafeEqual` : durée constante, indépendante de la longueur.
  */
 
+import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 
 function empreinte(valeur: string): Buffer {
