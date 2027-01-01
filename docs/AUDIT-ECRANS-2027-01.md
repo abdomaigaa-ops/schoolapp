@@ -103,6 +103,6 @@ inchangé au prochain chargement). Sévérité mineure.
 
 | Lot | Constat | Branche | État |
 |---|---|---|---|
-| E-L1 | E1 — Échap et nom accessible sur les dialogues restants | à créer | à faire |
+| E-L1 | E1 — Échap et nom accessible sur les dialogues restants | `fix/dialogues-echap-restants` (`ea3e909`) | **Corrigé** — `reunion-form.tsx` : écouteur `keydown` actif uniquement quand `confirmLeave` est vrai, Échap ferme la confirmation ; `mail-thread-screen.tsx` : Échap ferme la modale « Tout télécharger » (`modalToutTelecharger`), la modale porte `aria-labelledby="mail-tout-telecharger-titre"` vers son titre ; `tests/dialogues-echap-restants.test.ts` (4 tests) ; tsc, 16 tests dialogues/messagerie/frontières et `next build` verts |
 | E-L2 | E2 — signaler l'échec du chargement des statistiques de cours | à créer | à faire |
 | E-L3 | E3 — signaler l'échec du rafraîchissement du dossier documents (doctorant) | à créer | à faire |
