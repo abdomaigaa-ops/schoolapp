@@ -35,3 +35,11 @@ Dossier : `captures/espaces/<projet>/`, projets `chromium-375` (mobile) et `chro
 ## Étape 10 — limites
 
 Le protocole est dans `docs/RECETTE-ETAPE10.md`. Aucune mesure de charge réelle n'a été exécutée : l'environnement de travail n'a pas de PostgreSQL local ni de serveur cible, et la CI ne lance que build, tests et captures. Les chiffres de durée de CI ne sont pas des mesures de charge. Pour faire la recette et les mesures (nomal, pic, rupture), il faut un environnement avec base et serveur, puis appliquer le protocole.
+
+
+## Note (01/01/2027) — remplacement de l'ancienne checklist `tests/ui-overflow.test.ts`
+
+L'ancien fichier `tests/ui-overflow.test.ts` déclarait 200 contrôles en
+`it.todo` (jamais exécutés). Il est retiré : la couverture réelle est la
+matrice Playwright `tests/e2e/matrice-responsive.spec.ts` (branche
+`test/matrice-responsive`) et son tableau `docs/COUVERTURE-RESPONSIVE.md`.
