@@ -264,11 +264,17 @@ function PagePdf({ doc, numero, zoom, rotation, largeur }: PagePdfProps) {
 
 function VisionneusePdf({
   url,
+  nom,
+  typeLabel,
+  taille,
   zoom,
   rotation,
   onPages,
 }: {
   url: string;
+  nom: string;
+  typeLabel: string;
+  taille: number;
   zoom: number;
   rotation: number;
   onPages: (nb: number) => void;
@@ -348,7 +354,7 @@ function VisionneusePdf({
   if (erreur) {
     return (
       <CarteFichier
-        doc={{ id: url, nom: url, kind: "pdf", typeLabel: "PDF", taille: 0, url, downloadUrl: url }}
+        doc={{ id: url, nom, kind: "pdf", typeLabel, taille, url, downloadUrl: url }}
         message={erreur}
         alerte
         onReessayer={() => setEssai((n) => n + 1)}
@@ -744,7 +750,7 @@ export function DocumentReader({
             </div>
           ) : null}
           {urlPdf ? (
-            <VisionneusePdf url={urlPdf} zoom={zoom} rotation={rotation} onPages={setNbPages} />
+            <VisionneusePdf url={urlPdf} nom={doc.nom} typeLabel={doc.typeLabel} taille={doc.taille} zoom={zoom} rotation={rotation} onPages={setNbPages} />
           ) : estImage ? (
             <VisionneuseImage doc={doc} zoom={zoom} rotation={rotation} />
           ) : estTexte ? (
