@@ -7,6 +7,8 @@ import { TeacherAppShell } from "../../../teacher-app-shell";
 import { SignalementForm } from "./signalement-form";
 import styles from "../../teacher-edt.module.css";
 
+export const metadata = { title: "Espace enseignant · Signalement" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ slotId: string }> };

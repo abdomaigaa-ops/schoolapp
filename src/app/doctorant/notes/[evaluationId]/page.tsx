@@ -5,6 +5,8 @@ import { peut } from "@/features/doctorant/domain/capacites";
 import { DoctorantAppShell } from "../../doctorant-shell";
 import { DoctorantNoteSheet } from "../doctorant-note-sheet";
 
+export const metadata = { title: "Espace doctorant · Évaluation" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

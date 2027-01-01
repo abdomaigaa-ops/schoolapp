@@ -7,6 +7,8 @@ import { AnnonceDetailCard } from "@/app/(app)/annonces/annonce-detail-card";
 import { ANNONCE_CATEGORY_LABEL } from "@/app/(app)/annonces/annonce-style";
 import { DoctorantAppShell } from "../../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Annonce" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantAnnonceDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -10,6 +10,8 @@ import { NonConcerne } from "@/features/choix-filiere/components/NonConcerne";
 import { getBrand } from "@/lib/brand";
 import { vocabulaire } from "@/lib/vocabulaire";
 
+export const metadata = { title: "Espace étudiant · Choix de filière" };
+
 export const dynamic = "force-dynamic";
 
 export default async function PageChoixFiliere() {

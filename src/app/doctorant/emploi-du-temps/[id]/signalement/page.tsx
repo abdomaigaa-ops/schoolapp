@@ -4,6 +4,8 @@ import { getSeanceDetailDoctorant } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../../../doctorant-shell";
 import { SignalementForm } from "./signalement-form";
 
+export const metadata = { title: "Espace doctorant · Signalement" };
+
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

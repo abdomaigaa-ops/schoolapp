@@ -3,6 +3,8 @@ import { getNotificationTotals, getNotificationsPage, getNotificationTypes } fro
 import { NotificationsView } from "@/app/(app)/notifications/notifications-view";
 import { DoctorantAppShell } from "../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Notifications" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantNotificationsPage() {

@@ -24,6 +24,8 @@ import { getUnreadCounter } from "@/features/encadrement/server/messaging-servic
 import { DoctorantAppShell } from "./doctorant-shell";
 import { DoctorantFooter } from "./ui";
 
+export const metadata = { title: "Espace doctorant · Accueil" };
+
 export const dynamic = "force-dynamic";
 
 type Carte = { href: string; titre: string; sousTitre: string; Icone: ComponentType<{ size?: number }>; pastille?: number };

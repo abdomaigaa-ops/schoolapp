@@ -11,6 +11,8 @@ import { politiqueDepuisMarque, echeanceJustification, type CompteurEcueModalite
 import { textePiecesLmd, texteOriginalLmd } from "@/lib/absences-lmd-traitement";
 import { getAbsencesLmdEtudiant } from "@/features/absences/server/absence-service";
 
+export const metadata = { title: "Espace étudiant · Absences" };
+
 const MODALITES_LMD: ModaliteAbsence[] = ["CM", "TD", "TP", "CC", "EXAMEN"];
 const STATUTS_LMD: StatutAbsenceLmd[] = ["NON_JUSTIFIEE", "EN_ATTENTE", "JUSTIFIEE", "REFUSEE"];
 

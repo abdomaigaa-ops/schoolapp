@@ -5,6 +5,8 @@ import { getStudentAnnouncements } from "@/lib/announcements";
 import { formatYearLabel } from "@/lib/format";
 import { AnnoncesView } from "./annonces-view";
 
+export const metadata = { title: "Espace étudiant · Annonces" };
+
 export const dynamic = "force-dynamic";
 
 export default async function AnnoncesPage() {

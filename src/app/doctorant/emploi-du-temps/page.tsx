@@ -13,6 +13,8 @@ import type { GrilleResponse, SeanceResponse } from "@/lib/horaires-grid";
 import { chargerSemaineDoctorant } from "@/lib/emploi-du-temps-semaine-server";
 import { DoctorantAppShell } from "../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Emploi du temps" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantSchedulePage() {

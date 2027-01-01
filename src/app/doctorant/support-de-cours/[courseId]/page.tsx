@@ -7,6 +7,8 @@ import { getDoctorantSupportCourseView } from "@/features/support-cours/server/s
 import { TeacherCourseView } from "@/features/support-cours/components/course-view";
 import { DoctorantAppShell } from "../../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Support de cours" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantSupportCoursePage({

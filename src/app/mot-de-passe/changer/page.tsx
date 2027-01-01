@@ -5,6 +5,8 @@ import "../../acces-clavier.css";
 import { lireSessionChangement } from "@/features/mot-de-passe/server/session-changement";
 import { FormulaireChangement } from "./formulaire-changement";
 
+export const metadata = { title: "Changement de mot de passe" };
+
 export const dynamic = "force-dynamic";
 
 export default async function ChangerMotDePassePage() {

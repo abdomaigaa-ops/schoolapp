@@ -5,6 +5,8 @@ import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 import { StudentFooter } from "@/components/student-footer";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 
+export const metadata = { title: "Espace étudiant · Cours" };
+
 export const dynamic = "force-dynamic";
 
 export default async function CoursesPage() {

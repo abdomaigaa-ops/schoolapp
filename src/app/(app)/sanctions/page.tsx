@@ -9,6 +9,8 @@ import { assurerConvocationAutoEtudiant } from "@/features/discipline/server/dis
 import { ABSENCES_RULES, politiqueDepuisMarque } from "@/lib/absences-rules";
 import { SanctionsView } from "./sanctions-view";
 
+export const metadata = { title: "Espace étudiant · Sanctions" };
+
 export const dynamic = "force-dynamic";
 
 export default async function SanctionsPage() {

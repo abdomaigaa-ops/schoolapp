@@ -11,6 +11,8 @@ import { DoctorantAppShell } from "../../../doctorant-shell";
 import { DoctorantFooter } from "../../../ui";
 import { enregistrerPresenceAction } from "../../../actions";
 
+export const metadata = { title: "Espace doctorant · Appel de surveillance" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

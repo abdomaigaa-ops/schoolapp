@@ -2,6 +2,8 @@ import { requireStudent } from "@/lib/session";
 import { getNotificationTotals, getNotificationsPage, getNotificationTypes } from "@/lib/notifications";
 import { NotificationsView } from "./notifications-view";
 
+export const metadata = { title: "Espace étudiant · Notifications" };
+
 export const dynamic = "force-dynamic";
 
 /**

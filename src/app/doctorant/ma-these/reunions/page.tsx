@@ -6,6 +6,8 @@ import { DoctorantAppShell } from "../../doctorant-shell";
 import { DoctorantFooter, EmptyState, StatutPuce, dateFr } from "../../ui";
 import { repondreReunionAction } from "../../actions";
 
+export const metadata = { title: "Espace doctorant · Réunions" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

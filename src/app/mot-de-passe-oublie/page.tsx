@@ -3,6 +3,8 @@ import { ClavierFocus } from "@/components/clavier-focus";
 import "../acces-clavier.css";
 import { FormulaireDemande } from "./formulaire-demande";
 
+export const metadata = { title: "Mot de passe oublié" };
+
 export const dynamic = "force-dynamic";
 
 export default async function MotDePasseOubliePage() {

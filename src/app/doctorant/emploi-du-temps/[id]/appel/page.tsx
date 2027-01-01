@@ -4,6 +4,8 @@ import { getSeanceDetailDoctorant } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../../../doctorant-shell";
 import { AppelView } from "./appel-view";
 
+export const metadata = { title: "Espace doctorant · Appel" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ id: string }> };

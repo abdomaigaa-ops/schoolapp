@@ -4,6 +4,8 @@ import { TeacherAppShell } from "../teacher-app-shell";
 import { AnnoncesView } from "@/app/(app)/annonces/annonces-view";
 import { markTeacherAnnouncementReadAction } from "@/app/actions";
 
+export const metadata = { title: "Espace enseignant · Annonces" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherAnnoncesPage() {

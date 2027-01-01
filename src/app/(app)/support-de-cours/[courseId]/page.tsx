@@ -4,6 +4,8 @@ import { requireStudent } from "@/lib/session";
 import { getStudentSupportCourseView } from "@/features/support-cours/server/support-service";
 import { StudentCourseView } from "@/features/support-cours/components/course-view";
 
+export const metadata = { title: "Espace étudiant · Support de cours" };
+
 export const dynamic = "force-dynamic";
 
 export default async function StudentSupportCoursePage({

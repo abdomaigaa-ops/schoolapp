@@ -5,6 +5,8 @@ import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherSupportCourses } from "@/features/support-cours/server/support-service";
 import { TeacherAppShell } from "../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Supports de cours" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherSupportCoursesPage() {

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getBrand } from "@/lib/brand";
 import { vocabulaire } from "@/lib/vocabulaire";
 
+export const metadata = { title: "Inscription" };
+
 export const dynamic = "force-dynamic";
 
 export default async function InscriptionPage() {

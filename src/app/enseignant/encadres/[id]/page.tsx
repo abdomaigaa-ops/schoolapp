@@ -8,6 +8,8 @@ import { EncadresView } from "@/features/encadrement/components/encadres-view";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Encadré" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

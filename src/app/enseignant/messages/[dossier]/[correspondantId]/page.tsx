@@ -5,6 +5,8 @@ import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/featur
 import { MailThreadsScreen } from "@/features/encadrement/components/mail-threads-screen";
 import { TeacherAppShell } from "../../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Conversation" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

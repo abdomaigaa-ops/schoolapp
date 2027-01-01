@@ -5,6 +5,8 @@ import { SurveillancesListeView } from "@/features/surveillances/components/surv
 import { DoctorantAppShell } from "../doctorant-shell";
 import { DoctorantFooter } from "../ui";
 
+export const metadata = { title: "Espace doctorant · Surveillances" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantSurveillancesPage() {

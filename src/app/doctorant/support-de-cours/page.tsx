@@ -8,6 +8,8 @@ import { DoctorantAppShell } from "../doctorant-shell";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 import { DoctorantFooter } from "../ui";
 
+export const metadata = { title: "Espace doctorant · Supports de cours" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantSupportPage() {

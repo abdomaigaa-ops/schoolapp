@@ -9,6 +9,8 @@ import "../acces-clavier.css";
 import { LoginForm } from "./login-form";
 import { LoginErrorBoundary } from "@/components/login-error-boundary";
 
+export const metadata = { title: "Connexion" };
+
 export const dynamic = "force-dynamic";
 
 export default async function ConnexionPage() {

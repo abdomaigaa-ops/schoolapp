@@ -5,6 +5,8 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 import { vocabulaire } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 
+export const metadata = { title: "Espace étudiant · Profil" };
+
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {

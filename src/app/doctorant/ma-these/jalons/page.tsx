@@ -5,6 +5,8 @@ import { getMaThese } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../../doctorant-shell";
 import { DoctorantFooter, EmptyState, InfoBanner, StatutPuce } from "../../ui";
 
+export const metadata = { title: "Espace doctorant · Jalons" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantJalonsPage() {

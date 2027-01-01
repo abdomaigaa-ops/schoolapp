@@ -5,6 +5,8 @@ import { getSurveillancesEnseignant } from "@/features/surveillances/server/surv
 import { SurveillanceConsignesView } from "@/features/surveillances/components/surveillances-ui";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Surveillance" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherSurveillanceDetailPage({

@@ -5,6 +5,8 @@ import { isSlotToday } from "@/lib/teacher-schedule";
 import { TeacherAppShell } from "../../../teacher-app-shell";
 import { AppelView } from "./appel-view";
 
+export const metadata = { title: "Espace enseignant · Appel" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ slotId: string }> };

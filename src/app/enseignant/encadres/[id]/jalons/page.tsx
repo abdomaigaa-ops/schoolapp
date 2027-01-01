@@ -7,6 +7,8 @@ import { EncadrementJalonsView } from "@/features/encadrement/components/encadre
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { TeacherAppShell } from "../../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Jalons" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

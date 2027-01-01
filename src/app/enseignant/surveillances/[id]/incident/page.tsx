@@ -9,6 +9,8 @@ import { SurveillanceIncidentView } from "@/features/surveillances/components/su
 import { TeacherAppShell } from "../../../teacher-app-shell";
 import { signalerIncidentEnseignantAction } from "../../actions";
 
+export const metadata = { title: "Espace enseignant · Incident de surveillance" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

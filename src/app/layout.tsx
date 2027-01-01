@@ -11,7 +11,10 @@ const UCONNECT_THEME_COLOR = "#1b4b82";
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrand();
   return {
-    title: `${brand.appName} — ${brand.schoolName}`,
+    title: {
+      default: `${brand.appName} — ${brand.schoolName}`,
+      template: `%s — ${brand.appName}`,
+    },
     description: `Portail académique de ${brand.schoolName} : notes, cours, emploi du temps et documents.`,
     manifest: "/manifest.webmanifest",
   };

@@ -5,6 +5,8 @@ import { normaliserDossier, normaliserLibelle, normaliserFiltre, MAIL_BASE_DOCTO
 import { MailThreadsScreen } from "@/features/encadrement/components/mail-threads-screen";
 import { DoctorantAppShell } from "../../../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Conversation" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

@@ -7,6 +7,8 @@ import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/featur
 import { MailThreadScreen } from "@/features/encadrement/components/mail-thread-screen";
 import { TeacherAppShell } from "../../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Fil de messages" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

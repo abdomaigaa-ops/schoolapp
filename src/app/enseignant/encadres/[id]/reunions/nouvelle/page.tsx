@@ -6,6 +6,8 @@ import { ReunionForm } from "@/features/encadrement/components/reunion-form";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { TeacherAppShell } from "../../../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Nouvelle réunion" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherNouvelleReunionPage({

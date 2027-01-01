@@ -11,6 +11,8 @@ import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
 import { getPinnedStudentAnnouncement } from "@/lib/announcements";
 import { ANNONCE_ACCENT, ANNONCE_CATEGORY_LABEL } from "../annonces/annonce-style";
 
+export const metadata = { title: "Espace étudiant · Tableau de bord" };
+
 export const dynamic = "force-dynamic";
 
 const cards = [

@@ -12,6 +12,8 @@ import type { GrilleResponse, SeanceResponse } from "@/lib/horaires-grid";
 import { chargerSemaineEnseignant } from "@/lib/emploi-du-temps-semaine-server";
 import { TeacherAppShell } from "../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Emploi du temps" };
+
 export const dynamic = "force-dynamic";
 export default async function TeacherSchedulePage() {
   const teacher = await requireTeacher();

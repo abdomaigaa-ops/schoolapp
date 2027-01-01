@@ -17,6 +17,8 @@ import {
 } from "@/lib/teacher-schedule";
 import styles from "@/app/enseignant/emploi-du-temps/teacher-edt.module.css";
 
+export const metadata = { title: "Espace étudiant · Séance" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ slotId: string }> };

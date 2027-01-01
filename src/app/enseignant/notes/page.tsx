@@ -3,6 +3,8 @@ import { TeacherAppShell } from "../teacher-app-shell";
 import { TeacherNotesTable } from "./teacher-notes";
 import { getFeuillesEnseignant } from "./notes-persistance";
 
+export const metadata = { title: "Espace enseignant · Notes" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherNotesPage() {

@@ -4,6 +4,8 @@ import { TeacherAppShell } from "../../teacher-app-shell";
 import { TeacherNoteSheet } from "../teacher-note-sheet";
 import { getEtatFeuilleEnseignant, getFeuilleEnseignant } from "../notes-persistance";
 
+export const metadata = { title: "Espace enseignant · Feuille d'évaluation" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ evaluationId: string }> };

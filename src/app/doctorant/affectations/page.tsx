@@ -6,6 +6,8 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 import { DoctorantAppShell } from "../doctorant-shell";
 import { DoctorantFooter, EmptyState } from "../ui";
 
+export const metadata = { title: "Espace doctorant · Affectations" };
+
 export const dynamic = "force-dynamic";
 
 const STATUTS: Record<string, string> = {

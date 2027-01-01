@@ -7,6 +7,8 @@ import { normaliserDossier, normaliserLibelle, normaliserFiltre, MAIL_BASE_DOCTO
 import { MailThreadScreen } from "@/features/encadrement/components/mail-thread-screen";
 import { DoctorantAppShell } from "../../../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Fil de messages" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

@@ -7,6 +7,8 @@ import { formatYearLabel } from "@/lib/format";
 import { DisciplineDetailCard } from "../discipline-detail-card";
 import { StudentFooter } from "@/components/student-footer";
 
+export const metadata = { title: "Espace étudiant · Sanction" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DisciplineDetailPage({

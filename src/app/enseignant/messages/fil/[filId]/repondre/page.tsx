@@ -6,6 +6,8 @@ import { normaliserMode, normaliserDossier, normaliserLibelle, normaliserFiltre,
 import { MailComposer } from "@/features/encadrement/components/mail-composer";
 import { TeacherAppShell } from "../../../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Répondre" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

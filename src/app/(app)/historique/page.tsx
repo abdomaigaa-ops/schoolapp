@@ -7,6 +7,8 @@ import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 
+export const metadata = { title: "Espace étudiant · Historique" };
+
 export const dynamic = "force-dynamic";
 
 type SemRow = {

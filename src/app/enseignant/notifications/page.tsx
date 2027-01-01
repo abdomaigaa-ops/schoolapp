@@ -7,6 +7,8 @@ import {
 import { TeacherNotificationsView } from "@/features/encadrement/components/teacher-notifications-view";
 import { TeacherAppShell } from "../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Notifications" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherNotificationsPage() {

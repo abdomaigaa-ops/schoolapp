@@ -5,6 +5,8 @@ import { getMaThese } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
 import { DoctorantFooter, EmptyState } from "../ui";
 
+export const metadata = { title: "Espace doctorant · Ma thèse" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantThesePage() {

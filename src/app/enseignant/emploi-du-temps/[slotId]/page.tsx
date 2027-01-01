@@ -23,6 +23,8 @@ import { TeacherAppShell } from "../../teacher-app-shell";
 import { validerCoursAction } from "../actions";
 import styles from "../teacher-edt.module.css";
 
+export const metadata = { title: "Espace enseignant · Séance" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = {

@@ -5,6 +5,8 @@ import { StudentFooter } from "@/components/student-footer";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 import { getStudentSupportCourses } from "@/features/support-cours/server/support-service";
 
+export const metadata = { title: "Espace étudiant · Supports de cours" };
+
 export const dynamic = "force-dynamic";
 
 export default async function StudentSupportCoursesPage() {

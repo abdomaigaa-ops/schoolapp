@@ -9,6 +9,8 @@ import { getDemandesDocumentEtudiant, getPeriodeDocumentsEtudiant } from "@/feat
 import { toDocumentRow } from "@/lib/documents";
 import { DocumentsView } from "./documents-view";
 
+export const metadata = { title: "Espace étudiant · Documents" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DocumentsPage() {

@@ -9,6 +9,8 @@ import { AnnonceDetailCard } from "../annonce-detail-card";
 import { ANNONCE_CATEGORY_LABEL } from "../annonce-style";
 import { StudentFooter } from "@/components/student-footer";
 
+export const metadata = { title: "Espace étudiant · Annonce" };
+
 export const dynamic = "force-dynamic";
 
 export default async function AnnonceDetailPage({ params }: { params: Promise<{ id: string }> }) {

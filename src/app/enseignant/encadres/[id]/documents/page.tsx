@@ -5,6 +5,8 @@ import { DocumentsView } from "@/features/encadrement/components/documents-view"
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { TeacherAppShell } from "../../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Documents de l'encadré" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherEncadreDocumentsPage({

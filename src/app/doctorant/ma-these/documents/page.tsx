@@ -7,6 +7,8 @@ import { DoctorantAppShell } from "../../doctorant-shell";
 import { DoctorantFooter, EmptyState } from "../../ui";
 import { DoctorantDocumentsView } from "./documents-view";
 
+export const metadata = { title: "Espace doctorant · Documents de thèse" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

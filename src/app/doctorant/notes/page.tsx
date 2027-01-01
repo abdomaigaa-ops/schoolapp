@@ -4,6 +4,8 @@ import { getEvaluationsTp, getMoi } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
 import { DoctorantNotesTable } from "./doctorant-notes";
 
+export const metadata = { title: "Espace doctorant · Notes" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantNotesPage() {

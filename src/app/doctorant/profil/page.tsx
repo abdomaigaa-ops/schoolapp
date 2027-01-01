@@ -5,6 +5,8 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 import { getMoi } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Profil" };
+
 export const dynamic = "force-dynamic";
 
 type Row = { label: string; value: string; highlight?: boolean };

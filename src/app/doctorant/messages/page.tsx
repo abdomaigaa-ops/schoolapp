@@ -6,6 +6,8 @@ import { MailFoldersScreen } from "@/features/encadrement/components/mail-folder
 import { MailCorrespondentsScreen } from "@/features/encadrement/components/mail-correspondents-screen";
 import { DoctorantAppShell } from "../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Messages" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

@@ -3,6 +3,8 @@ import { getTeacherAdapter } from "@/lib/teacher-adapter";
 import { TeacherAppShell } from "../teacher-app-shell";
 import { TeacherAssignmentsTable } from "./teacher-tables";
 
+export const metadata = { title: "Espace enseignant · Enseignements" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherAssignmentsPage() {

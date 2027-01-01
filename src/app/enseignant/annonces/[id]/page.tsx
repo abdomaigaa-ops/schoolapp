@@ -6,6 +6,8 @@ import { AnnonceDetailCard } from "@/app/(app)/annonces/annonce-detail-card";
 import { ANNONCE_CATEGORY_LABEL } from "@/app/(app)/annonces/annonce-style";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Annonce" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherAnnonceDetailPage({ params }: { params: Promise<{ id: string }> }) {

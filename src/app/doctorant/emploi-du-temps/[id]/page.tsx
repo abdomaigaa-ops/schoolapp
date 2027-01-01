@@ -8,6 +8,8 @@ import { EnTetePilote } from "@/components/en-tete-pilote";
 import { DoctorantFooter } from "../../ui";
 import styles from "../../../enseignant/emploi-du-temps/teacher-edt.module.css";
 
+export const metadata = { title: "Espace doctorant · Séance" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = {

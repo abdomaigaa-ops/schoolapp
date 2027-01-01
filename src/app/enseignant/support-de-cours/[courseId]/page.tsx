@@ -4,6 +4,8 @@ import { getTeacherSupportCourseView } from "@/features/support-cours/server/sup
 import { TeacherCourseView } from "@/features/support-cours/components/course-view";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Support de cours" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeacherSupportCoursePage({

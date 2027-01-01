@@ -5,6 +5,8 @@ import type { MailComposeView, MailParticipant } from "@/features/encadrement/do
 import { MailComposer } from "@/features/encadrement/components/mail-composer";
 import { DoctorantAppShell } from "../../doctorant-shell";
 
+export const metadata = { title: "Espace doctorant · Nouveau message" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

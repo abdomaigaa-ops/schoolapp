@@ -6,6 +6,8 @@ import { MailFoldersScreen } from "@/features/encadrement/components/mail-folder
 import { MailCorrespondentsScreen } from "@/features/encadrement/components/mail-correspondents-screen";
 import { TeacherAppShell } from "../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Messages" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

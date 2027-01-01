@@ -10,6 +10,8 @@ import { isoWeekKey } from "@/lib/horaires-grid";
 import type { GrilleResponse, SeanceResponse } from "@/lib/horaires-grid";
 import { chargerSemaineEtudiant } from "@/lib/emploi-du-temps-semaine-server";
 
+export const metadata = { title: "Espace étudiant · Emploi du temps" };
+
 export const dynamic = "force-dynamic";
 
 export default async function SchedulePage() {

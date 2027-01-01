@@ -14,6 +14,8 @@ import { MailCorrespondentsScreen } from "@/features/encadrement/components/mail
 import { MailDraftsScreen } from "@/features/encadrement/components/mail-drafts-screen";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Dossier de messages" };
+
 export const dynamic = "force-dynamic";
 
 function premier(v: string | string[] | undefined): string {

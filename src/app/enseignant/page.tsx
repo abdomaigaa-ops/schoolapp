@@ -10,6 +10,8 @@ import { getSurveillancesEnseignant } from "@/features/surveillances/server/surv
 import { getPinnedTeacherAnnouncement } from "@/lib/announcements";
 import { ANNONCE_ACCENT, ANNONCE_CATEGORY_LABEL } from "@/app/(app)/annonces/annonce-style";
 
+export const metadata = { title: "Espace enseignant · Accueil" };
+
 export const dynamic = "force-dynamic";
 
 const cards = [

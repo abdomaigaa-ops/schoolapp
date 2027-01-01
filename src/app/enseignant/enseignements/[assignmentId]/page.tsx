@@ -4,6 +4,8 @@ import { getTeacherAdapter } from "@/lib/teacher-adapter";
 import { TeacherAppShell } from "../../teacher-app-shell";
 import { TeacherGroupStudentsTable } from "../teacher-tables";
 
+export const metadata = { title: "Espace enseignant · Enseignement" };
+
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ assignmentId: string }> };

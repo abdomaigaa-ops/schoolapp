@@ -40,6 +40,8 @@ import { NotesModulesView } from "./notes-modules-view";
 import { MESSAGE_REGLES_ABSENTES, validerReglesDepuisMarque } from "@/lib/modules";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 
+export const metadata = { title: "Espace étudiant · Notes" };
+
 export const dynamic = "force-dynamic";
 
 export default async function NotesPage({

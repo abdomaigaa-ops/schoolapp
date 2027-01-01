@@ -5,6 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 import { TeacherAppShell } from "../teacher-app-shell";
 
+export const metadata = { title: "Espace enseignant · Profil" };
+
 export const dynamic = "force-dynamic";
 
 const GRADES: Record<string, string> = {

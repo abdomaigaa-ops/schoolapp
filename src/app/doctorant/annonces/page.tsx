@@ -5,6 +5,8 @@ import { DoctorantAppShell } from "../doctorant-shell";
 import { AnnoncesView } from "@/app/(app)/annonces/annonces-view";
 import { markDoctorantAnnouncementReadAction } from "@/app/actions";
 
+export const metadata = { title: "Espace doctorant · Annonces" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantAnnoncesPage() {
