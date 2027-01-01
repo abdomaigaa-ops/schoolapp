@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
-import { hashPassword } from "@/lib/password";
+import { hashPasswordAsync } from "@/lib/password";
 import {
   appliquerEvenement,
   appliquerModificationLocale,
@@ -658,7 +658,7 @@ async function appliquerSurTables(
     // Une synchro ordinaire n'écrase jamais le mot de passe choisi : seule la
     // présence explicite de motDePasseProvisoire (réinitialisation centrale) le fait.
     const provisoire = typeof d.motDePasseProvisoire === "string" && d.motDePasseProvisoire.length > 0
-      ? hashPassword(String(d.motDePasseProvisoire))
+      ? await hashPasswordAsync(String(d.motDePasseProvisoire))
       : null;
     const expiration = d.motDePasseExpireLe ? new Date(String(d.motDePasseExpireLe)) : null;
     const personalEmail = typeof d.personalEmail === "string" && d.personalEmail.trim()
@@ -726,7 +726,7 @@ async function appliquerSurTables(
       return;
     }
     const provisoire = typeof d.motDePasseProvisoire === "string" && d.motDePasseProvisoire.length > 0
-      ? hashPassword(String(d.motDePasseProvisoire))
+      ? await hashPasswordAsync(String(d.motDePasseProvisoire))
       : null;
     const expiration = d.motDePasseExpireLe ? new Date(String(d.motDePasseExpireLe)) : null;
     const personalEmail = typeof d.personalEmail === "string" && d.personalEmail.trim()

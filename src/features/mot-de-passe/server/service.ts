@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
-import { hashPassword, verifyPassword } from "@/lib/password";
+import { hashPasswordAsync, verifyPasswordAsync } from "@/lib/password";
 
 export type ActeurType = "ETUDIANT" | "ENSEIGNANT";
 export type DecisionReinitialisation = "accepter" | "refuser";
@@ -254,7 +254,7 @@ export async function reinitialiserMotDePasse(
     throw new Error("Mot de passe provisoire invalide.");
   }
   if (Number.isNaN(expireLe.getTime())) throw new Error("Expiration invalide.");
-  const hash = hashPassword(motDePasseProvisoire);
+  const hash = await hashPasswordAsync(motDePasseProvisoire);
   if (acteurType === "ETUDIANT") {
     await db.student.update({
       where: { id: acteurId },
@@ -308,10 +308,10 @@ export async function changerMotDePasse(
   if (!compte.mustChangePassword) {
     return { ok: false, message: "Aucun changement de mot de passe n'est en cours pour ce compte." };
   }
-  if (verifyPassword(nouveau, compte.passwordHash)) {
+  if (await verifyPasswordAsync(nouveau, compte.passwordHash)) {
     return { ok: false, message: "Le nouveau mot de passe doit être différent du mot de passe provisoire." };
   }
-  const hash = hashPassword(nouveau);
+  const hash = await hashPasswordAsync(nouveau);
   if (acteurType === "ETUDIANT") {
     await db.student.update({
       where: { id: acteurId },

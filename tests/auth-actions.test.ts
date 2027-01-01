@@ -17,7 +17,11 @@ vi.mock("@/lib/db", () => ({
     student: { findFirst: studentFindFirst },
   },
 }));
-vi.mock("@/lib/password", () => ({ verifyPassword }));
+vi.mock("@/lib/password", () => ({
+  verifyPassword,
+  verifyPasswordAsync: verifyPassword,
+  hashPasswordAsync: vi.fn(),
+}));
 vi.mock("@/lib/teacher-session", () => ({
   createTeacherSession,
   revokeCurrentTeacherSession: vi.fn(),

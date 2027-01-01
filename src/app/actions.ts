@@ -20,7 +20,7 @@ import {
   referenceDocumentExiste,
 } from "@/features/etudiants/server/etudiant-service";
 import { createTeacherSession, getCurrentTeacher, revokeCurrentTeacherSession } from "@/lib/teacher-session";
-import { verifyPassword } from "@/lib/password";
+import { verifyPasswordAsync } from "@/lib/password";
 import { creerSessionChangement } from "@/features/mot-de-passe/server/session-changement";
 import { provisoireValide } from "@/features/mot-de-passe/server/service";
 import { adapter, type CourseStats } from "@/lib/adapter";
@@ -109,8 +109,10 @@ export async function loginAction(
   let studentValid = false;
   let teacherValid = false;
   try {
-    studentValid = student ? verifyPassword(motDePasse, student.passwordHash) : false;
-    teacherValid = teacher ? verifyPassword(motDePasse, teacher.passwordHash) : false;
+    [studentValid, teacherValid] = await Promise.all([
+      student ? verifyPasswordAsync(motDePasse, student.passwordHash) : Promise.resolve(false),
+      teacher ? verifyPasswordAsync(motDePasse, teacher.passwordHash) : Promise.resolve(false),
+    ]);
   } catch (error) {
     console.error("loginAction: erreur de vérification", error);
     return {
