@@ -96,6 +96,7 @@ export function LoginForm() {
             aria-invalid={errorField === "identifiant"}
             aria-describedby={message ? "login-error" : undefined}
             className={`lg-input has-icon ${errorField === "identifiant" ? "is-error" : ""}`}
+            suppressHydrationWarning
           />
         </div>
       </div>
@@ -116,6 +117,7 @@ export function LoginForm() {
             aria-invalid={errorField === "motDePasse"}
             aria-describedby={message ? "login-error" : undefined}
             className={`lg-input has-action ${errorField === "motDePasse" ? "is-error" : ""}`}
+            suppressHydrationWarning
           />
           <button
             type="button"
@@ -136,6 +138,7 @@ export function LoginForm() {
             name="remember"
             type="checkbox"
             className="h-4 w-4 rounded border-[var(--border)] accent-[var(--brand)]"
+            suppressHydrationWarning
           />
           Se souvenir de moi
         </label>
