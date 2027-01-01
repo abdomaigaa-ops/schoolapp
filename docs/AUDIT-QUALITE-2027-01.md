@@ -51,9 +51,9 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | ID | Niveau | Constat | Preuve | État |
 |---|---|---|---|---|
 | P1 | Majeur | Pas de configuration du pool Prisma ni de délais (`connection_limit`, `pool_timeout`, `statement_timeout`). | `src/lib/db.ts:5` (`new PrismaClient()`) | À faire |
-| P2 | Majeur | Pagination quasi absente : 123 appels `findMany(` dans `src`, 35 occurrences de `take:`/`skip:` au total. Listes notes, surveillances, messagerie, notifications, encadrement à inventorier. | comptage grep (voir §1) | À auditer requête par requête |
+| P2 | Majeur | Pagination quasi absente : 123 appels `findMany(` dans `src`, 35 occurrences de `take:`/`skip:` au total. Listes notes, surveillances, messagerie, notifications, encadrement à inventorier. | Inventaire fait : 113 `findMany` sans `take` dans 28 fichiers. **En cours** — branche `audit/pagination` : file sortante `/api/v1/central/sortant` paginée par curseur (limite 1-1000, défaut 200, test base réelle). Restent messagerie, notes, absences, planning, encadrement, support, surveillances |
 | P3 | Majeur | `docs/CHARGE-HYPOTHESES.md` vise 50 / 200 / 500+ utilisateurs, pas 20 000 étudiants ; aucune mesure n'a été exécutée (le document le dit lui-même). | `docs/CHARGE-HYPOTHESES.md:8-20, 37` | À réviser et mesurer |
-| P4 | Majeur | CI « captures » : démarre le serveur, installe Playwright, mais ne lance aucune spec ; téléverse un dossier `captures/` vide. La recette 3 espaces n'est donc pas vérifiée en CI. | `.github/workflows/harmonisation-ci.yml`, job `captures` | **Corrigé localement** — branche `ci/captures-playwright` (commit non poussé : le jeton GitHub CLI n'a pas le scope `workflow`). Le job suit le protocole de `captures-espaces.yml` : seed UAM, mots de passe éphémères masqués, Playwright 375/1456, contrôle ≥ 40 captures |
+| P4 | Majeur | CI « captures » : démarre le serveur, installe Playwright, mais ne lance aucune spec ; téléverse un dossier `captures/` vide. La recette 3 espaces n'est donc pas vérifiée en CI. | `.github/workflows/harmonisation-ci.yml`, job `captures` | **Corrigé et poussé** — branche `ci/captures-playwright`, commit `d608656` (après ajout du scope `workflow`). Le job suit le protocole de `captures-espaces.yml` : seed UAM, mots de passe éphémères masqués, Playwright 375/1456, contrôle ≥ 40 captures |
 | P5 | Mineur | `tests/ui-overflow.test.ts` : 200 contrôles déclarés en `it.todo`, fichier ignoré. | `tests/ui-overflow.test.ts:60-64` | À remplacer par les specs Playwright |
 
 ### 2.3 Documentation et cohérence
@@ -83,9 +83,10 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/password-async` | S3 : hachage scrypt asynchrone (connexion, service, synchronisation) | `tsc`, build, `password-async` (4), `auth-actions`, `lot-central` (19), `sync-db` (52) |
 | `fix/debit-memoire-borne` | S4 : structures en mémoire bornées, `try/finally` | `tsc`, build, `memoire-bornee` (6) |
 | `audit/harmonisation-docs` | Inventaire 81 routes, hypothèses de charge 20 000 étudiants, pool Prisma documenté | documentation seule |
-| `ci/captures-playwright` | P4 : job CI `captures` exécute réellement Playwright | YAML validé ; **push en attente du scope `workflow`** |
+| `ci/captures-playwright` | P4 : job CI `captures` exécute réellement Playwright | YAML validé ; poussé (`d608656`) |
 | `test/matrice-responsive` | D3 : matrice responsive 17 tailles × 3 espaces, mouvement réduit, texte agrandi, tableau de couverture | `tsc`, build, `playwright test --list` (53 tests) |
 | `fix/connexion-limite-ip` | S5 (partiel) + S7 : limite par IP (20 échecs / 10 min), `randomInt` | `tsc`, build, 20 tests ciblés (3 nouveaux) |
+| `audit/pagination` | P2 (début) : file sortante paginée par curseur (`listerPageSortante`), route `GET /api/v1/central/sortant` avec `limite`/`apres`, 400 explicites, OpenAPI, 4 tests base réelle | `tsc`, build, `pagination-file-sortante-db` + `sync-db` (56 tests) |
 
 ## 4. Travaux suivants (ordre prévu)
 
@@ -100,8 +101,8 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
    avec la sortie comme preuve.
 5. Charge : scénarios 20 000 étudiants, mesures réelles consignées dans
    `docs/CHARGE-HYPOTHESES.md`.
-6. CI : pousser `ci/captures-playwright` (scope `workflow` requis) ; retirer
-   ou convertir les 200 `it.todo` de `tests/ui-overflow.test.ts`.
+6. CI : ~~pousser `ci/captures-playwright`~~ (fait) ; retirer ou convertir les
+   200 `it.todo` de `tests/ui-overflow.test.ts`.
 7. Ouvrir les pull requests vers `harmonisation` après relecture ; aucune
    fusion sur `main` sans accord.
 
