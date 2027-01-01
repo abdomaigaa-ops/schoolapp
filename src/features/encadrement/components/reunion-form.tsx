@@ -343,7 +343,7 @@ export function ReunionForm({
                 })}
               </div>
               <p className={styles.subtitle} style={{ margin: 0 }}>
-                Chaque participant reçoit l&apos;invitation. Une réunion confirmée apparaît dans l&apos;emploi du temps de chaque participant qui l&apos;accepte.
+                Chaque participant reçoit l&apos;invitation. La réunion figure dans l&apos;espace d&apos;encadrement, pas dans l&apos;emploi du temps.
               </p>
             </div>
 

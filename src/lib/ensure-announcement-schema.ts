@@ -32,6 +32,17 @@ async function appliquer(): Promise<void> {
       "ALTER TABLE Announcement ADD COLUMN audience TEXT NOT NULL DEFAULT 'STUDENT'",
     );
   }
+  if (!colonnes.some((c) => c.name === "pinned")) {
+    await db.$executeRawUnsafe(
+      "ALTER TABLE Announcement ADD COLUMN pinned BOOLEAN NOT NULL DEFAULT false",
+    );
+  }
+  if (!colonnes.some((c) => c.name === "pinnedUntil")) {
+    await db.$executeRawUnsafe("ALTER TABLE Announcement ADD COLUMN pinnedUntil DATETIME");
+  }
+  await db.$executeRawUnsafe(
+    "CREATE INDEX IF NOT EXISTS Announcement_pinned_pinnedUntil_idx ON Announcement(pinned, pinnedUntil)",
+  );
   await db.$executeRawUnsafe(
     "CREATE INDEX IF NOT EXISTS Announcement_audience_publishedAt_idx ON Announcement(audience, publishedAt)",
   );

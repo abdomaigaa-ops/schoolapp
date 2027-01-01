@@ -430,7 +430,7 @@ function EspaceEncadrement({
         </div>
       </div>
 
-      <div className={styles.actionBar}>
+      <div className={`${styles.actionBar} ${styles.actionBarSingle}`}>
         <Link
           href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/jalons`}
           className={styles.btnPrimary}
@@ -469,7 +469,7 @@ export function EncadrementJalonsView({
     const res = await api.repondreInvitation(reunionId, reponse);
     setReponseEnCours(null);
     if (res.ok) {
-      setToast(reponse === "confirmee" ? "Réunion acceptée : elle apparaît dans votre emploi du temps." : "Invitation refusée.");
+      setToast(reponse === "confirmee" ? "Réunion acceptée." : "Invitation refusée.");
       router.refresh();
     } else {
       setToast(res.message);
@@ -477,6 +477,7 @@ export function EncadrementJalonsView({
   };
 
   return (
+    <>
     <div className={styles.s2Panel}>
       <EnTetePilote
         title={nomComplet}
@@ -597,6 +598,8 @@ export function EncadrementJalonsView({
       </div>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
+    <TeacherFooter />
+    </>
   );
 }
 

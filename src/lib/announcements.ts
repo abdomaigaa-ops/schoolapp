@@ -19,6 +19,106 @@ export type AnnouncementView = {
 
 const PAGE_SIZE = 30;
 
+/** Annonce épinglée active : bandeau de l'en-tête du tableau de bord. */
+export type PinnedAnnouncementView = {
+  id: string;
+  title: string;
+  category: AnnouncementCategory;
+  publishedAt: string;
+};
+
+function categorieAnnonce(value: string): AnnouncementCategory {
+  return (["URGENT", "EXAMENS", "INFORMATION"].includes(value)
+    ? value
+    : "INFORMATION") as AnnouncementCategory;
+}
+
+/**
+ * Annonce épinglée par l'administration pour un étudiant, tant que sa durée
+ * de vie (pinnedUntil) court. Null si aucune annonce n'est épinglée.
+ */
+export async function getPinnedStudentAnnouncement(student: {
+  program: string;
+  level: string;
+  group: string;
+}): Promise<PinnedAnnouncementView | null> {
+  const now = new Date();
+  const row = await db.announcement.findFirst({
+    where: {
+      annule: false,
+      audience: "STUDENT",
+      pinned: true,
+      OR: [{ pinnedUntil: null }, { pinnedUntil: { gt: now } }],
+      AND: [
+        { OR: [{ program: null }, { program: student.program }] },
+        { OR: [{ level: null }, { level: student.level }] },
+        { OR: [{ group: null }, { group: student.group }] },
+      ],
+    },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, category: true, publishedAt: true },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    category: categorieAnnonce(row.category),
+    publishedAt: row.publishedAt.toISOString(),
+  };
+}
+
+/**
+ * Annonce épinglée par l'administration pour les enseignants, tant que sa
+ * durée de vie (pinnedUntil) court. Null si aucune annonce n'est épinglée.
+ */
+export async function getPinnedTeacherAnnouncement(): Promise<PinnedAnnouncementView | null> {
+  await ensureAnnouncementSchema();
+  const now = new Date();
+  const row = await db.announcement.findFirst({
+    where: {
+      annule: false,
+      audience: "TEACHER",
+      pinned: true,
+      OR: [{ pinnedUntil: null }, { pinnedUntil: { gt: now } }],
+    },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, category: true, publishedAt: true },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    category: categorieAnnonce(row.category),
+    publishedAt: row.publishedAt.toISOString(),
+  };
+}
+
+/**
+ * Annonce épinglée par l'administration pour les doctorants, tant que sa
+ * durée de vie (pinnedUntil) court. Null si aucune annonce n'est épinglée.
+ */
+export async function getPinnedDoctorantAnnouncement(): Promise<PinnedAnnouncementView | null> {
+  await ensureAnnouncementSchema();
+  const now = new Date();
+  const row = await db.announcement.findFirst({
+    where: {
+      annule: false,
+      audience: "DOCTORANT",
+      pinned: true,
+      OR: [{ pinnedUntil: null }, { pinnedUntil: { gt: now } }],
+    },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, category: true, publishedAt: true },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    category: categorieAnnonce(row.category),
+    publishedAt: row.publishedAt.toISOString(),
+  };
+}
+
 function targetingKey(student: { program: string; level: string; group: string }): string {
   return `${student.program}|${student.level}|${student.group}`;
 }

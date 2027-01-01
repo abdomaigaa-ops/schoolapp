@@ -55,8 +55,10 @@ export function InfoBanner({ children }: { children: ReactNode }) {
 /** Pied de page unifié de l'espace enseignant (même rendu sur tous les écrans). */
 export function TeacherFooter() {
   return (
-    <footer className={styles.appFoot}>
-      <p><EspacePied espace="enseignant" /></p>
+    <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
+      <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
+        <EspacePied espace="enseignant" />
+      </p>
     </footer>
   );
 }
@@ -65,7 +67,7 @@ export function TeacherFooter() {
 export function MailFooter({ basePath = "/enseignant/messages" }: { basePath?: string }) {
   const espace = basePath.startsWith("/doctorant") ? "doctorant" : "enseignant";
   return (
-    <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center">
+    <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
       <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
         <EspacePied espace={espace} />
       </p>

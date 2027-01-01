@@ -89,7 +89,7 @@ export function DoctorantSidebarNav({ entrees, msgUnread = 0 }: { entrees: Entre
 export function DoctorantMobileLinks({ entrees, msgUnread = 0 }: { entrees: EntreeMenu[]; msgUnread?: number }) {
   const pathname = usePathname();
   return (
-    <ul className="flex w-full flex-col gap-1">
+    <ul className="flex w-full flex-col justify-evenly" style={{ flex: "1 0 auto" }}>
       {entrees.map((lien) => {
         const actif = estActif(pathname, lien.href);
         const Icone = ICONES[lien.icone];
@@ -104,10 +104,9 @@ export function DoctorantMobileLinks({ entrees, msgUnread = 0 }: { entrees: Entr
                   ? `Messagerie, ${msgUnread} message${msgUnread > 1 ? "s" : ""} non lu${msgUnread > 1 ? "s" : ""}`
                   : undefined
               }
-              className={`flex min-h-11 items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${
+              className={`tiroir-item flex items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${
                 actif ? "bg-[rgba(255,255,255,0.14)] font-semibold" : "font-medium"
               }`}
-              style={{ minHeight: 44, height: "clamp(44px, calc((100dvh - 212px) / var(--n)), 50px)" }}
             >
               <span className="nav-icone inline-flex shrink-0" aria-hidden="true">
                 <Icone size={22} />

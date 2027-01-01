@@ -7,6 +7,8 @@ import { getBrand } from "@/lib/brand";
 import { formatYearLabel } from "@/lib/format";
 import { getTeacherDashboardData } from "@/lib/teacher-dashboard";
 import { getSurveillancesEnseignant } from "@/features/surveillances/server/surveillances";
+import { getPinnedTeacherAnnouncement } from "@/lib/announcements";
+import { ANNONCE_ACCENT, ANNONCE_CATEGORY_LABEL } from "@/app/(app)/annonces/annonce-style";
 
 export const dynamic = "force-dynamic";
 
@@ -118,13 +120,14 @@ const cards = [
 export default async function TeacherHomePage() {
   const teacher = await requireTeacher();
   const brand = await getBrand();
-  const [data, surveillances] = await Promise.all([
+  const [data, surveillances, annonceEpinglee] = await Promise.all([
     getTeacherDashboardData(
       teacher.id,
       brand.profilEtablissement,
       brand.extra?.structure as never,
     ),
     getSurveillancesEnseignant(teacher.id),
+    getPinnedTeacherAnnouncement(),
   ]);
 
   const titre = titreEnseignant(teacher.gradeCode);
@@ -135,6 +138,11 @@ export default async function TeacherHomePage() {
     .filter((card) => card.href !== "/enseignant/emploi-du-temps" || aEmploiDuTemps)
     .filter((card) => card.href !== "/enseignant/surveillances" || aSurveillances)
     .slice(0, 6);
+
+  const shortDate = (iso: string) => {
+    const d = new Date(iso);
+    return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  };
 
   const firstAssignment = data.assignments[0];
   // Année et semestre de l'affectation centrale. Aucune valeur par défaut inventée.
@@ -148,7 +156,7 @@ export default async function TeacherHomePage() {
 
   return (
     <TeacherAppShell teacher={teacher}>
-      <div className="teacher-dash page bg-white">
+      <div className={`teacher-dash page bg-white${annonceEpinglee ? " has-pin" : ""}`}>
         <section className="dash-hero brand-head shrink-0 px-4 pb-3 pt-3">
           <h1 className="dash-title relative z-10 text-[1.25rem] font-bold leading-tight text-white">
             Bonjour, {titre} {teacher.firstName} {teacher.lastName}
@@ -164,7 +172,75 @@ export default async function TeacherHomePage() {
         </section>
 
         <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
-          <div className="dash-grid grid min-h-0 grid-cols-2 gap-2">
+          {/* Annonce épinglée par l'administration : en haut, au-dessus de « À faire ». */}
+          {annonceEpinglee && (
+            <div className="dash-bottom dash-bottom-top dash-bottom-pin">
+              <div className="dash-bottom-list">
+                <Link
+                  href={`/enseignant/annonces/${annonceEpinglee.id}`}
+                  className="dash-annonce flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+                >
+                  <span
+                    className="block w-[3px] shrink-0 self-stretch rounded-full"
+                    style={{ backgroundColor: ANNONCE_ACCENT[annonceEpinglee.category].line }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="block text-[0.6875rem] font-semibold leading-snug"
+                      style={{ color: ANNONCE_ACCENT[annonceEpinglee.category].accent }}
+                    >
+                      À la une · {ANNONCE_CATEGORY_LABEL[annonceEpinglee.category]} · {shortDate(annonceEpinglee.publishedAt)}
+                    </span>
+                    <span className="dash-today-title mt-0.5 line-clamp-1 block text-[0.8125rem] font-bold leading-snug text-[#16202b]">
+                      {annonceEpinglee.title}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 shrink-0 text-[18px] leading-none text-[#8d9aa8]" aria-hidden="true">
+                    ›
+                  </span>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <div className="dash-bottom dash-bottom-top">
+            <div className="dash-bottom-list">
+            {/* À faire */}
+            <div className="dash-bottom-card flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]">
+              <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">À faire</span>
+              <div className="grid grid-cols-3 gap-2">
+                <Link
+                  href="/enseignant/notes"
+                  className="flex flex-col items-center justify-center rounded-md bg-[#f4f7fb] px-2 py-1.5 text-center"
+                >
+                  <span className="text-[1.125rem] font-bold text-[var(--brand)]">{data.notesASaisir}</span>
+                  <span className="text-[0.625rem] leading-tight text-[#5f7083]">Notes à saisir</span>
+                </Link>
+                <div className="flex flex-col items-center justify-center rounded-md bg-[#f4f7fb] px-2 py-1.5 text-center">
+                  <span className="text-[1.125rem] font-bold text-[#5f7083]">—</span>
+                  <span className="text-[0.625rem] leading-tight text-[#5f7083]">Absences à valider</span>
+                </div>
+                <Link
+                  href="/enseignant/messages"
+                  className="flex flex-col items-center justify-center rounded-md bg-[#f4f7fb] px-2 py-1.5 text-center"
+                >
+                  <span className="text-[1.125rem] font-bold text-[var(--brand)]">{data.messagesNonLus}</span>
+                  <span className="text-[0.625rem] leading-tight text-[#5f7083]">Messages non lus</span>
+                </Link>
+              </div>
+            </div>
+            </div>
+          </div>
+
+          <div
+            className="dash-grid grid min-h-0 grid-cols-2 gap-2"
+            style={
+              {
+                "--dash-rows-sm": Math.ceil(cartes.length / 2),
+                "--dash-rows-lg": Math.ceil(cartes.length / 3),
+              } as React.CSSProperties
+            }
+          >
             {cartes.map((card) => (
               <Link
                 key={card.href}
@@ -195,50 +271,25 @@ export default async function TeacherHomePage() {
             ))}
           </div>
 
-          <div className="dash-bottom">
-            <div className="dash-bottom-list">
-            {/* Aujourd'hui : masqué s'il n'y a aucun cours à venir. */}
-            {aEmploiDuTemps && next && (
-              <Link
-                href="/enseignant/emploi-du-temps"
-                className="dash-today flex min-w-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
-              >
-                <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
-                <span className="min-w-0">
-                  <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
-                  <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
-                    Prochain cours : {next.start}–{next.end} — {next.course.code.replace(/-/g, "")} ({next.course.title}) · {next.publicLabel || next.group} · {next.room}
+          {/* Aujourd'hui : en bas, masqué s'il n'y a aucun cours à venir. */}
+          {aEmploiDuTemps && next && (
+            <div className="dash-bottom dash-bottom-today">
+              <div className="dash-bottom-list">
+                <Link
+                  href="/enseignant/emploi-du-temps"
+                  className="dash-today flex min-w-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+                >
+                  <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
+                  <span className="min-w-0">
+                    <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
+                    <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
+                      Prochain cours : {next.start}–{next.end} — {next.course.code.replace(/-/g, "")} ({next.course.title}) · {next.publicLabel || next.group} · {next.room}
+                    </span>
                   </span>
-                </span>
-              </Link>
-            )}
-
-            {/* À faire */}
-            <div className="dash-bottom-card flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]">
-              <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">À faire</span>
-              <div className="grid grid-cols-3 gap-2">
-                <Link
-                  href="/enseignant/notes"
-                  className="flex flex-col items-center justify-center rounded-md bg-[#f4f7fb] px-2 py-1.5 text-center"
-                >
-                  <span className="text-[1.125rem] font-bold text-[var(--brand)]">{data.notesASaisir}</span>
-                  <span className="text-[0.625rem] leading-tight text-[#5f7083]">Notes à saisir</span>
-                </Link>
-                <div className="flex flex-col items-center justify-center rounded-md bg-[#f4f7fb] px-2 py-1.5 text-center">
-                  <span className="text-[1.125rem] font-bold text-[#5f7083]">—</span>
-                  <span className="text-[0.625rem] leading-tight text-[#5f7083]">Absences à valider</span>
-                </div>
-                <Link
-                  href="/enseignant/messages"
-                  className="flex flex-col items-center justify-center rounded-md bg-[#f4f7fb] px-2 py-1.5 text-center"
-                >
-                  <span className="text-[1.125rem] font-bold text-[var(--brand)]">{data.messagesNonLus}</span>
-                  <span className="text-[0.625rem] leading-tight text-[#5f7083]">Messages non lus</span>
                 </Link>
               </div>
             </div>
-            </div>
-          </div>
+          )}
         </div>
 
         <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">

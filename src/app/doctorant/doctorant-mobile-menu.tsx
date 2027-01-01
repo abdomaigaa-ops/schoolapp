@@ -28,8 +28,6 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
-  const itemStyle = { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" };
-
   const fermer = useCallback(() => {
     const phone = phoneRef.current ?? document.querySelector<HTMLElement>(".phone");
     phone?.removeAttribute("inert");
@@ -117,7 +115,7 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
                 paddingBottom: "env(safe-area-inset-bottom)",
                 overflow: "hidden",
                 touchAction: "manipulation",
-                "--n": entrees.length,
+                "--n": entrees.length + 1,
               } as React.CSSProperties}
               onTouchStart={(e) => {
                 debutGlissement.current = e.touches[0].clientX;
@@ -167,13 +165,11 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
               <form
                 action={logoutAction}
                 suppressHydrationWarning
-                className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]"
-                style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
+                className="nav-list-logout relative z-10 shrink-0 px-3 py-2.5"
               >
                 <button
                   type="submit"
-                  className="flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
-                  style={itemStyle}
+                  className="tiroir-item flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
                 >
                   <IconeDeconnexion size={22} />
                   <span>Déconnexion</span>

@@ -46,3 +46,30 @@ export async function verifierAccesAnnonce(acteur: ActeurAnnonce, id: string): P
   }
   return allowed ? { ok: true, annonce } : { ok: false, status: 403 };
 }
+
+/**
+ * Épinglage d'une annonce par l'administration : présence dans l'en-tête du
+ * tableau de bord et durée de vie (pinnedUntil, null = jusqu'au dépointage).
+ * Renvoie null si l'annonce est introuvable ou annulée.
+ */
+export async function definirEpinglageAnnonce(
+  id: string,
+  pinned: boolean,
+  pinnedUntil: Date | null,
+): Promise<{ id: string; pinned: boolean; pinnedUntil: string | null } | null> {
+  const annonce = await db.announcement.findUnique({
+    where: { id },
+    select: { id: true, annule: true },
+  });
+  if (!annonce || annonce.annule) return null;
+  const mise = await db.announcement.update({
+    where: { id },
+    data: { pinned, pinnedUntil: pinned ? pinnedUntil : null },
+    select: { id: true, pinned: true, pinnedUntil: true },
+  });
+  return {
+    id: mise.id,
+    pinned: mise.pinned,
+    pinnedUntil: mise.pinnedUntil ? mise.pinnedUntil.toISOString() : null,
+  };
+}

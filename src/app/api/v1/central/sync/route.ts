@@ -167,7 +167,7 @@ const CHAMPS_DATE: Partial<Record<Entite, readonly string[]>> = {
   absence: ["date", "enregistreeLe"],
   convocation: ["date", "deadline"],
   sanction: ["date", "startDate", "endDate"],
-  annonce: ["publishedAt"],
+  annonce: ["publishedAt", "pinnedUntil"],
   appel: ["recordedAt"],
   message: ["creeLe"],
   semaine: ["dateDebut", "dateFin"],
@@ -198,6 +198,7 @@ const CHAMPS_NOMBRE: Partial<Record<Entite, readonly string[]>> = {
 const CHAMPS_BOOLEEN: Partial<Record<Entite, readonly string[]>> = {
   emploiDuTemps: ["cancelled", "modified"],
   absence: ["justified", "pending"],
+  annonce: ["pinned"],
   semaine: ["affichee"],
   periodeSurveillance: ["active"],
 };

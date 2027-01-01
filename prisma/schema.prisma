@@ -480,6 +480,10 @@ model Announcement {
   attachmentUrl  String?
   actionLabel    String?
   actionUrl      String?
+  /// Épinglée par l'administration : affichée dans l'en-tête du tableau de bord.
+  pinned         Boolean                     @default(false)
+  /// Fin de présence dans l'en-tête (null = jusqu'au dépointage).
+  pinnedUntil    DateTime?
   /// Annulée par une annulation reçue du central (conservée, masquée à l'écran).
   annule         Boolean                     @default(false)
   reads          AnnouncementRead[]
@@ -489,6 +493,7 @@ model Announcement {
   @@index([publishedAt])
   @@index([audience, publishedAt])
   @@index([program, level, group])
+  @@index([pinned, pinnedUntil])
 }
 
 model AnnouncementRead {

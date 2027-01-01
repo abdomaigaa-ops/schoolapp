@@ -158,7 +158,7 @@ export function NavDrawer({ program, semester, choixFiliereActif, choixFiliereCo
                 // Hauteur des entrées calculée selon leur nombre (étape 2).
                 // Le bas du panneau ne prend que la zone sûre : --bottom-clear
                 // ne s'applique jamais au tiroir.
-                ["--n" as string]: ENTREES_MENU.length,
+                ["--n" as string]: ENTREES_MENU.length + 1,
                 paddingBottom: "env(safe-area-inset-bottom)",
               }}
               onTouchStart={(e) => {

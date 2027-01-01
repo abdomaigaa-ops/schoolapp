@@ -4,6 +4,8 @@ import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherAssignments } from "@/lib/teacher-assignments";
 import { getSemainesAffichees } from "@/lib/semaines";
 import { EmploiDuTempsView } from "@/components/emploi-du-temps/emploi-du-temps-view";
+import { getFuseauActif } from "@/lib/fuseau";
+import { dateHeureDansFuseau } from "@/lib/calendrier";
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
@@ -23,11 +25,14 @@ export default async function TeacherSchedulePage() {
     ),
   ];
   const semaines = await getSemainesAffichees(semestres);
+  const fuseau = getFuseauActif();
+  const aujourdhui = fuseau ? dateHeureDansFuseau(new Date(), fuseau)?.date : undefined;
 
   return (
     <TeacherAppShell teacher={teacher}>
       <EmploiDuTempsView
         semaines={semaines}
+        aujourdhui={aujourdhui}
         variant="enseignant"
         apiBase="/api/v1/enseignant/emploi-du-temps"
         baseHref="/enseignant/emploi-du-temps"

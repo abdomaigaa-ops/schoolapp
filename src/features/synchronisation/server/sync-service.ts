@@ -1203,6 +1203,8 @@ async function appliquerSurTables(
         attachmentUrl: d.attachmentUrl ? String(d.attachmentUrl) : null,
         actionLabel: d.actionLabel ? String(d.actionLabel) : null,
         actionUrl: d.actionUrl ? String(d.actionUrl) : null,
+        pinned: d.pinned === true,
+        pinnedUntil: d.pinnedUntil ? new Date(d.pinnedUntil) : null,
         annule: false,
       },
       update: {
@@ -1219,6 +1221,8 @@ async function appliquerSurTables(
         attachmentUrl: d.attachmentUrl ? String(d.attachmentUrl) : null,
         actionLabel: d.actionLabel ? String(d.actionLabel) : null,
         actionUrl: d.actionUrl ? String(d.actionUrl) : null,
+        pinned: d.pinned === true,
+        pinnedUntil: d.pinnedUntil ? new Date(d.pinnedUntil) : null,
         annule: false,
       },
     });
