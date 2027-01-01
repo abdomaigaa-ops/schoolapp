@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { ensureAnnouncementSchema } from "@/lib/ensure-announcement-schema";
 import { cached } from "@/lib/cache";
-import { createNotification } from "@/lib/notifications";
 
 /** Catégories d'annonces (affichage : Urgent · Examens · Information). */
 export type AnnouncementCategory = "URGENT" | "EXAMENS" | "INFORMATION";
@@ -380,6 +379,9 @@ export async function markAllAnnouncementsRead(student: {
  * Crée la notification de cloche pour une nouvelle annonce urgente.
  * À appeler par le logiciel de gestion lors de la publication.
  */
+/** Taille d'un lot d'écriture des notifications d'annonce urgente. */
+export const ANNONCE_URGENTE_LOT_MAX = 1000;
+
 export async function notifyUrgentAnnouncement(announcementId: string): Promise<void> {
   const ann = await db.announcement.findUnique({
     where: { id: announcementId },
@@ -390,19 +392,32 @@ export async function notifyUrgentAnnouncement(announcementId: string): Promise<
   if (ann.program) where.program = ann.program;
   if (ann.level) where.level = ann.level;
   if (ann.group) where.group = ann.group;
-  const students = await db.student.findMany({ where });
+  // Identifiants seuls : jamais Student en entier (20 000 étudiants).
+  const students = await db.student.findMany({ where, select: { id: true } });
   // Pour une annonce sans ciblage, tous les étudiants sont concernés.
-  const recipients = students;
-  if (recipients.length === 0) return;
-  for (const s of recipients) {
-    await createNotification({
-      studentId: s.id,
-      type: "ANNONCE_URGENTE",
-      title: "Annonce urgente",
-      body: ann.title,
-      link: "/annonces",
-      important: true,
-      dedupeKey: `annonce-urgente:${announcementId}:${s.id}`,
+  if (students.length === 0) return;
+  // Écriture par lots : une seule requête de création et une de compteur par lot,
+  // au lieu de deux requêtes par étudiant.
+  for (let debut = 0; debut < students.length; debut += ANNONCE_URGENTE_LOT_MAX) {
+    const lot = students.slice(debut, debut + ANNONCE_URGENTE_LOT_MAX);
+    const crees = await db.notification.createManyAndReturn({
+      data: lot.map((s) => ({
+        studentId: s.id,
+        type: "ANNONCE_URGENTE",
+        title: "Annonce urgente",
+        body: ann.title,
+        link: "/annonces",
+        important: true,
+        dedupeKey: `annonce-urgente:${announcementId}:${s.id}`,
+      })),
+      select: { studentId: true },
+      skipDuplicates: true,
+    });
+    const idsCrees = crees.map((n) => n.studentId);
+    if (idsCrees.length === 0) continue;
+    await db.student.updateMany({
+      where: { id: { in: idsCrees } },
+      data: { unreadNotifs: { increment: 1 } },
     });
   }
 }
