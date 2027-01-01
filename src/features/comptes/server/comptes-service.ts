@@ -18,6 +18,9 @@ export async function getTentativeConnexion(key: string): Promise<{ count: numbe
   return attempts.get(key) ?? null;
 }
 
+/** Au-delà de cette durée sans mise à jour, une ligne non verrouillée est purgée (identifiants inconnus). */
+export const FENETRE_TENTATIVE_MS = 24 * 60 * 60 * 1000;
+
 export async function enregistrerTentativeConnexion(key: string, count: number, until: number): Promise<void> {
   if (db.loginAttempt?.upsert) {
     await db.loginAttempt.upsert({
@@ -25,6 +28,22 @@ export async function enregistrerTentativeConnexion(key: string, count: number, 
       create: { key, count, until: until > 0 ? new Date(until) : null },
       update: { count, until: until > 0 ? new Date(until) : null },
     });
+    // Plafond des lignes : un identifiant inconnu essayé crée une ligne ; on purge
+    // les verrous expirés et les lignes non verrouillées anciennes des autres clés.
+    if (db.loginAttempt.deleteMany) {
+      const maintenant = new Date();
+      await db.loginAttempt
+        .deleteMany({
+          where: {
+            key: { not: key },
+            OR: [
+              { until: { lt: maintenant } },
+              { until: null, updatedAt: { lt: new Date(maintenant.getTime() - FENETRE_TENTATIVE_MS) } },
+            ],
+          },
+        })
+        .catch(() => {});
+    }
   } else {
     attempts.set(key, { count, until });
   }
