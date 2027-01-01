@@ -1156,6 +1156,13 @@ export type ListMailOptions = {
   limite?: number;
 };
 
+/** Plafond des fils chargés pour un acteur (les plus récents d'abord). */
+export const MAIL_FILS_MAX = 500;
+/** Plafond de l'annuaire des interlocuteurs d'un enseignant. */
+export const MAIL_ANNUAIRE_MAX = 500;
+/** Nombre de messages candidats examinés pour vérifier l'accès à un fichier. */
+export const MAIL_FICHIER_CANDIDATS_MAX = 100;
+
 async function chargerFilsActeur(
   acteur: Pick<Acteur, "role" | "id">,
   sel: SelectionInterne,
@@ -1164,7 +1171,8 @@ async function chargerFilsActeur(
   const convs = (await db.conversation.findMany({
     where,
     include: INCLUDE_FIL,
-    orderBy: [{ lastMessageAt: "desc" }],
+    orderBy: [{ lastMessageAt: "desc" }, { id: "desc" }],
+    take: MAIL_FILS_MAX,
   })) as unknown as ConvChargee[];
   const ctx = await chargerIdentites(convs);
   const maintenant = new Date();
@@ -2049,6 +2057,8 @@ export async function annuaireMail(teacherId: string, q?: string | null): Promis
       student: { select: { id: true, firstName: true, lastName: true, studentNumber: true } },
       conversation: { select: { id: true } },
     },
+    orderBy: [{ student: { lastName: "asc" } }, { student: { firstName: "asc" } }, { id: "asc" }],
+    take: MAIL_ANNUAIRE_MAX,
   });
   const recherche = q ? normaliser(q) : "";
   const encadres = rows
@@ -2188,16 +2198,17 @@ export async function fichierAccessible(acteur: Pick<Acteur, "role" | "id">, fic
   const f = await db.fichierMessage.findUnique({ where: { id: fichierId }, select: { uploadedPar: true } });
   if (!f) return false;
   if (f.uploadedPar === `${acteur.role}:${acteur.id}`) return true;
-  const convs = await db.conversation.findMany({
-    where: acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id },
-    include: { messages: { select: { piecesJointes: true } } },
+  // Recherche ciblée par l'identifiant du fichier dans la pièce jointe JSON,
+  // limitée aux conversations de l'acteur ; plus de balayage de tous les messages.
+  const candidats = await db.message.findMany({
+    where: {
+      piecesJointes: { contains: fichierId },
+      conversation: acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id },
+    },
+    select: { piecesJointes: true },
+    take: MAIL_FICHIER_CANDIDATS_MAX,
   });
-  for (const c of convs) {
-    for (const m of c.messages) {
-      if (parsePieces(m.piecesJointes).some((p) => p.id === fichierId)) return true;
-    }
-  }
-  return false;
+  return candidats.some((m) => parsePieces(m.piecesJointes).some((p) => p.id === fichierId));
 }
 
 export { estDossierMail, normaliserDossier, estLibelleMail, normaliserLibelle };
