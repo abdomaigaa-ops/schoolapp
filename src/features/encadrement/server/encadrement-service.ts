@@ -259,7 +259,8 @@ export async function getEncadrementDetail(
   const r = await db.encadrement.findFirst({
     where: { id: encadrementId, OR: [{ teacherId }, { membres: { some: { teacherId } } }] },
     include: {
-      student: true,
+      // Identité et formation seules : jamais passwordHash ni le reste de Student.
+      student: { select: { id: true, studentNumber: true, lastName: true, firstName: true, program: true } },
       conversation: true,
       membres: { include: { teacher: { select: { id: true, firstName: true, lastName: true } } } },
       reunions: { orderBy: [{ date: "asc" }, { debut: "asc" }] },
@@ -485,7 +486,7 @@ export async function createReunion(
 ): Promise<ReunionView> {
   const enc = await db.encadrement.findFirst({
     where: { id: encadrementId, OR: [{ teacherId }, { membres: { some: { teacherId } } }] },
-    include: { student: true, membres: true, teacher: { select: { firstName: true, lastName: true } } },
+    include: { student: { select: { firstName: true, lastName: true } }, membres: true, teacher: { select: { firstName: true, lastName: true } } },
   });
   if (!enc) throw new ErreurApi(404, "ENCADREMENT_INTROUVABLE", "Cet encadré n'existe plus.");
 
@@ -570,7 +571,7 @@ export async function updateReunion(
   const reunion = await db.reunionEncadrement.findUnique({
     where: { id: reunionId },
     include: {
-      encadrement: { include: { student: true, membres: true, teacher: { select: { firstName: true, lastName: true } } } },
+      encadrement: { include: { student: { select: { firstName: true, lastName: true } }, membres: true, teacher: { select: { firstName: true, lastName: true } } } },
     },
   });
   if (!reunion) throw new ErreurApi(404, "REUNION_INTROUVABLE", "Cette réunion n'existe plus.");
@@ -643,7 +644,7 @@ export async function repondreReunion(
   }
   const reunion = await db.reunionEncadrement.findUnique({
     where: { id: reunionId },
-    include: { encadrement: { include: { student: true } } },
+    include: { encadrement: { include: { student: { select: { firstName: true, lastName: true } } } } },
   });
   if (!reunion) throw new ErreurApi(404, "REUNION_INTROUVABLE", "Cette réunion n'existe plus.");
   if (reunion.encadrement.studentId !== studentId) {
