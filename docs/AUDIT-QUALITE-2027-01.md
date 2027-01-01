@@ -51,7 +51,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | ID | Niveau | Constat | Preuve | État |
 |---|---|---|---|---|
 | P1 | Majeur | Pas de configuration du pool Prisma ni de délais (`connection_limit`, `pool_timeout`, `statement_timeout`). | `src/lib/db.ts:5` (`new PrismaClient()`) | À faire |
-| P2 | Majeur | Pagination quasi absente : 123 appels `findMany(` dans `src`, 35 occurrences de `take:`/`skip:` au total. Listes notes, surveillances, messagerie, notifications, encadrement à inventorier. | Inventaire fait : 113 `findMany` sans `take` dans 28 fichiers. **En cours** — branche `audit/pagination` : file sortante `/api/v1/central/sortant` paginée par curseur (limite 1-1000, défaut 200, test base réelle). Restent messagerie, notes, absences, planning, encadrement, support, surveillances |
+| P2 | Majeur | Pagination quasi absente : 123 appels `findMany(` dans `src`, 35 occurrences de `take:`/`skip:` au total. Listes notes, surveillances, messagerie, notifications, encadrement à inventorier. | Inventaire fait : 113 `findMany` sans `take` dans 28 fichiers. **En cours** — `audit/pagination` (file sortante paginée par curseur), `fix/notes-feuilles-n-plus-1` (N+1 des feuilles enseignant supprimé), `fix/etudiants-colonnes-minimales` (identité seule, plus de `passwordHash` en liste). Restent messagerie, absences, planning, encadrement, support, surveillances |
 | P3 | Majeur | `docs/CHARGE-HYPOTHESES.md` vise 50 / 200 / 500+ utilisateurs, pas 20 000 étudiants ; aucune mesure n'a été exécutée (le document le dit lui-même). | `docs/CHARGE-HYPOTHESES.md:8-20, 37` | À réviser et mesurer |
 | P4 | Majeur | CI « captures » : démarre le serveur, installe Playwright, mais ne lance aucune spec ; téléverse un dossier `captures/` vide. La recette 3 espaces n'est donc pas vérifiée en CI. | `.github/workflows/harmonisation-ci.yml`, job `captures` | **Corrigé et poussé** — branche `ci/captures-playwright`, commit `d608656` (après ajout du scope `workflow`). Le job suit le protocole de `captures-espaces.yml` : seed UAM, mots de passe éphémères masqués, Playwright 375/1456, contrôle ≥ 40 captures |
 | P5 | Mineur | `tests/ui-overflow.test.ts` : 200 contrôles déclarés en `it.todo`, fichier ignoré. | `tests/ui-overflow.test.ts:60-64` | À remplacer par les specs Playwright |
@@ -87,6 +87,8 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `test/matrice-responsive` | D3 : matrice responsive 17 tailles × 3 espaces, mouvement réduit, texte agrandi, tableau de couverture | `tsc`, build, `playwright test --list` (53 tests) |
 | `fix/connexion-limite-ip` | S5 (partiel) + S7 : limite par IP (20 échecs / 10 min), `randomInt` | `tsc`, build, 20 tests ciblés (3 nouveaux) |
 | `audit/pagination` | P2 (début) : file sortante paginée par curseur (`listerPageSortante`), route `GET /api/v1/central/sortant` avec `limite`/`apres`, 400 explicites, OpenAPI, 4 tests base réelle | `tsc`, build, `pagination-file-sortante-db` + `sync-db` (56 tests) |
+| `fix/notes-feuilles-n-plus-1` | P2 : `getFeuillesEnseignant` ne fait plus une requête complète par feuille ; un seul `groupBy` par évaluation, repli liste JSON legacy, 2 tests | `tsc`, build, 47 tests notes/sync |
+| `fix/etudiants-colonnes-minimales` | P2 : listes notes, registre de surveillance, doctorant ne chargent plus `Student` en entier (`passwordHash` compris) mais un `select` d'identité, 1 test de régression | `tsc`, build, 49 tests liés |
 
 ## 4. Travaux suivants (ordre prévu)
 
