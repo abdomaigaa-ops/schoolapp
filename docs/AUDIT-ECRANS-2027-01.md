@@ -1,7 +1,7 @@
 # Audit des écrans des trois espaces (hors messagerie) — janvier 2027
 
-État : **constats livrés**, corrections par lots sur branches dédiées (aucune
-fusion dans `main` sans accord).
+État : **constats livrés**, lots E-L1 à E-L3 corrigés sur branches dédiées
+(aucune fusion dans `main` sans accord) ; E4 reste ouvert (mineur).
 Toutes les références `fichier:ligne` sont prises sur `main` = `e68687e`.
 Aucune mesure de charge n'est affirmée : seules les lectures de code et des
 recherches reproductibles (commandes citées) fondent ce rapport.
@@ -105,4 +105,4 @@ inchangé au prochain chargement). Sévérité mineure.
 |---|---|---|---|
 | E-L1 | E1 — Échap et nom accessible sur les dialogues restants | `fix/dialogues-echap-restants` (`ea3e909`) | **Corrigé** — `reunion-form.tsx` : écouteur `keydown` actif uniquement quand `confirmLeave` est vrai, Échap ferme la confirmation ; `mail-thread-screen.tsx` : Échap ferme la modale « Tout télécharger » (`modalToutTelecharger`), la modale porte `aria-labelledby="mail-tout-telecharger-titre"` vers son titre ; `tests/dialogues-echap-restants.test.ts` (4 tests) ; tsc, 16 tests dialogues/messagerie/frontières et `next build` verts |
 | E-L2 | E2 — signaler l'échec du chargement des statistiques de cours | `fix/notes-stats-echec-visible` (`b575101`) | **Corrigé** — `notes-view.tsx` et `notes-modules-view.tsx` : état `statsErreur` remis à zéro avant chaque chargement, l'échec de `courseStatsAction` affiche « Impossible de charger les statistiques. Réessayez. » dans la fiche (`role="alert"`) au lieu d'une fiche vide ; `tests/notes-stats-echec-visible.test.ts` (8 tests) ; tsc, 20 tests notes/frontières/gardes et `next build` verts |
-| E-L3 | E3 — signaler l'échec du rafraîchissement du dossier documents (doctorant) | à créer | à faire |
+| E-L3 | E3 — signaler l'échec du rafraîchissement du dossier documents (doctorant) | `fix/documents-rafraichir-echec` (`abcc6ce`) | **Corrigé** — `documents-view.tsx` (doctorant) : état `erreurRafraichir`, `rafraichir` distingue succès (`setData` + efface l'erreur) et échec (`setErreurRafraichir(res.message || "Impossible d'actualiser la liste des documents. Réessayez.")`) ; message affiché avec `role="alert"` et bouton « Réessayer » ; `tests/documents-rafraichir-echec.test.ts` (3 tests) ; tsc, 16 tests documents/messagerie/frontières et `next build` verts |
