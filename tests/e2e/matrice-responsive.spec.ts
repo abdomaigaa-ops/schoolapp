@@ -123,7 +123,7 @@ for (const role of Object.keys(ECRANS) as Role[]) {
       const debordements: string[] = [];
       for (const route of ECRANS[role]) {
         await page.goto(route);
-        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
         if (new URL(page.url()).pathname.startsWith("/connexion")) {
           debordements.push(`${route} : redirigé vers la connexion`);
           continue;
@@ -144,7 +144,7 @@ test("mouvement réduit (prefers-reduced-motion) — accueil étudiant sans déb
   await page.setViewportSize({ width: 375, height: 812 });
   await connecter(page, "student");
   await page.goto("/tableau-de-bord");
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
   const d = await debordement(page);
   expect(d.scrollWidth).toBeLessThanOrEqual(d.innerWidth + 1);
   await expect(page.locator("main, [role='main'], body").first()).toBeVisible();
@@ -155,7 +155,7 @@ test("texte agrandi à 200 % — accueil étudiant sans débordement", async ({ 
   await page.setViewportSize({ width: 375, height: 812 });
   await connecter(page, "student");
   await page.goto("/tableau-de-bord");
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });

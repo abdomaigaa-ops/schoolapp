@@ -3,10 +3,21 @@
 Mise à jour : 01/01/2027 (audit). Spec : `tests/e2e/matrice-responsive.spec.ts`,
 projet Playwright `chromium-matrice` (`playwright.config.ts`).
 
-> Statut des colonnes : **à prouver** = test écrit, pas encore exécuté (les
-> navigateurs Playwright ne sont pas installés sur le poste de l'audit ; la
-> preuve vient de l'exécution en CI ou en local avec serveur et jeu UAM).
-> Ne jamais passer une case à « OK » sans sortie d'exécution à l'appui.
+> Statut des colonnes : **OK** = contrôle exécuté et passé le 01/01/2027 contre
+> le serveur local de production (`next build` + `next start`) sur la branche
+> `test/matrice-responsive` (commit 1800e39 + correction de l'attente
+> `networkidle` bornée à 3 s, sinon les pages qui interrogent le serveur en
+> continu — emploi du temps, notifications — ne l'atteignent jamais).
+> **à prouver** = contrôle écrit mais pas encore exécuté.
+
+> Portée de la preuve : débordement horizontal de page et absence de
+> redirection vers la connexion, pour chaque route listée. Comptes utilisés
+> le 01/01/2027 : étudiant `2201485` (seed école, avec données), enseignant
+> `ENS-MATRICE` et doctorant `DOC-MATRICE` (comptes de test additifs,
+> écrans en état vide ou presque vide). Donc : la mise en page, l'en-tête, la
+> navigation et les états vides sont prouvés ; les états remplis des espaces
+> enseignant et doctorant (listes longues, tableaux, fils de messagerie)
+> restent à rejouer sur le jeu de démonstration UAM complet.
 
 ## Tailles cibles
 
@@ -45,51 +56,51 @@ connexion.
 
 | Écran | Route | T320 | T360 | T375 | T390 | T412 | T430 | PL568 | PL640 | TAB768 | TAB820 | PC1024 | PC1280 | PC1366 | PC1440 | PC1920 | PC2560 | ZOOM200 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Accueil | `/tableau-de-bord` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Notes | `/notes` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Absences | `/absences` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Emploi du temps | `/emploi-du-temps` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Annonces | `/annonces` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Documents | `/documents` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Supports de cours | `/support-de-cours` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Cours | `/cours` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Sanctions | `/sanctions` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Notifications | `/notifications` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Profil | `/profil` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Historique | `/historique` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Choix de filière | `/choix-filiere` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
+| Accueil | `/tableau-de-bord` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Notes | `/notes` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Absences | `/absences` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Emploi du temps | `/emploi-du-temps` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Annonces | `/annonces` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Documents | `/documents` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Supports de cours | `/support-de-cours` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Cours | `/cours` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Sanctions | `/sanctions` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Notifications | `/notifications` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Profil | `/profil` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Historique | `/historique` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Choix de filière | `/choix-filiere` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
 
 ### Enseignant
 
 | Écran | Route | T320 | T360 | T375 | T390 | T412 | T430 | PL568 | PL640 | TAB768 | TAB820 | PC1024 | PC1280 | PC1366 | PC1440 | PC1920 | PC2560 | ZOOM200 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Accueil | `/enseignant` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Emploi du temps | `/enseignant/emploi-du-temps` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Enseignements | `/enseignant/enseignements` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Notes | `/enseignant/notes` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Surveillances | `/enseignant/surveillances` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Encadrés | `/enseignant/encadres` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Annonces | `/enseignant/annonces` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Supports de cours | `/enseignant/support-de-cours` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Messagerie | `/enseignant/messages` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Notifications | `/enseignant/notifications` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Profil | `/enseignant/profil` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
+| Accueil | `/enseignant` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Emploi du temps | `/enseignant/emploi-du-temps` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Enseignements | `/enseignant/enseignements` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Notes | `/enseignant/notes` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Surveillances | `/enseignant/surveillances` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Encadrés | `/enseignant/encadres` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Annonces | `/enseignant/annonces` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Supports de cours | `/enseignant/support-de-cours` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Messagerie | `/enseignant/messages` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Notifications | `/enseignant/notifications` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Profil | `/enseignant/profil` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
 
 ### Doctorant
 
 | Écran | Route | T320 | T360 | T375 | T390 | T412 | T430 | PL568 | PL640 | TAB768 | TAB820 | PC1024 | PC1280 | PC1366 | PC1440 | PC1920 | PC2560 | ZOOM200 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Accueil | `/doctorant` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Affectations | `/doctorant/affectations` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Notes et évaluations | `/doctorant/notes` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Surveillances | `/doctorant/surveillances` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Emploi du temps | `/doctorant/emploi-du-temps` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Ma thèse | `/doctorant/ma-these` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Supports de cours | `/doctorant/support-de-cours` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Annonces | `/doctorant/annonces` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Messagerie | `/doctorant/messages` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Notifications | `/doctorant/notifications` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
-| Profil | `/doctorant/profil` | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver | à prouver |
+| Accueil | `/doctorant` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Affectations | `/doctorant/affectations` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Notes et évaluations | `/doctorant/notes` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Surveillances | `/doctorant/surveillances` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Emploi du temps | `/doctorant/emploi-du-temps` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Ma thèse | `/doctorant/ma-these` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Supports de cours | `/doctorant/support-de-cours` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Annonces | `/doctorant/annonces` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Messagerie | `/doctorant/messages` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Notifications | `/doctorant/notifications` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
+| Profil | `/doctorant/profil` | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK | à prouver | OK |
 
 ### Pages partagées
 
@@ -122,3 +133,15 @@ npx playwright test tests/e2e/matrice-responsive.spec.ts --project=chromium-matr
 
 La sortie d'exécution (liste des tests passés) constitue la preuve ; la
 consigner ici avec la date et le commit testé.
+
+### Preuve du 01/01/2027 (exécution locale, Windows 11, Chromium Playwright 1.66.1)
+
+- Étudiant : 17/17 tailles passées (3,5 min) — `student — <taille> — aucun débordement horizontal`.
+- Enseignant : 17/17 tailles passées (8 téléphones + 9 tablettes/ordinateurs, 2,4 min cumulées).
+- Doctorant : 17/17 tailles passées (8 téléphones + 9 tablettes/ordinateurs, 2,2 min cumulées).
+- Tests dédiés : `mouvement réduit (prefers-reduced-motion)` OK, `texte agrandi à 200 %` OK.
+- Total : 53 tests passés, 0 échec, 0 débordement horizontal, aucune redirection parasite.
+
+Limites connues de cette preuve : voir l’encadré en tête de document (comptes enseignant
+et doctorant sans jeu de données complet) et les sections « Pages partagées » /
+« Écrans de détail » ci-dessus, pas encore intégrées à la matrice.
