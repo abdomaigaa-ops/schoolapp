@@ -27,7 +27,7 @@ export default async function TeacherMessagesPage({
   const q = premier(sp.q).trim().slice(0, 80);
   const acteur = { role: "enseignant" as const, id: teacher.id };
   const [correspondants, counters] = await Promise.all([
-    listCorrespondants(acteur, { dossier: "reception" }),
+    listCorrespondants(acteur, { dossier: "reception", q: q || undefined }),
     getDossiers(acteur),
   ]);
 
@@ -40,6 +40,7 @@ export default async function TeacherMessagesPage({
             dossier="reception"
             libelle={null}
             correspondants={correspondants.donnees}
+            pagination={correspondants.pagination}
             brouillons={null}
             counters={counters}
             userId={teacher.id}

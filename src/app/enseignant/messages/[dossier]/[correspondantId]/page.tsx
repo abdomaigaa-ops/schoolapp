@@ -36,9 +36,9 @@ export default async function TeacherMailCorrespondantPage({
 
   const acteur = { role: "enseignant" as const, id: teacher.id };
   const [list, counters, correspondants] = await Promise.all([
-    listMessagesCorrespondant(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId }),
+    listMessagesCorrespondant(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId, q: q || undefined }),
     getDossiers(acteur),
-    listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
+    listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined, q: q || undefined }),
   ]);
 
   const corr = correspondants.donnees.find((c) => c.id === correspondantId);

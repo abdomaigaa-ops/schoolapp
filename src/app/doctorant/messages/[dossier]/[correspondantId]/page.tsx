@@ -34,9 +34,9 @@ export default async function DoctorantMailCorrespondantPage({
   const q = premier(sp.q).trim().slice(0, 80);
   const acteur = { role: "etudiant" as const, id: student.id };
   const [list, counters, correspondants] = await Promise.all([
-    listMessagesCorrespondant(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId }),
+    listMessagesCorrespondant(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId, q: q || undefined }),
     getDossiers(acteur),
-    listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
+    listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined, q: q || undefined }),
   ]);
   const corr = correspondants.donnees.find((c) => c.id === correspondantId);
   const first = list.donnees[0];

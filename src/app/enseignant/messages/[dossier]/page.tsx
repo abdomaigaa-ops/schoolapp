@@ -59,7 +59,7 @@ export default async function TeacherMailDossierPage({
     getDossiers(acteur),
     dossier === "brouillons" && !libelle
       ? Promise.resolve(null)
-      : listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
+      : listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined, q: q || undefined }),
   ]);
 
   let brouillons: MailBrouillonsResponse | null = null;
@@ -81,6 +81,7 @@ export default async function TeacherMailDossierPage({
           dossier={dossier}
           libelle={libelle}
           correspondants={(correspondants?.donnees ?? []) as MailCorrespondantView[]}
+          pagination={correspondants?.pagination ?? null}
           brouillons={null}
           counters={counters}
           userId={teacher.id}

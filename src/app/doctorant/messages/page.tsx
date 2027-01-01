@@ -26,7 +26,7 @@ export default async function DoctorantMessagesPage({
   const q = premier(sp.q).trim().slice(0, 80);
   const acteur = { role: "etudiant" as const, id: student.id };
   const [correspondants, counters] = await Promise.all([
-    listCorrespondants(acteur, { dossier: "reception" }),
+    listCorrespondants(acteur, { dossier: "reception", q: q || undefined }),
     getDossiers(acteur),
   ]);
   return (
@@ -38,6 +38,7 @@ export default async function DoctorantMessagesPage({
             dossier="reception"
             libelle={null}
             correspondants={correspondants.donnees}
+            pagination={correspondants.pagination}
             brouillons={null}
             counters={counters}
             userId={student.id}

@@ -24,6 +24,7 @@ import type {
   MailFiltre,
   MailLibelleId,
   MailListResponse,
+  MailMessagesResponse,
   MailMode,
   MailThreadView,
 } from "../domain/mail";
@@ -193,6 +194,20 @@ export const api = {
     if (params.limite) p.set("limite", String(params.limite));
     const qs = p.toString();
     return appelApi<MailCorrespondantsResponse>(`/messages/correspondants${qs ? `?${qs}` : ""}`);
+  },
+  /** Messages échangés avec un correspondant ; `curseur` = dernier id reçu pour la page suivante. */
+  messagesCorrespondant(correspondantId: string, params: MailListParams = {}) {
+    const p = new URLSearchParams();
+    if (params.libelle) p.set("libelle", params.libelle);
+    else if (params.dossier && params.dossier !== "reception") p.set("dossier", params.dossier);
+    if (params.filtre) p.set("filtre", params.filtre);
+    if (params.q) p.set("q", params.q);
+    if (params.curseur) p.set("curseur", params.curseur);
+    if (params.limite) p.set("limite", String(params.limite));
+    const qs = p.toString();
+    return appelApi<MailMessagesResponse>(
+      `/messages/correspondants/${encodeURIComponent(correspondantId)}/messages${qs ? `?${qs}` : ""}`,
+    );
   },
   fil(id: string, params: MailListParams = {}) {
     const p = new URLSearchParams();

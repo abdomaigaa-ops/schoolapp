@@ -73,19 +73,24 @@ export function MailThreadsScreen({
   const [tousAffiches, setTousAffiches] = useState(false);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [actionEnCours, setActionEnCours] = useState(false);
+  const [chargementSuite, setChargementSuite] = useState(false);
   const LIMITE_LISTE = 5;
 
   useEffect(() => {
     setList(initialList);
   }, [initialList]);
 
+  // La recherche de l'URL est déjà appliquée par le serveur (list.q) : on ne
+  // refiltre pas les lignes reçues, sinon on masquerait les correspondances
+  // trouvées dans le corps des messages.
+  const qServeur = (list.q ?? "").trim().toLowerCase();
   const messagesFiltres = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    if (!needle) return list.donnees;
+    if (!needle || needle === qServeur) return list.donnees;
     return list.donnees.filter((m) =>
       `${m.objet} ${m.apercu} ${m.expediteur.nom}`.toLowerCase().includes(needle),
     );
-  }, [list.donnees, search]);
+  }, [list.donnees, search, qServeur]);
 
   const rechercheActive = search.trim().length > 0;
   const messagesVisibles =
@@ -93,10 +98,11 @@ export function MailThreadsScreen({
   const autresMasques = messagesFiltres.length - messagesVisibles.length;
 
   const totalNonLus = list.donnees.filter((m) => m.non_lu).length;
+  const totalMessages = Math.max(list.pagination.total, list.donnees.length);
   const sousTitre =
     totalNonLus > 0
-      ? `${pluriel(list.donnees.length, "message", "messages")} · ${totalNonLus} non lu${totalNonLus > 1 ? "s" : ""}`
-      : pluriel(list.donnees.length, "message", "messages");
+      ? `${pluriel(totalMessages, "message", "messages")} · ${totalNonLus} non lu${totalNonLus > 1 ? "s" : ""}`
+      : pluriel(totalMessages, "message", "messages");
 
   const titreDossier = libelle ? libelleMailLabel(libelle, basePath) : DOSSIER_LABEL[dossier];
   const retourDossier = `${basePath}/${libelle ? "reception" : dossier}${libelle ? `?libelle=${libelle}` : ""}`;
@@ -123,6 +129,32 @@ export function MailThreadsScreen({
 
   async function rafraichirListe() {
     router.refresh();
+  }
+
+  async function chargerSuiteMessages() {
+    const suivant = list.pagination.suivant;
+    if (!suivant || chargementSuite) return;
+    setChargementSuite(true);
+    const res = await api.messagesCorrespondant(correspondant.id, {
+      dossier,
+      libelle: libelle ?? undefined,
+      q: list.q || undefined,
+      curseur: suivant,
+    });
+    setChargementSuite(false);
+    if (!res.ok) {
+      setToast(res.message || "Impossible de charger la suite des messages.");
+      return;
+    }
+    setList((prev) => {
+      const vus = new Set(prev.donnees.map((m) => m.id));
+      return {
+        ...prev,
+        donnees: [...prev.donnees, ...res.data.donnees.filter((m) => !vus.has(m.id))],
+        pagination: res.data.pagination,
+      };
+    });
+    setTousAffiches(true);
   }
 
   async function supprimerFilDefinitif(filId: string) {
@@ -383,6 +415,18 @@ export function MailThreadsScreen({
                   {tousAffiches
                     ? "Afficher moins de messages"
                     : `Voir les ${autresMasques} autre${autresMasques > 1 ? "s" : ""} message${autresMasques > 1 ? "s" : ""}`}
+                </button>
+              </div>
+            ) : null}
+            {list.pagination.suivant ? (
+              <div className="mailListMore">
+                <button
+                  type="button"
+                  className="mailReplyBtn"
+                  disabled={chargementSuite}
+                  onClick={() => void chargerSuiteMessages()}
+                >
+                  {chargementSuite ? "Chargement…" : "Afficher plus de messages"}
                 </button>
               </div>
             ) : null}

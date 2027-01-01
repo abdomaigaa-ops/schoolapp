@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IconBack, IconCompose, IconMail, IconSearch, IconTrash } from "./icons";
 import { UiSelect } from "@/components/ui-select";
 import { MailRail } from "./mail-folder-nav";
@@ -38,6 +38,7 @@ export function MailCorrespondentsScreen({
   dossier,
   libelle,
   correspondants,
+  pagination = null,
   brouillons,
   counters,
   userId,
@@ -47,6 +48,7 @@ export function MailCorrespondentsScreen({
   dossier: MailDossierId;
   libelle: MailLibelleId | null;
   correspondants: MailCorrespondantView[];
+  pagination?: { total: number; suivant: string | null } | null;
   brouillons: MailRowView[] | null;
   counters: MailCounters;
   userId: string;
@@ -58,24 +60,65 @@ export function MailCorrespondentsScreen({
   const [type, setType] = useState<TypeFiltre>("tous");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [viderEnCours, setViderEnCours] = useState(false);
+  const [liste, setListe] = useState(correspondants);
+  const [suivant, setSuivant] = useState<string | null>(pagination?.suivant ?? null);
+  const [totalCorrespondants, setTotalCorrespondants] = useState(
+    pagination?.total ?? correspondants.length,
+  );
+  const [chargementSuite, setChargementSuite] = useState(false);
+  const [erreurSuite, setErreurSuite] = useState<string | null>(null);
+
+  useEffect(() => {
+    setListe(correspondants);
+    setSuivant(pagination?.suivant ?? null);
+    setTotalCorrespondants(pagination?.total ?? correspondants.length);
+  }, [correspondants, pagination]);
 
   const estBrouillons = dossier === "brouillons" && !libelle;
   const titre = libelle ? libelleMailLabel(libelle, basePath) : DOSSIER_LABEL[dossier];
 
   const totalNonLus = useMemo(
-    () => correspondants.reduce((acc, c) => acc + c.non_lus, 0),
-    [correspondants],
+    () => liste.reduce((acc, c) => acc + c.non_lus, 0),
+    [liste],
   );
 
+  // La recherche initiale (URL) est déjà appliquée côté serveur : ne pas la
+  // refiltrer localement, sinon les correspondances trouvées dans le corps
+  // des messages seraient masquées.
+  const qServeur = initialSearch.trim().toLowerCase();
   const correspondantsFiltres = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return correspondants
+    const filtrerTexte = needle.length > 0 && needle !== qServeur;
+    return liste
       .filter((c) => (type === "tous" ? true : c.type === type))
       .filter((c) => {
-        if (!needle) return true;
+        if (!filtrerTexte) return true;
         return `${c.nom} ${c.dernier_objet} ${c.apercu}`.toLowerCase().includes(needle);
       });
-  }, [correspondants, type, search]);
+  }, [liste, type, search, qServeur]);
+
+  async function chargerSuiteCorrespondants() {
+    if (!suivant || chargementSuite) return;
+    setChargementSuite(true);
+    setErreurSuite(null);
+    const res = await api.correspondants({
+      dossier,
+      libelle: libelle ?? undefined,
+      q: initialSearch.trim() || undefined,
+      curseur: suivant,
+    });
+    setChargementSuite(false);
+    if (!res.ok) {
+      setErreurSuite(res.message || "Impossible de charger la suite des correspondants.");
+      return;
+    }
+    setListe((prev) => {
+      const vus = new Set(prev.map((c) => c.id));
+      return [...prev, ...res.data.donnees.filter((c) => !vus.has(c.id))];
+    });
+    setSuivant(res.data.pagination.suivant);
+    setTotalCorrespondants(res.data.pagination.total);
+  }
 
   const brouillonsFiltres = useMemo(() => {
     if (!brouillons) return [];
@@ -87,8 +130,8 @@ export function MailCorrespondentsScreen({
   const sousTitre = estBrouillons
     ? pluriel(brouillons?.length ?? 0, "brouillon", "brouillons")
     : totalNonLus > 0
-      ? `${pluriel(correspondants.length, "correspondant", "correspondants")} · ${totalNonLus} non lu${totalNonLus > 1 ? "s" : ""}`
-      : pluriel(correspondants.length, "correspondant", "correspondants");
+      ? `${pluriel(totalCorrespondants, "correspondant", "correspondants")} · ${totalNonLus} non lu${totalNonLus > 1 ? "s" : ""}`
+      : pluriel(totalCorrespondants, "correspondant", "correspondants");
 
   const retourMessagerie = `${basePath}/${dossier}${libelle ? `?libelle=${libelle}` : ""}`;
 
@@ -287,6 +330,23 @@ export function MailCorrespondentsScreen({
                 })}
               </ul>
             )}
+            {!estBrouillons && suivant ? (
+              <div className="mailListMore">
+                <button
+                  type="button"
+                  className="mailReplyBtn"
+                  disabled={chargementSuite}
+                  onClick={() => void chargerSuiteCorrespondants()}
+                >
+                  {chargementSuite ? "Chargement…" : "Afficher plus de correspondants"}
+                </button>
+              </div>
+            ) : null}
+            {erreurSuite ? (
+              <p className="mailFieldError" role="alert">
+                {erreurSuite}
+              </p>
+            ) : null}
           </div>
 
           <Link href={`${basePath}/nouveau`} className="mailFab mailFabInContent" aria-label="Nouveau message">
