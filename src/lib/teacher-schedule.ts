@@ -111,6 +111,48 @@ export function dateOfSlot(
   return monday ? addDays(monday, day - 1) : null;
 }
 
+export type SemaineAffichee = { numero: number; dateDebut: string; dateFin: string };
+
+/**
+ * Semaine ouverte par défaut : celle qui contient aujourd'hui parmi les
+ * semaines reçues du central, sinon la première reçue ; repli sur le
+ * calendrier configuré (semaine courante), sinon 1.
+ */
+export function semaineParDefaut(
+  semaines: ReadonlyArray<SemaineAffichee> | undefined,
+  aujourdhui: Date,
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
+): number {
+  if (semaines && semaines.length > 0) {
+    const ref = aujourdhui.getTime();
+    const trouvee = semaines.find((s) => {
+      const d = dateDepuisIso(s.dateDebut).getTime();
+      const f = dateDepuisIso(s.dateFin).getTime();
+      return ref >= d && ref <= f + 86399000;
+    });
+    return trouvee?.numero ?? semaines[0].numero;
+  }
+  return calendrier?.semaineCourante ?? 1;
+}
+
+/** Lundi de la semaine : date reçue du central si présente, sinon calendrier local. */
+export function lundiDeSemaine(
+  semaine: number,
+  semaines: ReadonlyArray<SemaineAffichee> | undefined,
+  calendrier: CalendrierPedagogique | null = getCalendrierActif(),
+): Date | null {
+  const recue = semaines?.find((s) => s.numero === semaine);
+  if (recue) return dateDepuisIso(recue.dateDebut);
+  return mondayOfWeek(semaine, calendrier);
+}
+
+/** Jour affiché par défaut (1 = lundi … 6 = samedi) : aujourd'hui si dans la semaine, sinon lundi. */
+export function jourParDefaut(lundi: Date | null, aujourdhui: Date): number {
+  if (!lundi) return 1;
+  const jour = EDT_DAYS.find((d) => sameDay(addDays(lundi, d.day - 1), aujourdhui));
+  return jour?.day ?? 1;
+}
+
 /** Numéro de semaine ISO 8601 d'une date (ex. 14 déc. 2026 → 51). */
 export function isoWeekNumber(date: Date): number {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));

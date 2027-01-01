@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   EDT_DAYS,
+  jourParDefaut,
   longDayDate,
   longDayDateCapitalized,
   mondayOfWeek,
   roleLabel,
+  semaineParDefaut,
   shortDayName,
   weeklyRangeLabel,
   weekOptionLabel,
@@ -166,6 +168,9 @@ export function EmploiDuTempsView({
   backParent,
   semaines,
   aujourdhui,
+  initialWeek,
+  initialGrille,
+  initialSeances,
 }: {
   variant: "enseignant" | "etudiant";
   apiBase: string;
@@ -178,6 +183,10 @@ export function EmploiDuTempsView({
   semaines?: SemainePedagogiqueView[];
   /** Date du jour réelle (ISO) calculée côté serveur dans le fuseau configuré. */
   aujourdhui?: string;
+  /** Semaine et données préchargées côté serveur : affichage immédiat, sans attente. */
+  initialWeek?: number;
+  initialGrille?: GrilleResponse | null;
+  initialSeances?: SeanceResponse[] | null;
 }) {
   const calendrier = getCalendrierActif();
   // B4 : la liste des semaines vient du central. On n'affiche que les
@@ -214,36 +223,25 @@ export function EmploiDuTempsView({
   );
   const [todayIso, setTodayIso] = useState<string>(() => isoAujourdhui(null, aujourdhui ?? null));
   const today = useMemo(() => dateDepuisIso(todayIso), [todayIso]);
-  const currentWeek = useMemo(() => {
-    if (semaines && semaines.length > 0) {
-      const ref = today.getTime();
-      const trouvee = semaines.find((s) => {
-        const d = dateDepuisIso(s.dateDebut).getTime();
-        const f = dateDepuisIso(s.dateFin).getTime();
-        return ref >= d && ref <= f + 86399000;
-      });
-      return trouvee?.numero ?? semaines[0].numero;
-    }
-    return calendrier?.semaineCourante ?? 1;
-  }, [semaines, calendrier, today]);
-  const [week, setWeek] = useState(currentWeek);
+  const currentWeek = useMemo(
+    () => semaineParDefaut(semaines, today, calendrier),
+    [semaines, calendrier, today],
+  );
+  const [week, setWeek] = useState(initialWeek ?? currentWeek);
   const sameDayDate = (a: Date, b: Date) =>
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const lundi = mondayFor(currentWeek);
-    if (!lundi) return 1;
-    const jour = EDT_DAYS.find((day) => sameDayDate(addDays(lundi, day.day - 1), today));
-    return jour?.day ?? 1;
-  });
+  const [selectedDay, setSelectedDay] = useState<number>(() => jourParDefaut(mondayFor(week), today));
 
-  const [grille, setGrille] = useState<GrilleResponse | null>(null);
-  const [seances, setSeances] = useState<SeanceResponse[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [grille, setGrille] = useState<GrilleResponse | null>(initialGrille ?? null);
+  const [seances, setSeances] = useState<SeanceResponse[]>(initialSeances ?? []);
+  const [loading, setLoading] = useState(!initialGrille);
   const [error, setError] = useState<EdtErrorKind | null>(null);
 
-  const grilleRef = useRef<GrilleResponse | null>(null);
+  const grilleRef = useRef<GrilleResponse | null>(initialGrille ?? null);
   const etagRef = useRef<string | null>(null);
-  const gridWeekRef = useRef<string | null>(null);
+  const gridWeekRef = useRef<string | null>(
+    initialGrille ? isoWeekKey(mondayFor(initialWeek ?? currentWeek) ?? new Date()) : null,
+  );
   const requestIdRef = useRef(0);
 
   const loadData = useCallback(async (targetWeek: number, options?: { silent?: boolean; forceGrid?: boolean }) => {
@@ -331,8 +329,13 @@ export function EmploiDuTempsView({
   }, [apiBase, loginHref, mondayFor]);
 
   useEffect(() => {
-    void loadData(week);
+    void loadData(week, { silent: grilleRef.current !== null });
   }, [week, loadData]);
+
+  // Si la date du jour change (minuit), la semaine par défaut suit.
+  useEffect(() => {
+    setWeek((prev) => (prev === currentWeek ? prev : currentWeek));
+  }, [currentWeek]);
 
   useEffect(() => {
     const lundi = mondayFor(week);
