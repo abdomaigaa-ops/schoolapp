@@ -37,9 +37,9 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | ID | Niveau | Constat | Preuve | État |
 |---|---|---|---|---|
 | S1 | Bloquant | `markAllReadAction(formData)` lisait `studentId` dans le formulaire sans vérifier la session : tout appelant pouvait marquer comme lues les notifications d'un autre étudiant (IDOR), et l'action ne renvoyait rien (`undefined`). | `src/app/actions.ts:489-495` avant correctif | **Corrigé** — branche `fix/securite-notifications-idor`, test `tests/securite-actions-notifications.test.ts` (3 cas) |
-| S2 | Majeur | Contrôle de clé centrale dupliqué dans 7 routes, en deux variantes (`??` et `\|\|`), comparaison `===` non constante en temps ; une clé `CENTRAL_API_KEY=""` vide rendait `attendue` vide dans les routes en `??`. | `cleValide` dans sync, sortant, copies (×2), documents (×2), épinglage ; `auth-centrale.ts` | **Corrigé en partie** — module unique `src/lib/central/auth.ts` (SHA-256 + `timingSafeEqual`, clé vide toujours refusée), 6 routes + `auth-centrale.ts` migrées ; **reste** `src/app/api/v1/central/documents/route.ts` (copie locale en attente d'accord). Branche `fix/central-key-timing` |
-| S3 | Majeur | Mots de passe : `scryptSync` (scrypt bloquant, paramètres par défaut N=16384) sur la boucle d'événements, appelé jusqu'à 2 fois par tentative de connexion. Sous forte affluence (rentrée, 20 000 étudiants), chaque hachage bloque toutes les requêtes du processus. | `src/lib/password.ts:4-16`, `src/app/actions.ts:112-113` | À faire (passer en `scrypt` asynchrone, mesurer avant/après) |
-| S4 | Majeur | Limites de débit en mémoire, par instance, sans plafond ni expiration des clés : `docRequestTimes` (Map), `justifieSent` (Set), `inflightDocRequests` (Set). Fuite mémoire progressive et inefficaces en multi-instance. | `src/app/actions.ts:364-380`, `src/app/actions.ts:427` | À faire (bornes + purge, ou table) |
+| S2 | Majeur | Contrôle de clé centrale dupliqué dans 7 routes, en deux variantes (`??` et `\|\|`), comparaison `===` non constante en temps ; une clé `CENTRAL_API_KEY=""` vide rendait `attendue` vide dans les routes en `??`. | `cleValide` dans sync, sortant, copies (×2), documents (×2), épinglage ; `auth-centrale.ts` | **Corrigé** — module unique `src/lib/central/auth.ts` (SHA-256 + `timingSafeEqual`, clé vide toujours refusée), 7 routes + `auth-centrale.ts` migrées. Branche `fix/central-key-timing` |
+| S3 | Majeur | Mots de passe : `scryptSync` (scrypt bloquant, paramètres par défaut N=16384) sur la boucle d'événements, appelé jusqu'à 2 fois par tentative de connexion. Sous forte affluence (rentrée, 20 000 étudiants), chaque hachage bloque toutes les requêtes du processus. | `src/lib/password.ts:4-16`, `src/app/actions.ts:112-113` | **Corrigé** — variantes `hashPasswordAsync`/`verifyPasswordAsync` (`scrypt` sur le pool de threads), utilisées par la connexion, le service mots de passe et la synchronisation ; empreintes compatibles. Branche `fix/password-async`, test `tests/password-async.test.ts` (4 cas dont non-blocage). Mesure avant/après sous charge restant à faire |
+| S4 | Majeur | Limites de débit en mémoire, par instance, sans plafond ni expiration des clés : `docRequestTimes` (Map), `justifieSent` (Set), `inflightDocRequests` (Set). Fuite mémoire progressive et inefficaces en multi-instance. | `src/app/actions.ts:364-380`, `src/app/actions.ts:427` | **Corrigé** — `src/lib/memoire-bornee.ts` (plafond 5 000 clés, purge des horodatages expirés, éviction des plus anciennes), `try/finally` sur la demande en cours. Branche `fix/debit-memoire-borne`, 6 tests. Reste : limite partagée entre instances (S5) |
 | S5 | Majeur | Connexion : verrouillage de 5 essais / 60 s **par identifiant** uniquement, persisté en base (`LoginAttempt`). Pas de limite par IP ni globale : un attaquant distribué peut tester 5 mots de passe par minute et par compte, et un compte inexistant crée une ligne par identifiant essayé. | `src/app/actions.ts:46-48, 70-80, 123-128` | À auditer / corriger (limite par IP + plafond) |
 | S6 | Mineur | `isSecureRequest()` fait confiance à `x-forwarded-proto` sans vérifier que la requête vient d'un proxy de confiance. | `src/lib/session.ts:23-27` | À documenter (dépend du déploiement) |
 | S7 | Mineur | Série et référence de documents générées avec `Math.random()` ; référence `DOC-xxx` sur 900 valeurs avec 5 tentatives. | `src/app/actions.ts:318-327` | À faire (`randomInt`, référence plus large) |
@@ -53,7 +53,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | P1 | Majeur | Pas de configuration du pool Prisma ni de délais (`connection_limit`, `pool_timeout`, `statement_timeout`). | `src/lib/db.ts:5` (`new PrismaClient()`) | À faire |
 | P2 | Majeur | Pagination quasi absente : 123 appels `findMany(` dans `src`, 35 occurrences de `take:`/`skip:` au total. Listes notes, surveillances, messagerie, notifications, encadrement à inventorier. | comptage grep (voir §1) | À auditer requête par requête |
 | P3 | Majeur | `docs/CHARGE-HYPOTHESES.md` vise 50 / 200 / 500+ utilisateurs, pas 20 000 étudiants ; aucune mesure n'a été exécutée (le document le dit lui-même). | `docs/CHARGE-HYPOTHESES.md:8-20, 37` | À réviser et mesurer |
-| P4 | Majeur | CI « captures » : démarre le serveur, installe Playwright, mais ne lance aucune spec ; téléverse un dossier `captures/` vide. La recette 3 espaces n'est donc pas vérifiée en CI. | `.github/workflows/harmonisation-ci.yml`, job `captures` | À corriger (lancer Playwright) |
+| P4 | Majeur | CI « captures » : démarre le serveur, installe Playwright, mais ne lance aucune spec ; téléverse un dossier `captures/` vide. La recette 3 espaces n'est donc pas vérifiée en CI. | `.github/workflows/harmonisation-ci.yml`, job `captures` | **Corrigé localement** — branche `ci/captures-playwright` (commit non poussé : le jeton GitHub CLI n'a pas le scope `workflow`). Le job suit le protocole de `captures-espaces.yml` : seed UAM, mots de passe éphémères masqués, Playwright 375/1456, contrôle ≥ 40 captures |
 | P5 | Mineur | `tests/ui-overflow.test.ts` : 200 contrôles déclarés en `it.todo`, fichier ignoré. | `tests/ui-overflow.test.ts:60-64` | À remplacer par les specs Playwright |
 
 ### 2.3 Documentation et cohérence
@@ -61,8 +61,8 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | ID | Niveau | Constat | Preuve | État |
 |---|---|---|---|---|
 | D1 | Majeur | `README.md` disait « Tout le monde travaille et pousse sur `main` », en contradiction avec `docs/WORKFLOW-GIT.md` (push sur `main` suspendu, `harmonisation`, miroir gelé). La section « Base de données locale » décrivait encore SQLite (`dev-lmd.db`). | `README.md` avant correctif, lignes 113-124 | **Corrigé** — `audit/docs-workflow-main`, commit `948e05c` |
-| D2 | Mineur | `docs/INVENTAIRE-ECRANS.md:3` annonce 80 routes ; il y a 81 `page.tsx`. | comptage `find src/app -name page.tsx` | À corriger |
-| D3 | Mineur | `docs/CAPTURES-ESPACES.md` : matrice limitée à 375 / 430 / 1456 px ; cibles demandées : 320, 360, 375, 390, 412, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, zoom 200 %, texte agrandi. | `playwright.config.ts:25-44` | À étendre |
+| D2 | Mineur | `docs/INVENTAIRE-ECRANS.md:3` annonce 80 routes ; il y a 81 `page.tsx`. | comptage `find src/app -name page.tsx` | **Corrigé** — branche `audit/harmonisation-docs` (81 routes) |
+| D3 | Mineur | `docs/CAPTURES-ESPACES.md` : matrice limitée à 375 / 430 / 1456 px ; cibles demandées : 320, 360, 375, 390, 412, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, zoom 200 %, texte agrandi. | `playwright.config.ts:25-44` | **Étendu** — branche `test/matrice-responsive` : projet `chromium-matrice`, 16 tailles + zoom 200 % + mouvement réduit + texte agrandi, 35 écrans ; tableau `docs/COUVERTURE-RESPONSIVE.md`. **Preuve d'exécution à produire** (navigateurs non installés sur le poste d'audit) |
 | D4 | Mineur | `prefers-reduced-motion` présent dans 2 fichiers seulement ; `viewport-fit`/zones sûres dans 1 fichier de configuration, `safe-area-inset` dans 10 fichiers ; `--sep` dans 4 fichiers. | comptage grep | À vérifier écran par écran |
 
 ### 2.4 Modularité
@@ -79,17 +79,28 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 |---|---|---|
 | `audit/docs-workflow-main` | README aligné sur le workflow et sur PostgreSQL | documentation seule |
 | `fix/securite-notifications-idor` | S1 : `markAllReadAction` liée à la session, retour `{ success }`, 3 tests | `tsc`, build, 32 tests ciblés |
-| `fix/central-key-timing` | S2 : module unique `src/lib/central/auth.ts`, 6 routes migrées, `server-only`, 5 tests | `tsc`, build, 133 tests ciblés |
+| `fix/central-key-timing` | S2 : module unique `src/lib/central/auth.ts`, 7 routes migrées, `server-only`, 5 tests | `tsc`, build, tests ciblés |
+| `fix/password-async` | S3 : hachage scrypt asynchrone (connexion, service, synchronisation) | `tsc`, build, `password-async` (4), `auth-actions`, `lot-central` (19), `sync-db` (52) |
+| `fix/debit-memoire-borne` | S4 : structures en mémoire bornées, `try/finally` | `tsc`, build, `memoire-bornee` (6) |
+| `audit/harmonisation-docs` | Inventaire 81 routes, hypothèses de charge 20 000 étudiants, pool Prisma documenté | documentation seule |
+| `ci/captures-playwright` | P4 : job CI `captures` exécute réellement Playwright | YAML validé ; **push en attente du scope `workflow`** |
+| `test/matrice-responsive` | D3 : matrice responsive 17 tailles × 3 espaces, mouvement réduit, texte agrandi, tableau de couverture | `tsc`, build, `playwright test --list` (53 tests) |
 
 ## 4. Travaux suivants (ordre prévu)
 
-1. Terminer S2 (`documents/route.ts`) après accord.
-2. S3 : hachage asynchrone des mots de passe + mesure avant/après.
-3. S4/S5 : limites de débit bornées, par IP et par compte.
-4. P1 : pool Prisma et délais ; P2 : inventaire et pagination des listes.
-5. Responsive : étendre `playwright.config.ts` et les specs à toutes les
-   cibles ; tableau de couverture écran × taille avec preuve.
-6. Charge : scénarios 20 000 étudiants, mesures réelles consignées dans
+1. ~~S2~~ (terminé, `fix/central-key-timing`), ~~S3~~ (`fix/password-async`),
+   ~~S4~~ (`fix/debit-memoire-borne`).
+2. S5 : limite de débit par IP et globale sur la connexion ; S6 : confiance
+   au proxy documentée ; S7 : `randomInt` pour séries et références.
+3. P1 : réglage du pool Prisma selon la mesure ; P2 : inventaire et
+   pagination des listes (123 `findMany`).
+4. Responsive : exécuter `tests/e2e/matrice-responsive.spec.ts` avec un
+   serveur et le jeu UAM, puis renseigner `docs/COUVERTURE-RESPONSIVE.md`
+   avec la sortie comme preuve.
+5. Charge : scénarios 20 000 étudiants, mesures réelles consignées dans
    `docs/CHARGE-HYPOTHESES.md`.
-7. CI : faire tourner Playwright dans le job `captures` ; retirer ou convertir
-   les 200 `it.todo`.
+6. CI : pousser `ci/captures-playwright` (scope `workflow` requis) ; retirer
+   ou convertir les 200 `it.todo` de `tests/ui-overflow.test.ts`.
+7. Ouvrir les pull requests vers `harmonisation` après relecture ; aucune
+   fusion sur `main` sans accord.
+
