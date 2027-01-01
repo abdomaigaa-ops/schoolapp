@@ -166,6 +166,34 @@ function versFeuille(
   };
 }
 
+/**
+ * Nombre d'étudiants par feuille en une requête groupée (pas une requête par
+ * feuille). Si la relation EvaluationEtudiant est vide pour une évaluation,
+ * on retombe sur la liste JSON legacy, comme getEtudiantsFeuille.
+ */
+async function compterEtudiantsFeuilles(
+  rows: { id: string; etudiants: string }[],
+): Promise<Map<string, number>> {
+  const ids = rows.map((r) => r.id);
+  const groupes = ids.length
+    ? await db.evaluationEtudiant.groupBy({
+        by: ["evaluationId"],
+        where: { evaluationId: { in: ids } },
+        _count: { _all: true },
+      })
+    : [];
+  const parEvaluation = new Map(groupes.map((g) => [g.evaluationId, g._count._all]));
+  const resultat = new Map<string, number>();
+  for (const row of rows) {
+    const relation = parEvaluation.get(row.id) ?? 0;
+    resultat.set(
+      row.id,
+      relation > 0 ? relation : parseLegacyEtudiants(row.etudiants).length,
+    );
+  }
+  return resultat;
+}
+
 /** Feuilles de l'enseignant connecté (évaluations reçues du central). */
 export async function getFeuillesEnseignant(teacherId: string): Promise<FeuilleEvaluation[]> {
   const rows = await db.evaluationCentrale.findMany({
@@ -173,12 +201,9 @@ export async function getFeuillesEnseignant(teacherId: string): Promise<FeuilleE
     include: INCLUDE_PERIODE_FEUILLE,
     orderBy: { id: "asc" },
   });
-  const resultat: FeuilleEvaluation[] = [];
-  for (const row of rows) {
-    const etudiants = await getEtudiantsFeuille(row.id);
-    resultat.push(versFeuille(row, etudiants.length));
-  }
-  return resultat;
+  if (rows.length === 0) return [];
+  const comptes = await compterEtudiantsFeuilles(rows);
+  return rows.map((row) => versFeuille(row, comptes.get(row.id) ?? 0));
 }
 
 export async function getFeuilleEnseignant(
