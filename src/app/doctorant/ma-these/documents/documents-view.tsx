@@ -214,7 +214,8 @@ function FileRow({
     doc.versions[0]?.nom_fichier || `${doc.nom}.${(doc.type || "fichier").toLowerCase()}`;
   const telechargerUrl = `/api/doctorant/encadrement/documents/${encodeURIComponent(doc.id)}/fichier`;
   return (
-    <li className="flex items-center gap-3 border-b border-[#e3e8ef] bg-white px-4 py-2 md:px-8">
+    <li className="border-b border-[#e3e8ef] bg-white">
+      <div className="flex items-center gap-3 px-4 py-2 md:px-8">
       <IconeFichier nom={nomFichier} />
       <div className="min-w-0 flex-1">
         <p className="break-words text-[15px] font-bold leading-tight text-[#16202b]">{doc.nom}</p>
@@ -265,6 +266,24 @@ function FileRow({
       >
         <MenuPoints />
       </button>
+      </div>
+      {doc.commentaires.length > 0 && (
+        <details className="px-4 pb-2 md:px-8">
+          <summary className="cursor-pointer text-[13px] font-semibold text-[#1B4B89]">
+            Observations de l&apos;enseignant ({doc.commentaires.length})
+          </summary>
+          <ul className="mt-1.5 space-y-1.5">
+            {doc.commentaires.map((c) => (
+              <li key={c.id} className="rounded-lg border border-[#e3e8ef] bg-[#f8fafc] px-3 py-2">
+                <p className="text-[12px] font-semibold text-[#26313d]">
+                  {c.auteur} · {c.date_label}
+                </p>
+                <p className="mt-0.5 break-words whitespace-pre-line text-[13px] leading-snug text-[#26313d]">{c.texte}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </li>
   );
 }

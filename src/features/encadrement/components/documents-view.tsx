@@ -23,7 +23,6 @@ import {
   type EncadrementDossierView,
 } from "../domain/types";
 import { DeposerDocumentDialog } from "./deposer-document-dialog";
-import { DocumentDetailDialog } from "./document-detail-dialog";
 
 type MenuState = {
   x: number;
@@ -275,7 +274,6 @@ export function DocumentsView({
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [folderDialog, setFolderDialog] = useState<FolderDialogState | null>(null);
   const [upload, setUpload] = useState<UploadTarget | null>(null);
-  const [docId, setDocId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [infoDialog, setInfoDialog] = useState<{ title: string; message: string } | null>(null);
   const [annonce, setAnnonce] = useState("");
@@ -298,14 +296,6 @@ export function DocumentsView({
     [dossiers, dossierId],
   );
 
-  const docSelectionne: EncadrementDocumentView | null = useMemo(() => {
-    if (!docId) return null;
-    for (const d of dossiers) {
-      const found = d.documents.find((doc) => doc.id === docId);
-      if (found) return found;
-    }
-    return null;
-  }, [dossiers, docId]);
 
   const rafraichir = async () => {
     const res = await api.documentsView(encadrementId);
@@ -376,6 +366,10 @@ export function DocumentsView({
       label: `Actions pour ${doc.nom}`,
       items: [
         {
+          label: "Ouvrir",
+          onClick: () => router.push(`${basePath}/${encodeURIComponent(doc.id)}`),
+        },
+        {
           label: "Télécharger",
           href: `/api/v1/documents/${encodeURIComponent(doc.id)}/versions/${doc.version_courante}/fichier`,
         },
@@ -444,9 +438,7 @@ export function DocumentsView({
         : await api.supprimerDocument(cible.id);
     if (res.ok) {
       const etaitCourant = cible.kind === "FOLDER" && cible.id === dossierId;
-      const etaitSelectionne = cible.kind === "FILE" && cible.id === docId;
       setDeleteTarget(null);
-      if (etaitSelectionne) setDocId(null);
       await rafraichir();
       if (etaitCourant) router.push(basePath);
       setAnnonce("Élément supprimé.");
@@ -559,7 +551,7 @@ export function DocumentsView({
                 <FileRow
                   key={doc.id}
                   doc={doc}
-                  onDetails={(d) => setDocId(d.id)}
+                  onDetails={(d) => router.push(`${basePath}/${encodeURIComponent(d.id)}`)}
                   onMenu={ouvrirMenuFichier}
                   onRename={(d) =>
                     setFolderDialog({ mode: "rename", itemId: d.id, initialName: d.nom })
@@ -654,7 +646,6 @@ export function DocumentsView({
             setUpload(null);
             void rafraichir();
             if (docIdDepose) {
-              setDocId(docIdDepose);
               setAnnonce("Nouvelle version déposée.");
             } else {
               if (dossierCourant && dossierCourant.id !== idDossier) {
@@ -666,23 +657,6 @@ export function DocumentsView({
         />
       )}
 
-      {docSelectionne && (
-        <DocumentDetailDialog
-          doc={docSelectionne}
-          onClose={() => setDocId(null)}
-          onRefresh={rafraichir}
-          onNouvelleVersion={() => {
-            const dossierDuDoc = dossiers.find((d) => d.id === docSelectionne.dossier_id);
-            setDocId(null);
-            setUpload({
-              dossierId: docSelectionne.dossier_id,
-              destination: dossierDuDoc?.nom ?? "Dossier",
-              documentId: docSelectionne.id,
-              docNom: docSelectionne.nom,
-            });
-          }}
-        />
-      )}
 
       {deleteTarget && (
         <DeleteDialog

@@ -10,11 +10,13 @@ import {
   type EncadrementDocumentView,
   type EncadrementDocumentsView,
   type StatutDocument,
+  type PieceJointeView,
 } from "../domain/types";
 import { ErreurApi } from "./http";
 import { createTeacherNotification } from "./notifications";
 import { capacitesEncadrement, peut } from "@/features/doctorant/domain/capacites";
 import { roleEncadrement } from "./encadrement-service";
+import { MESSAGE_FICHIER_MAX_BYTES, fichierAccepte } from "../domain/validation";
 
 const TAILLE_MAX_DOCUMENT = 50 * 1024 * 1024;
 const COMMENTAIRE_MAX = 2000;
@@ -181,6 +183,7 @@ export async function getDocumentsView(
       },
       niveau: enc.niveau,
       annee: enc.annee,
+      mon_role: enc.teacherId === teacherId ? "directeur" : "co_encadrant",
     },
     dossiers: dossiers.map((d) => ({
       id: d.id,
@@ -490,6 +493,39 @@ export async function ajouterCommentaire(
     link: await lienDocumentsEtudiant(doc.dossier.encadrement.studentId),
   });
   return vue;
+}
+
+
+/**
+ * Pièce jointe de messagerie préparée depuis la version courante d'un document
+ * d'encadrement (réponse de l'enseignant au doctorant). La copie porte un
+ * identifiant déterministe : une seule pièce par document et par version.
+ * Retourne null si le contenu est absent, trop volumineux ou d'un format refusé
+ * en pièce jointe de messagerie.
+ */
+export async function pieceJointeDocument(teacherId: string, documentId: string): Promise<PieceJointeView | null> {
+  const doc = await documentAutorise(teacherId, documentId);
+  const version = await db.encadrementDocumentVersion.findUnique({
+    where: { documentId_numero: { documentId, numero: doc.currentVersion } },
+  });
+  if (!version || !version.content || version.content.length === 0) return null;
+  const content = Buffer.from(version.content);
+  if (content.length > MESSAGE_FICHIER_MAX_BYTES) return null;
+  if (!fichierAccepte(version.nomFichier)) return null;
+  const id = `doc-enc-${documentId}-v${version.numero}`;
+  const existant = await db.fichierMessage.findUnique({ where: { id } });
+  const fiche = existant ?? (await db.fichierMessage.create({
+    data: {
+      id,
+      nom: version.nomFichier.slice(0, 180),
+      type: version.type || typeLisible(version.nomFichier),
+      taille: content.length,
+      version: `v${version.numero}`,
+      content,
+      uploadedPar: `enseignant:${teacherId}`,
+    },
+  }));
+  return { id: fiche.id, nom: fiche.nom, type: fiche.type, taille: fiche.taille, version: fiche.version };
 }
 
 export async function getVersionFichier(
