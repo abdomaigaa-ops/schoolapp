@@ -200,6 +200,11 @@ const INCLUDE_CONV = {
   encadrement: { select: { id: true, niveau: true, annee: true } },
 };
 
+/** Plafond de la liste des conversations d'un acteur (les plus récentes d'abord). */
+export const CONVERSATIONS_LISTE_MAX = 500;
+/** Plafond de la liste des interlocuteurs d'un enseignant. */
+export const INTERLOCUTEURS_LISTE_MAX = 500;
+
 export type ListConversationsOptions = {
   filtre?: string | null;
   q?: string | null;
@@ -210,7 +215,13 @@ export async function listConversations(
   options: ListConversationsOptions = {},
 ): Promise<ConversationListResponse> {
   const where = acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id };
-  const convs = await db.conversation.findMany({ where, include: INCLUDE_CONV });
+  // Liste plafonnée aux conversations les plus récentes (charge : milliers de fils possibles).
+  const convs = await db.conversation.findMany({
+    where,
+    include: INCLUDE_CONV,
+    orderBy: [{ lastMessageAt: "desc" }, { id: "desc" }],
+    take: CONVERSATIONS_LISTE_MAX,
+  });
   const maintenant = new Date();
 
   const studentIds = [...new Set(convs.map((c) => c.studentId).filter((x): x is string => Boolean(x)))];
@@ -629,6 +640,8 @@ export async function listInterlocuteurs(teacherId: string, q?: string | null): 
       student: { select: { id: true, firstName: true, lastName: true, studentNumber: true } },
       conversation: { select: { id: true } },
     },
+    orderBy: [{ student: { lastName: "asc" } }, { student: { firstName: "asc" } }, { id: "asc" }],
+    take: INTERLOCUTEURS_LISTE_MAX,
   });
   const recherche = q ? normaliser(q) : "";
   const encadres = rows
