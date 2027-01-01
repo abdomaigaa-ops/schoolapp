@@ -93,6 +93,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/listes-messagerie-bornees` | P2 : `listConversations` (500 plus récentes) et `listInterlocuteurs` (500, tri par nom) plafonnées, 3 tests | `tsc`, build, 13 tests messagerie |
 | `fix/mail-listes-bornees` | P2 : fils chargés (500 plus récents), annuaire enseignant (500 triés par nom), `fichierAccessible` ciblé sur les pièces jointes au lieu de charger tous les messages, 4 tests | `tsc`, build, 14 tests messagerie |
 | `fix/encadrements-liste-n-plus-1` | P2 : `listEncadrements` compte les non-lus en un `groupBy` (plus une requête par conversation) et ne charge que l'identité de l'étudiant, 1 test | `tsc`, build, 13 tests encadrement |
+| `fix/gardes-session-pages` | S9 : test statique verrouillant les gardes de session — layout `(app)` (`requireStudent` + renvoi doctorant), pages enseignant (`requireTeacher`), pages doctorant via `DoctorantAppShell` (`forbidden` si non doctorant), changement de mot de passe via session courte, 6 tests | `tsc`, build, 6 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
