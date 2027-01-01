@@ -1,5 +1,6 @@
 import "server-only";
 import { getDemandesDocumentEtudiant } from "@/features/documents/server/document-service";
+import { getDocumentsView, getDocumentsViewEtudiant } from "@/features/encadrement/server/documents-service";
 import { piecesJointesDuMessageDeFichier } from "@/features/encadrement/server/mail-service";
 import type { Acteur } from "@/features/encadrement/server/actor";
 import { toDocumentRow } from "@/lib/documents";
@@ -70,4 +71,88 @@ export async function lecteurDocumentsOfficielsEtudiant(
   });
   if (!documents.some((d) => d.id === actifId)) return null;
   return { documents, actifId, conversationId: null };
+}
+
+type DocumentEncadrementBrut = {
+  id: string;
+  nom: string;
+  version_courante: number;
+  versions: { numero: number; nom_fichier: string; taille: number }[];
+};
+
+function documentDepuisEncadrement(
+  doc: DocumentEncadrementBrut,
+  urlDe: (doc: DocumentEncadrementBrut, numero: number) => string,
+  versionForcee?: number | null,
+): LecteurDocument {
+  const version =
+    (versionForcee != null ? doc.versions.find((v) => v.numero === versionForcee) : undefined) ??
+    doc.versions.find((v) => v.numero === doc.version_courante) ??
+    doc.versions[0];
+  const nom = version?.nom_fichier || doc.nom || "Document";
+  const url = urlDe(doc, version?.numero ?? doc.version_courante);
+  return {
+    id: doc.id,
+    nom,
+    kind: kindDeNom(nom),
+    typeLabel: typeLabelDeNom(nom),
+    taille: version?.taille ?? 0,
+    url,
+    downloadUrl: url,
+    convertUrl: null,
+  };
+}
+
+function trouverDocument<T extends { id: string }>(
+  dossiers: { id: string; documents: T[] }[],
+  docId: string,
+): { dossier: { id: string; documents: T[] }; document: T } | null {
+  for (const dossier of dossiers) {
+    const document = dossier.documents.find((d) => d.id === docId);
+    if (document) return { dossier, document };
+  }
+  return null;
+}
+
+/**
+ * Contexte de lecture d'un document d'encadrement côté enseignant.
+ * Panneau latéral : les documents du même dossier, chacun à sa version courante,
+ * servis par la route existante /api/v1/documents/[docId]/versions/[n]/fichier.
+ * Retourne null si l'encadrement ou le document n'est pas accessible.
+ */
+export async function lecteurDocumentsEncadrementEnseignant(
+  teacherId: string,
+  encadrementId: string,
+  docId: string,
+  versionNumero?: number | null,
+): Promise<LectureDocuments | null> {
+  const view = await getDocumentsView(teacherId, encadrementId, null);
+  if (!view) return null;
+  const trouve = trouverDocument(view.dossiers, docId);
+  if (!trouve) return null;
+  const urlDe = (doc: DocumentEncadrementBrut, numero: number) =>
+    `/api/v1/documents/${encodeURIComponent(doc.id)}/versions/${numero}/fichier`;
+  const documents = trouve.dossier.documents.map((doc) =>
+    documentDepuisEncadrement(doc, urlDe, doc.id === docId ? versionNumero : null),
+  );
+  return { documents, actifId: docId, conversationId: null };
+}
+
+/**
+ * Contexte de lecture d'un document de thèse côté doctorant.
+ * Panneau latéral : tous ses documents, servis par la route existante
+ * /api/doctorant/encadrement/documents/[docId]/fichier (version courante).
+ * Retourne null si le document n'appartient pas à ce doctorant.
+ */
+export async function lecteurDocumentsEncadrementEtudiant(
+  studentId: string,
+  docId: string,
+): Promise<LectureDocuments | null> {
+  const view = await getDocumentsViewEtudiant(studentId, null);
+  if (!view) return null;
+  if (!trouverDocument(view.dossiers, docId)) return null;
+  const urlDe = (doc: DocumentEncadrementBrut) =>
+    `/api/doctorant/encadrement/documents/${encodeURIComponent(doc.id)}/fichier`;
+  const documents = view.dossiers.flatMap((d) => d.documents.map((doc) => documentDepuisEncadrement(doc, urlDe)));
+  return { documents, actifId: docId, conversationId: null };
 }
