@@ -26,7 +26,7 @@ export default async function TeacherSurveillancesPage() {
           backParent="Tableau de bord"
         />
         <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
-          <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
+          <p className="foot-note justify-center text-[11px] text-[#5f7083]">
             <EspacePied espace="enseignant" />
           </p>
         </footer>

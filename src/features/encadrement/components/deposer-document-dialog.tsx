@@ -206,7 +206,7 @@ export function DeposerDocumentDialog({
           <div className="mt-3 border-b border-[#e3e8ef] pb-3">
             {choisirDossier ? (
               <>
-                <label htmlFor="encadrement-upload-dossier" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">
+                <label htmlFor="encadrement-upload-dossier" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#5f7083]">
                   Dossier de destination
                 </label>
                 <UiSelect
@@ -219,7 +219,7 @@ export function DeposerDocumentDialog({
               </>
             ) : (
               <>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Destination</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5f7083]">Destination</p>
                 <p className="break-words text-sm font-semibold text-[#26313d]">{destination}</p>
               </>
             )}

@@ -498,7 +498,7 @@ export function TeacherNoteSheet({
             <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
             <div className="min-w-0 flex-1">
               <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
-              <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+              <p className="mt-0.5 text-xs text-[#5f7083]">{desc.fileMeta}</p>
               {desc.card === "rejected" ? (
                 <>
                   <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-red-600">
@@ -523,10 +523,10 @@ export function TeacherNoteSheet({
                     <p className="mt-2 break-words text-sm font-bold text-[#26313d]">{desc.summary.headline}</p>
                   )}
                   {desc.summary.unchanged && (
-                    <p className="mt-0.5 text-xs text-[#68798b]">{desc.summary.unchanged}</p>
+                    <p className="mt-0.5 text-xs text-[#5f7083]">{desc.summary.unchanged}</p>
                   )}
                   {desc.summary.emptyPhrase && (
-                    <p className="mt-1 text-xs text-[#68798b]">{desc.summary.emptyPhrase}</p>
+                    <p className="mt-1 text-xs text-[#5f7083]">{desc.summary.emptyPhrase}</p>
                   )}
                   {desc.summary.problemsDisplay === "list" && desc.summary.rejectedList.length > 0 && (
                     <>
@@ -544,7 +544,7 @@ export function TeacherNoteSheet({
                         ))}
                       </div>
                       {desc.summary.rejectedPhrase && (
-                        <p className="mt-2 text-xs text-[#68798b]">{desc.summary.rejectedPhrase}</p>
+                        <p className="mt-2 text-xs text-[#5f7083]">{desc.summary.rejectedPhrase}</p>
                       )}
                     </>
                   )}
@@ -595,7 +595,7 @@ export function TeacherNoteSheet({
             <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
             <div className="min-w-0 flex-1">
               <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
-              <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+              <p className="mt-0.5 text-xs text-[#5f7083]">{desc.fileMeta}</p>
               <div
                 className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#d7e2ef]"
                 role="progressbar"
@@ -615,7 +615,7 @@ export function TeacherNoteSheet({
                 type="button"
                 onClick={cancelUpload}
                 aria-label="Annuler l'envoi"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#68798b] hover:bg-white"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#5f7083] hover:bg-white"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -635,7 +635,7 @@ export function TeacherNoteSheet({
             <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
             <div className="min-w-0 flex-1">
               <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
-              <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+              <p className="mt-0.5 text-xs text-[#5f7083]">{desc.fileMeta}</p>
               <div className="mt-2 h-1.5 w-full rounded-full bg-[#16a34a]" />
               <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#16a34a]">
                 <IconCheck /> Envoi terminé
@@ -670,7 +670,7 @@ export function TeacherNoteSheet({
           <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
           <div className="min-w-0 flex-1">
             <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
-            <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+            <p className="mt-0.5 text-xs text-[#5f7083]">{desc.fileMeta}</p>
             {desc.tooLargeMessage && (
               <p className="mt-1 text-xs leading-relaxed text-red-600">{desc.tooLargeMessage}</p>
             )}
@@ -784,7 +784,7 @@ export function TeacherNoteSheet({
           >
             {filteredStudents.length === 0 ? (
               <tr>
-                <td colSpan={4} className="text-center text-sm text-[#6b7b8c] py-4">
+                <td colSpan={4} className="text-center text-sm text-[#5f7083] py-4">
                   Aucun étudiant trouvé.
                 </td>
               </tr>
@@ -876,7 +876,7 @@ export function TeacherNoteSheet({
       </div>
 
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
-        <p className="foot-note justify-center text-[11px] leading-tight text-[#6b7b8c]">
+        <p className="foot-note justify-center text-[11px] leading-tight text-[#5f7083]">
           <EspacePied espace="enseignant" />
         </p>
       </footer>
@@ -896,13 +896,13 @@ export function TeacherNoteSheet({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 id="import-title" className="text-lg font-bold text-[#1c3552]">Importer des notes</h2>
-                <p className="mt-1 text-sm text-[#68798b]">{EVAL.code.replace(/-/g, "")} · {EVAL.evaluation}</p>
+                <p className="mt-1 text-sm text-[#5f7083]">{EVAL.code.replace(/-/g, "")} · {EVAL.evaluation}</p>
               </div>
               <button
                 type="button"
                 onClick={closeImport}
                 aria-label="Fermer"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#68798b] hover:bg-[#f0f4f8]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#5f7083] hover:bg-[#f0f4f8]"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -917,7 +917,7 @@ export function TeacherNoteSheet({
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">1</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-[#26313d]">Téléchargez le modèle</p>
-                    <p className="mt-1 text-xs text-[#68798b]">Il contient déjà vos {students.length} étudiants. Remplissez seulement la colonne « note ».</p>
+                    <p className="mt-1 text-xs text-[#5f7083]">Il contient déjà vos {students.length} étudiants. Remplissez seulement la colonne « note ».</p>
                     <button
                       type="button"
                       onClick={downloadTemplate}
@@ -1005,7 +1005,7 @@ export function TeacherNoteSheet({
         >
           <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
             <h2 className="text-lg font-bold text-[#1c3552]">Transmettre les notes ?</h2>
-            <p className="mt-1 text-sm text-[#68798b]">
+            <p className="mt-1 text-sm text-[#5f7083]">
               {EVAL.code.replace(/-/g, "")} · {EVAL.evaluation} · {students.length} étudiants
             </p>
             <p className="mt-3 text-sm text-[#26313d]">

@@ -161,7 +161,7 @@ export default async function NotesPage({
             {decisionsJury ? ` · ${stats.validated} / ${grades.length} matières validées` : ""}
           </p>
           {decisionsJury ? (
-            <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#6b7b8c]" aria-label="Légende des statuts">
+            <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#5f7083]" aria-label="Légende des statuts">
               <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}
               <span style={{ color: "#0E7490", fontWeight: 700 }}>VRAT</span> = validé au rattrapage ·{" "}
               <span style={{ color: "#B91C1C", fontWeight: 700 }}>NV</span> = non validé · Ord. = session

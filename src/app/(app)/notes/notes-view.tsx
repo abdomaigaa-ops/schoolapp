@@ -282,7 +282,7 @@ export function NotesView({
           >
             <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[0.6875rem] font-semibold uppercase text-[#6b7b8c]">
+                <p className="text-[0.6875rem] font-semibold uppercase text-[#5f7083]">
                   {open.code}
                 </p>
                 <h2 className="text-[0.875rem] font-bold text-[#16202b]">

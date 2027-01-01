@@ -450,7 +450,7 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
             </>
           ) : null}
         </p>
-        <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#6b7b8c]" aria-label="Légende des statuts">
+        <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#5f7083]" aria-label="Légende des statuts">
           {juryActif ? (
             <>
               {decisionsActivees.map((d, i) => (
@@ -484,7 +484,7 @@ export function NotesModulesView({ grades, year, semester, regles, juryActif }: 
           >
             <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[0.6875rem] font-semibold uppercase text-[#6b7b8c]">{open.code}</p>
+                <p className="text-[0.6875rem] font-semibold uppercase text-[#5f7083]">{open.code}</p>
                 <h2 className="text-[0.875rem] font-bold text-[#16202b]">{titreModule(open.code)}</h2>
                 <p className="mt-0.5 text-[0.6875rem] text-[#5f7083]">
                   Statistiques — {METRIC_LABEL[openMetric]}

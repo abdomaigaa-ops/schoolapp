@@ -187,7 +187,7 @@ export function AddFileDialog({
             Ajouter un fichier
           </h2>
           <div className="mt-3 border-b border-[#e3e8ef] pb-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Destination</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5f7083]">Destination</p>
             <p className="break-words text-sm font-semibold text-[#26313d]">{destination}</p>
           </div>
 

@@ -223,20 +223,20 @@ export function ItemNameDialog({
             {context ? (
               context.map((row) => (
                 <div key={row.label}>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">{row.label}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5f7083]">{row.label}</p>
                   <p className="break-words text-sm font-semibold text-[#26313d]">{row.value}</p>
                 </div>
               ))
             ) : (
               <>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Matière</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5f7083]">Matière</p>
                   <p className="break-words text-sm font-semibold text-[#26313d]">
                     {courseTitle} — {courseCode}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Visible par</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5f7083]">Visible par</p>
                   <p className="text-sm text-[#26313d]">{SUPPORT_VISIBLE_BY}</p>
                 </div>
               </>

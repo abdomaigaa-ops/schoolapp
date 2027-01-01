@@ -663,7 +663,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   gap: 0.375rem;
   font-size: 0.6875rem;
   line-height: 1.4;
-  color: #6b7b8c;
+  color: #5f7083;
 }
 
 /* Cartes sobres */
@@ -683,7 +683,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #6b7b8c;
+  color: #5f7083;
 }
 
 .page-title {

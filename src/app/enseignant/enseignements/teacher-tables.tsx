@@ -97,7 +97,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
         ))}
       </TableScroller>
       <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
-        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]"><EspacePied espace="enseignant" /></p>
+        <p className="foot-note justify-center text-[11px] text-[#5f7083]"><EspacePied espace="enseignant" /></p>
       </footer>
     </>
   );
@@ -248,12 +248,12 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
         ))}
       </TableScroller>
       {filtered.length === 0 && (
-        <div className="px-4 py-6 text-center text-sm text-[#6b7b8c] sm:px-6">
+        <div className="px-4 py-6 text-center text-sm text-[#5f7083] sm:px-6">
           {students.length === 0 ? "Aucun étudiant inscrit dans ce groupe." : "Aucun étudiant trouvé."}
         </div>
       )}
       <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
-        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]"><EspacePied espace="enseignant" /></p>
+        <p className="foot-note justify-center text-[11px] text-[#5f7083]"><EspacePied espace="enseignant" /></p>
       </footer>
     </>
   );

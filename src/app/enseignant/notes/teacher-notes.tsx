@@ -34,7 +34,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly Feuil
         backHref="/enseignant"
         backParent="Tableau de bord"
         right={
-          <div className="flex shrink-0 flex-col items-end justify-center gap-0.5 text-right text-[11px] leading-tight text-[#68798b] sm:text-[12px]">
+          <div className="flex shrink-0 flex-col items-end justify-center gap-0.5 text-right text-[11px] leading-tight text-[#5f7083] sm:text-[12px]">
             <span className="whitespace-nowrap">Année : {libellePeriode(evaluations.map((e) => e.year))}</span>
             <span className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">{libellePeriode(evaluations.map((e) => e.semester))}</strong></span>
           </div>
@@ -108,7 +108,7 @@ export function TeacherNotesTable({ evaluations }: { evaluations: readonly Feuil
       </TableScroller>
       )}
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
-        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
+        <p className="foot-note justify-center text-[11px] text-[#5f7083]">
           <EspacePied espace="enseignant" />
         </p>
       </footer>
