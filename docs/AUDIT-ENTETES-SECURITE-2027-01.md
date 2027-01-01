@@ -1,7 +1,7 @@
 # Audit des en-têtes de sécurité HTTP — janvier 2027
 
-État : **constat livré**, lot H-L1 corrigé sur branche dédiée (aucune fusion
-dans `main` sans accord).
+État : **constat livré**, lot H-L1 corrigé sur branche dédiée `fix/entetes-securite-globaux`
+(aucune fusion dans `main` sans accord).
 Références prises sur `main` = `e68687e`.
 
 ## 1. Méthode
@@ -42,4 +42,4 @@ Une CSP complète n'est pas proposée ici : la stratégie `script-src` de Next.j
 
 | Lot | Constat | Branche | État |
 |---|---|---|---|
-| H-L1 | H1 — en-têtes de sécurité globaux dans `next.config.ts` | à créer | à faire |
+| H-L1 | H1 — en-têtes de sécurité globaux dans `next.config.ts` | `fix/entetes-securite-globaux` (`69c9eb0`) | **Corrigé** — `headers()` sur `/:path*` : `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` ; `Strict-Transport-Security: max-age=31536000; includeSubDomains` ajouté uniquement en production ; pas de CSP dans ce lot ; `tests/entetes-securite-globaux.test.ts` (4 tests) ; tsc et `next build` verts |
