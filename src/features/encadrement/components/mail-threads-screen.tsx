@@ -125,11 +125,17 @@ export function MailThreadsScreen({
     router.refresh();
   }
 
-  async function supprimerFilDefinitif(filId: string) {
+  async function supprimerFilDefinitif(filId: string): Promise<boolean> {
     try {
-      await api.actionFil(filId, "supprimer");
+      const res = await api.actionFil(filId, "supprimer");
+      if (!res.ok) {
+        setToast(res.message || "Suppression impossible.");
+        return false;
+      }
+      return true;
     } catch {
       setToast("Suppression impossible.");
+      return false;
     }
   }
 
@@ -140,9 +146,19 @@ export function MailThreadsScreen({
     if (ids.length === 0) return;
     if (!window.confirm(`Supprimer définitivement ${ids.length} conversation(s) ?`)) return;
     setActionEnCours(true);
-    for (const id of ids) await supprimerFilDefinitif(id);
+    let echecs = 0;
+    for (const id of ids) {
+      if (!(await supprimerFilDefinitif(id))) echecs++;
+    }
     setActionEnCours(false);
     setSelection(new Set());
+    if (echecs > 0) {
+      setToast(
+        echecs === 1
+          ? "1 conversation n'a pas pu être supprimée."
+          : `${echecs} conversations n'ont pas pu être supprimées.`,
+      );
+    }
     await rafraichirListe();
     router.refresh();
   }
@@ -152,9 +168,19 @@ export function MailThreadsScreen({
     if (ids.length === 0) return;
     if (!window.confirm(`Vider la corbeille (${ids.length} conversation(s)) ?`)) return;
     setActionEnCours(true);
-    for (const id of ids) await supprimerFilDefinitif(id);
+    let echecs = 0;
+    for (const id of ids) {
+      if (!(await supprimerFilDefinitif(id))) echecs++;
+    }
     setActionEnCours(false);
     setSelection(new Set());
+    if (echecs > 0) {
+      setToast(
+        echecs === 1
+          ? "1 conversation n'a pas pu être supprimée."
+          : `${echecs} conversations n'ont pas pu être supprimées.`,
+      );
+    }
     await rafraichirListe();
     router.refresh();
   }

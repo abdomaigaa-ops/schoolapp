@@ -231,7 +231,11 @@ export function MailThreadScreen({
 
   async function archiver() {
     try {
-      await api.actionFil(thread.id, "archive");
+      const res = await api.actionFil(thread.id, "archive");
+      if (!res.ok) {
+        setToast({ text: res.message || "Archivage impossible." });
+        return;
+      }
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
@@ -241,7 +245,11 @@ export function MailThreadScreen({
 
   async function corbeille() {
     try {
-      await api.actionFil(thread.id, "corbeille");
+      const res = await api.actionFil(thread.id, "corbeille");
+      if (!res.ok) {
+        setToast({ text: res.message || "Suppression impossible." });
+        return;
+      }
       router.push(retourCorrespondant);
       router.refresh();
     } catch {
@@ -251,7 +259,11 @@ export function MailThreadScreen({
 
   async function restaurer() {
     try {
-      await api.actionFil(thread.id, "restaurer");
+      const res = await api.actionFil(thread.id, "restaurer");
+      if (!res.ok) {
+        setToast({ text: res.message || "Restauration impossible." });
+        return;
+      }
       const r = await api.fil(thread.id, paramsActuels);
       if (r.ok) setThread(r.data);
       await rafraichirCompteurs();
@@ -262,7 +274,11 @@ export function MailThreadScreen({
 
   async function marquerNonLu() {
     try {
-      await api.actionFil(thread.id, "non_lu");
+      const res = await api.actionFil(thread.id, "non_lu");
+      if (!res.ok) {
+        setToast({ text: res.message || "Action impossible." });
+        return;
+      }
       setThread((t) => ({ ...t, non_lus: Math.max(t.messages.length, 1) }));
       await rafraichirCompteurs();
       setToast({ text: "Marqué comme non lu." });
@@ -274,7 +290,11 @@ export function MailThreadScreen({
   async function supprimerDefinitif() {
     if (!window.confirm("Supprimer définitivement ce message ?")) return;
     try {
-      await api.actionFil(thread.id, "supprimer");
+      const res = await api.actionFil(thread.id, "supprimer");
+      if (!res.ok) {
+        setToast({ text: res.message || "Suppression impossible." });
+        return;
+      }
       router.push(retourCorrespondant);
       router.refresh();
     } catch {

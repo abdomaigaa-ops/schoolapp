@@ -58,6 +58,7 @@ export function MailCorrespondentsScreen({
   const [type, setType] = useState<TypeFiltre>("tous");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [viderEnCours, setViderEnCours] = useState(false);
+  const [viderErreur, setViderErreur] = useState<string | null>(null);
 
   const estBrouillons = dossier === "brouillons" && !libelle;
   const titre = libelle ? libelleMailLabel(libelle, basePath) : DOSSIER_LABEL[dossier];
@@ -95,17 +96,29 @@ export function MailCorrespondentsScreen({
   async function viderCorbeille() {
     if (!window.confirm("Vider la corbeille ?")) return;
     setViderEnCours(true);
+    setViderErreur(null);
     try {
       const r = await api.fils({ dossier: "corbeille", limite: 500 });
-      if (r.ok) {
-        const ids = [...new Set(r.data.donnees.map((t) => t.id))];
-        for (const id of ids) {
-          try {
-            await api.actionFil(id, "supprimer");
-          } catch {
-            /* ignore */
-          }
+      if (!r.ok) {
+        setViderErreur(r.message || "Impossible de charger la corbeille.");
+        return;
+      }
+      const ids = [...new Set(r.data.donnees.map((t) => t.id))];
+      let echecs = 0;
+      for (const id of ids) {
+        try {
+          const res = await api.actionFil(id, "supprimer");
+          if (!res.ok) echecs++;
+        } catch {
+          echecs++;
         }
+      }
+      if (echecs > 0) {
+        setViderErreur(
+          echecs === 1
+            ? "1 conversation n'a pas pu être supprimée."
+            : `${echecs} conversations n'ont pas pu être supprimées.`,
+        );
       }
     } finally {
       setViderEnCours(false);
@@ -211,6 +224,11 @@ export function MailCorrespondentsScreen({
                   <span>Vider la corbeille</span>
                 </button>
               </div>
+            ) : null}
+            {viderErreur ? (
+              <p className="mailFieldError" role="alert">
+                {viderErreur}
+              </p>
             ) : null}
             {estBrouillons ? (
               brouillonsFiltres.length === 0 ? (
