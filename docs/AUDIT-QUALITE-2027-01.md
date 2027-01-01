@@ -77,6 +77,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | U6 | Mineur | 5 dialogues `role="dialog"` sans nom accessible (confirmations de notes doctorant/enseignant, modale de pièce jointe) ; la modale de pièce jointe ne se fermait pas avec Échap. | `doctorant-note-sheet.tsx:993,1031`, `teacher-note-sheet.tsx:1003,1040`, `mail-thread-screen.tsx:645` | **Corrigé** — branche `fix/dialogues-nom-accessible` : `aria-labelledby` vers le titre, fermeture Échap, test de scan global |
 | U7 | Mineur | 3 pages doctorant (annonces, détail, supports) avaient un bloc `if (!estDoctorant(student)) { // fallback }` vide et chargeaient les données avant tout refus. | `doctorant/annonces/page.tsx:12`, `doctorant/annonces/[id]/page.tsx:14`, `doctorant/support-de-cours/page.tsx:15` | **Corrigé** — branche `fix/refus-doctorant-explicite` : `forbidden()` avant chargement, 2 tests |
 | U8 | Majeur | Deux gris de texte secondaire sous le seuil WCAG 1.4.3 AA sur blanc : `#6b7b8c` (4,34:1) et `#68798b` (4,47:1). | 26 fichiers `tsx`/`css` | **Corrigé** — branche `fix/contraste-textes-secondaires` : remplacés par `#5f7083` (5,08:1 sur blanc, 4,86:1 sur `#f8fafc`), 2 tests (calcul + scan) |
+| U9 | Majeur | `.mailPillField`, `.mailObjetInput`, `.mailEditor` supprimaient l'outline sans indicateur de remplacement : aucun repérage clavier dans le composeur de message. | `src/app/globals.css:4048,5225,5300` | **Corrigé** — branche `fix/focus-champs-messagerie` : `outline: 2px solid #1b4b82` au `:focus-visible`, 2 tests |
 
 ### 2.4 Modularité
 
@@ -121,6 +122,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/dialogues-nom-accessible` | UI : 5 dialogues nommés (`aria-labelledby`), modale de pièce jointe fermée par Échap, 2 tests | `tsc`, build, 2 tests |
 | `fix/refus-doctorant-explicite` | UI : refus `forbidden()` explicite sur 3 pages doctorant au lieu de blocs fallback vides, 2 tests | `tsc`, build, 2 tests |
 | `fix/contraste-textes-secondaires` | UI : contraste AA des textes secondaires (`#6b7b8c`, `#68798b` -> `#5f7083`), 26 fichiers, 2 tests | `tsc`, build, 2 tests |
+| `fix/focus-champs-messagerie` | UI : focus clavier visible sur les champs de messagerie (Cc/Cci, objet, éditeur), 2 tests | `tsc`, build, 2 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
