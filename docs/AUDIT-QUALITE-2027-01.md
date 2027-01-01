@@ -76,6 +76,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | U5 | Mineur | `prefers-reduced-motion` absent pour 3 animations : `.edt-week-menu`, `.ligne-deplacee` (globals.css), `.mailAttachSpinner` (messagerie-fixes.css). | `src/app/globals.css:722,951`, `src/app/messagerie-fixes.css:145` | **Corrigé** — branche `fix/mouvement-reduit` : `animation: none` en mouvement réduit, 3 tests |
 | U6 | Mineur | 5 dialogues `role="dialog"` sans nom accessible (confirmations de notes doctorant/enseignant, modale de pièce jointe) ; la modale de pièce jointe ne se fermait pas avec Échap. | `doctorant-note-sheet.tsx:993,1031`, `teacher-note-sheet.tsx:1003,1040`, `mail-thread-screen.tsx:645` | **Corrigé** — branche `fix/dialogues-nom-accessible` : `aria-labelledby` vers le titre, fermeture Échap, test de scan global |
 | U7 | Mineur | 3 pages doctorant (annonces, détail, supports) avaient un bloc `if (!estDoctorant(student)) { // fallback }` vide et chargeaient les données avant tout refus. | `doctorant/annonces/page.tsx:12`, `doctorant/annonces/[id]/page.tsx:14`, `doctorant/support-de-cours/page.tsx:15` | **Corrigé** — branche `fix/refus-doctorant-explicite` : `forbidden()` avant chargement, 2 tests |
+| U8 | Majeur | Deux gris de texte secondaire sous le seuil WCAG 1.4.3 AA sur blanc : `#6b7b8c` (4,34:1) et `#68798b` (4,47:1). | 26 fichiers `tsx`/`css` | **Corrigé** — branche `fix/contraste-textes-secondaires` : remplacés par `#5f7083` (5,08:1 sur blanc, 4,86:1 sur `#f8fafc`), 2 tests (calcul + scan) |
 
 ### 2.4 Modularité
 
@@ -119,6 +120,7 @@ Niveaux : **bloquant** (sécurité ou correction critique), **majeur**
 | `fix/mouvement-reduit` | UI : `prefers-reduced-motion` couvre les 3 animations restantes (menu des semaines, ligne déplacée, spinner de pièce jointe), 3 tests | `tsc`, build, 3 tests |
 | `fix/dialogues-nom-accessible` | UI : 5 dialogues nommés (`aria-labelledby`), modale de pièce jointe fermée par Échap, 2 tests | `tsc`, build, 2 tests |
 | `fix/refus-doctorant-explicite` | UI : refus `forbidden()` explicite sur 3 pages doctorant au lieu de blocs fallback vides, 2 tests | `tsc`, build, 2 tests |
+| `fix/contraste-textes-secondaires` | UI : contraste AA des textes secondaires (`#6b7b8c`, `#68798b` -> `#5f7083`), 26 fichiers, 2 tests | `tsc`, build, 2 tests |
 
 ## 4. Travaux suivants (ordre prévu)
 
