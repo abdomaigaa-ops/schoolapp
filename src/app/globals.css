@@ -342,6 +342,19 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .page-foot {
   flex: 0 0 auto;
 }
+/* Séparateur commun : ligne sous l'en-tête et au-dessus du pied de page,
+   partout dans les trois espaces, comme à l'écran Surveillances. */
+.page-head {
+  border-bottom: 1px solid var(--border);
+}
+/* Bandeau d'accueil (tableaux de bord) : même ligne de délimitation
+   sous l'en-tête que sur les autres écrans. */
+.dash-hero {
+  border-bottom: 1px solid var(--border);
+}
+.page-foot:not(.alertd):not(.ann-alert):not(.notif-alert):not(.prof-cta-block) {
+  border-top: 1px solid var(--border);
+}
 
 /* Seule zone défilante d'une page sans tableau (listes, cartes). */
 .page-scroll {
@@ -483,6 +496,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 /* En-tête de page des écrans à tableau : hors de la zone qui défile */
 .notes-toolbar {
   background: #fff;
+  border-bottom: 1px solid var(--border);
 }
 
 .notes-table {
@@ -898,6 +912,21 @@ th.entete-v {
 }
 .tiroir-entree {
   animation: tiroirEntree 250ms ease-out;
+}
+
+/* Hauteur des entrées du tiroir et du bouton Déconnexion : elles se partagent
+   la hauteur libre pour que tout s'affiche sans défilement. Même plafond que
+   l'espace enseignant (50 px) ; le plancher (30 px) est fixé sur le cas de
+   l'espace étudiant, le plus fourni. */
+.tiroir-entree .tiroir-item {
+  height: clamp(
+    30px,
+    calc(
+      (100dvh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) /
+        var(--n)
+    ),
+    50px
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1822,25 +1851,96 @@ th.entete-v {
    lecture.
    ===================================================================== */
 
-/* Tableaux de bord : les tuiles gardent une hauteur fixe. Les blocs du bas
-   (Aujourd'hui, À faire, Dernière annonce) se centrent dans la place restante
-   avec la même marge en haut et en bas, et s'agrandissent un peu. */
+/* Tableaux de bord : les tuiles prennent la place disponible (hauteur
+   partagée, plafonnée). Les blocs présents (annonce épinglée, À faire,
+   Aujourd'hui) se placent naturellement : quand les trois sont là, les
+   tuiles grandissent un peu ; quand un bloc manque, rien ne s'étire trop.
+   Le tableau de bord reste sans défilement. */
 .dash-body {
-  --dash-tile-h: clamp(64px, calc((100dvh - 351px) / 3), 188px);
-  --dash-tile-h-lg: clamp(150px, 24dvh, 204px);
+  --dash-tile-max: 150px;
+  --dash-tile-max-lg: 190px;
   padding-bottom: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.teacher-dash .dash-body {
-  --dash-tile-h: clamp(56px, calc((100dvh - 438px) / 3), 166px);
-  --dash-tile-h-lg: clamp(148px, 25dvh, 216px);
+/* Espace enseignant : « À faire » en haut, tuiles au milieu (elles prennent
+   deux parts de la place restante), « Aujourd'hui » centré dans le reste
+   (une part) : même marge en haut et en bas, jamais collé au pied de page. */
+.teacher-dash .dash-bottom {
+  flex: 0 0 auto;
+}
+.teacher-dash .dash-bottom::before,
+.teacher-dash .dash-bottom::after {
+  display: none;
+}
+.teacher-dash .dash-bottom-list {
+  flex: 0 0 auto;
+}
+.teacher-dash .dash-bottom-list > * {
+  flex: 0 0 auto;
+}
+.teacher-dash .dash-bottom-card {
+  justify-content: flex-start;
+}
+.teacher-dash .dash-bottom-top:not(.dash-bottom-pin) {
+  margin-bottom: 10px;
+}
+.teacher-dash .dash-bottom-today {
+  flex: 1 1 0;
+  min-height: auto;
+  padding: 10px 0;
+  justify-content: center;
+}
+/* Annonce épinglée par l'administration : bandeau du haut, au-dessus de
+   « À faire » (enseignant) ou des tuiles (étudiant). */
+.teacher-dash .dash-bottom-pin,
+.student-dash .dash-bottom-pin {
+  flex: 0 0 auto;
+  margin-bottom: 10px;
+}
+.teacher-dash .dash-bottom-pin .dash-bottom-list,
+.student-dash .dash-bottom-pin .dash-bottom-list,
+.teacher-dash .dash-bottom-pin .dash-bottom-list > *,
+.student-dash .dash-bottom-pin .dash-bottom-list > * {
+  flex: 0 0 auto;
+}
+/* Espace étudiant : annonce épinglée en haut, tuiles qui prennent la place
+   disponible dans la limite du plafond, « Aujourd'hui » centré dans le
+   reste (même marge en haut et en bas). Sans « Aujourd'hui », la grille se
+   centre dans la place restante : pas de grand vide en bas. */
+.student-dash .dash-bottom::before,
+.student-dash .dash-bottom::after {
+  display: none;
+}
+.student-dash .dash-grid {
+  /* Annonce épinglée en haut : les tuiles prennent toute la place restante. */
+  flex: 9 1 0;
+}
+.student-dash .dash-bottom-today {
+  flex: 1 1 0;
+  min-height: auto;
+  padding: 10px 0;
+  justify-content: center;
+}
+.student-dash .dash-bottom-today .dash-bottom-list,
+.student-dash .dash-bottom-today .dash-bottom-list > * {
+  flex: 0 0 auto;
 }
 .dash-grid {
-  flex: 0 0 auto;
+  flex: 9 1 0;
+  min-height: 0;
+  /* Plafonnée, la grille se centre dans la place restante : l'espace vide
+     se répartit en haut et en bas au lieu de s'accumuler en bas. */
+  margin-top: auto;
+  margin-bottom: auto;
   grid-template-rows: none;
-  grid-auto-rows: var(--dash-tile-h);
-  align-content: start;
+  /* Les lignes se partagent la place disponible, sans jamais dépasser le
+     plafond : le nombre de lignes vient de --dash-rows-sm / --dash-rows-lg. */
+  grid-auto-rows: minmax(0, 1fr);
+  align-content: stretch;
+  max-height: calc(
+    var(--dash-rows-sm, 3) * var(--dash-tile-max) + (var(--dash-rows-sm, 3) - 1) * 8px
+  );
 }
 .dash-bottom {
   flex: 1 1 auto;
@@ -1874,12 +1974,96 @@ th.entete-v {
   justify-content: center;
 }
 
+/* Mobile : un peu moins de marge interne dans les tuiles pour que l'icône,
+   le titre et le sous-titre tiennent toujours en hauteur. */
+@media (max-width: 767.98px) {
+  .dash-card {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+
 @media (max-width: 767.98px) and (max-height: 640px) {
   .dash-body {
-    --dash-tile-h: clamp(54px, calc((100dvh - 376px) / 3), 90px);
+    --dash-tile-max: 92px;
   }
-  .teacher-dash .dash-body {
-    --dash-tile-h: clamp(54px, calc((100dvh - 420px) / 3), 74px);
+  .teacher-dash .dash-bottom-pin,
+  .student-dash .dash-bottom-pin {
+    margin-bottom: 4px;
+  }
+  .teacher-dash .dash-bottom-today,
+  .student-dash .dash-bottom-today {
+    padding: 4px 0;
+  }
+  /* Enseignant, écran peu haut avec annonce épinglée : on resserre « À faire »
+     et les tuiles pour qu'elles restent lisibles sans rien couper. */
+  .teacher-dash.has-pin .dash-bottom-card {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    gap: 4px;
+  }
+  .teacher-dash.has-pin .dash-bottom-today .dash-today {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .teacher-dash.has-pin .dash-bottom-today .dash-today-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow: hidden;
+  }
+  .teacher-dash.has-pin .dash-card {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    justify-content: center;
+  }
+  .teacher-dash.has-pin .dash-card-title {
+    margin-top: 4px;
+  }
+  .teacher-dash.has-pin .dash-card-sub {
+    display: none;
+  }
+}
+
+/* Fenêtre encore plus basse avec annonce épinglée : on resserre le bandeau,
+   « À faire » et « Aujourd'hui » pour que rien ne soit coupé. */
+@media (max-width: 767.98px) and (max-height: 580px) {
+  .teacher-dash.has-pin .dash-bottom-pin,
+  .student-dash.has-pin .dash-bottom-pin {
+    margin-bottom: 2px;
+  }
+  .teacher-dash.has-pin .dash-bottom-pin .dash-annonce,
+  .student-dash.has-pin .dash-bottom-pin .dash-annonce {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .teacher-dash.has-pin .dash-bottom-card {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    gap: 2px;
+  }
+  .teacher-dash.has-pin .dash-bottom-today .dash-today {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .teacher-dash.has-pin .dash-bottom-today .dash-today-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow: hidden;
+  }
+  /* Espace enseignant, fenêtre peu haute : on resserre les espacements pour
+     que le bandeau du haut et « Aujourd'hui » tiennent sans rien couper. */
+  .teacher-dash .dash-grid {
+    margin-top: 4px;
+  }
+  .teacher-dash .dash-bottom-today {
+    padding: 2px 0;
+  }
+  .teacher-dash .dash-bottom-card {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    gap: 4px;
   }
   .dash-card {
     padding-top: 4px;
@@ -1936,11 +2120,19 @@ th.entete-v {
   .dash-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: none;
-    grid-auto-rows: var(--dash-tile-h-lg);
-    align-content: start;
-    flex: 0 0 auto;
+    grid-auto-rows: minmax(0, 1fr);
+    align-content: stretch;
+    flex: 9 1 0;
     min-height: 0;
+    margin-top: auto;
+    margin-bottom: auto;
     gap: 12px;
+    max-height: calc(
+      var(--dash-rows-lg, 2) * var(--dash-tile-max-lg) + (var(--dash-rows-lg, 2) - 1) * 12px
+    );
+  }
+  .student-dash .dash-grid {
+    flex: 9 1 0;
   }
   .dash-card {
     padding: 14px 16px;

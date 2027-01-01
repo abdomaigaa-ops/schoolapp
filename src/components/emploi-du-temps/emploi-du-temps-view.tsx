@@ -14,11 +14,11 @@ import {
 } from "@/lib/teacher-schedule";
 import {
   dateDepuisIso,
+  dateHeureDansFuseau,
   getCalendrierActif,
   MESSAGE_CALENDRIER_NON_CONFIGURE,
-  todayFrom,
 } from "@/lib/calendrier";
-import { setFuseauActif } from "@/lib/fuseau";
+import { getFuseauActif, setFuseauActif } from "@/lib/fuseau";
 import type { SemainePedagogiqueView } from "@/lib/semaines"
 import {
   CRENEAU_HEIGHT,
@@ -51,6 +51,15 @@ class EdtLoadError extends Error {
     this.name = "EdtLoadError";
     this.kind = kind;
   }
+}
+
+/** Date ISO du jour réel dans le fuseau configuré, sinon la date fournie par le serveur, sinon l'horloge locale. */
+function isoAujourdhui(fuseau: string | null, repli: string | null): string {
+  if (fuseau) {
+    const dh = dateHeureDansFuseau(new Date(), fuseau);
+    if (dh) return dh.date;
+  }
+  return repli ?? toIsoDate(new Date());
 }
 
 function isGrilleResponse(value: unknown): value is GrilleResponse {
@@ -156,6 +165,7 @@ export function EmploiDuTempsView({
   backHref,
   backParent,
   semaines,
+  aujourdhui,
 }: {
   variant: "enseignant" | "etudiant";
   apiBase: string;
@@ -166,6 +176,8 @@ export function EmploiDuTempsView({
   backParent?: string;
   /** Semaines reçues du central (affichées seulement). Vide : repli calendrier. */
   semaines?: SemainePedagogiqueView[];
+  /** Date du jour réelle (ISO) calculée côté serveur dans le fuseau configuré. */
+  aujourdhui?: string;
 }) {
   const calendrier = getCalendrierActif();
   // B4 : la liste des semaines vient du central. On n'affiche que les
@@ -200,9 +212,11 @@ export function EmploiDuTempsView({
     },
     [semaines, weeks, calendrier],
   );
+  const [todayIso, setTodayIso] = useState<string>(() => isoAujourdhui(null, aujourdhui ?? null));
+  const today = useMemo(() => dateDepuisIso(todayIso), [todayIso]);
   const currentWeek = useMemo(() => {
     if (semaines && semaines.length > 0) {
-      const ref = todayFrom(calendrier).getTime();
+      const ref = today.getTime();
       const trouvee = semaines.find((s) => {
         const d = dateDepuisIso(s.dateDebut).getTime();
         const f = dateDepuisIso(s.dateFin).getTime();
@@ -211,12 +225,11 @@ export function EmploiDuTempsView({
       return trouvee?.numero ?? semaines[0].numero;
     }
     return calendrier?.semaineCourante ?? 1;
-  }, [semaines, calendrier]);
+  }, [semaines, calendrier, today]);
   const [week, setWeek] = useState(currentWeek);
   const sameDayDate = (a: Date, b: Date) =>
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const today = todayFrom(calendrier);
     const lundi = mondayFor(currentWeek);
     if (!lundi) return 1;
     const jour = EDT_DAYS.find((day) => sameDayDate(addDays(lundi, day.day - 1), today));
@@ -322,7 +335,6 @@ export function EmploiDuTempsView({
   }, [week, loadData]);
 
   useEffect(() => {
-    const today = todayFrom(calendrier);
     const lundi = mondayFor(week);
     if (!lundi) {
       setSelectedDay(1);
@@ -330,7 +342,18 @@ export function EmploiDuTempsView({
     }
     const jour = EDT_DAYS.find((d) => sameDayDate(addDays(lundi, d.day - 1), today));
     setSelectedDay(jour?.day ?? 1);
-  }, [week, mondayFor, calendrier]);
+  }, [week, mondayFor, today]);
+
+  // Date du jour réelle dans le fuseau de la grille ; rafraîchie chaque minute.
+  useEffect(() => {
+    const maj = () => {
+      const next = isoAujourdhui(getFuseauActif(), aujourdhui ?? null);
+      setTodayIso((prev) => (prev === next ? prev : next));
+    };
+    maj();
+    const id = window.setInterval(maj, 60_000);
+    return () => window.clearInterval(id);
+  }, [grille?.fuseau, aujourdhui]);
 
   useEffect(() => {
     const revalidate = () => void loadData(week, { silent: true });
@@ -368,7 +391,6 @@ export function EmploiDuTempsView({
   const sectionLabel = (day: number): string => {
     if (!monday) return "";
     const date = addDays(monday, day - 1);
-    const today = todayFrom(calendrier);
     if (sameDayDate(date, today)) return `Aujourd'hui · ${longDayDate(date)}`;
     const demain = new Date(today);
     demain.setDate(demain.getDate() + 1);
@@ -459,8 +481,7 @@ export function EmploiDuTempsView({
                 {daySeances.map((seance) => {
                   const item = layout.byId.get(seance.creneau_id);
                   if (!item || item.type !== "creneau") return null;
-                  const estReunion = seance.type === "reunion_encadrement";
-                  const codeLine = estReunion ? "Réunion d'encadrement" : `${codePropre(seance.matiere_code)} · ${seance.type}`;
+                  const codeLine = `${codePropre(seance.matiere_code)} · ${seance.type}`;
                   const stateClass =
                     seance.statut === "annulee"
                       ? styles.gridBlockCancelled
@@ -618,13 +639,7 @@ export function EmploiDuTempsView({
         </div>
 
       <div className={styles.listScroll}>
-        {loading && !grille ? (
-          <div className={styles.listSkeleton} aria-label="Chargement">
-            <span style={{ height: 120 }} />
-            <span style={{ height: 24 }} />
-            <span style={{ height: 120 }} />
-          </div>
-        ) : error && !grille ? (
+        {loading && !grille ? null : error && !grille ? (
           <div className={styles.gridError}>
             <p>{errorMessage}</p>
             <button type="button" className={styles.retryBtn} onClick={handleErrorAction}>
@@ -687,11 +702,7 @@ export function EmploiDuTempsView({
                           </span>
                         ) : (
                           <span className={styles.sessionTypeLabel}>
-                            {variant === "enseignant"
-                              ? seance.type === "reunion_encadrement"
-                                ? "Réunion d'encadrement"
-                                : roleLabel(seance.type)
-                              : typeLabelEtudiant(seance.type)}
+                            {variant === "enseignant" ? roleLabel(seance.type) : typeLabelEtudiant(seance.type)}
                           </span>
                         )}
                       </Link>
@@ -714,15 +725,7 @@ export function EmploiDuTempsView({
             </button>
           </div>
         ) : null}
-        {loading && !grille ? (
-          <div className={styles.gridSkeleton} aria-label="Chargement de la grille">
-            <span style={{ height: CRENEAU_HEIGHT }} />
-            <span style={{ height: PAUSE_HEIGHT }} />
-            <span style={{ height: CRENEAU_HEIGHT }} />
-            <span style={{ height: PAUSE_HEIGHT }} />
-            <span style={{ height: CRENEAU_HEIGHT }} />
-          </div>
-        ) : error && !grille ? (
+        {loading && !grille ? null : error && !grille ? (
           <div className={styles.gridError}>
             <p>{errorMessage}</p>
             <button type="button" className={styles.retryBtn} onClick={handleErrorAction}>

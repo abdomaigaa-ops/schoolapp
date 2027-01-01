@@ -27,6 +27,8 @@ vi.mock("server-only", () => ({}));
 const CLE = "cle-test-lot-central";
 
 const PREFIX = "test-lot-central-";
+// Semestre propre au test : aucun autre jeu de données ne l'utilise.
+const SEMESTRE = PREFIX + "sem";
 
 async function nettoyer() {
   await db.syncEvenementEntrant.deleteMany({
@@ -38,6 +40,7 @@ async function nettoyer() {
     },
   });
   await db.semainePedagogique.deleteMany({ where: { id: { startsWith: PREFIX } } });
+  await db.semainePedagogique.deleteMany({ where: { semestre: SEMESTRE } });
   await db.periodeSurveillance.deleteMany({ where: { id: { startsWith: PREFIX } } });
   await db.filiere.deleteMany({ where: { campagneId: { startsWith: PREFIX } } });
   await db.campagne.deleteMany({ where: { id: { startsWith: PREFIX } } });
@@ -94,7 +97,7 @@ afterAll(async () => {
 describe("B4 — semaines reçues du central", () => {
   it("la liste reçue fait foi : seules les semaines affichées et non annulées sont rendues", async () => {
     const creer = await evenement("sem1", "semaine", "semA", "creer", {
-      semestre: "S3",
+      semestre: SEMESTRE,
       numero: 1,
       dateDebut: "2026-10-05",
       dateFin: "2026-10-11",
@@ -102,7 +105,7 @@ describe("B4 — semaines reçues du central", () => {
     });
     expect(creer.status).toBe(200);
     const masquee = await evenement("sem2", "semaine", "semB", "creer", {
-      semestre: "S3",
+      semestre: SEMESTRE,
       numero: 2,
       dateDebut: "2026-10-12",
       dateFin: "2026-10-18",
@@ -113,13 +116,13 @@ describe("B4 — semaines reçues du central", () => {
     expect(listes).toBe(2);
 
     // On isole la lecture sur nos semaines (la démo peut en contenir d'autres).
-    const rendues = (await getSemainesAffichees("S3")).filter((s) => s.id.startsWith(PREFIX));
+    const rendues = (await getSemainesAffichees(SEMESTRE)).filter((s) => s.id.startsWith(PREFIX));
     expect(rendues.map((s) => s.numero)).toEqual([1]);
     expect(rendues[0].dateDebut).toBe("2026-10-05");
 
     // Conflit : même semestre/numéro reçu avec un autre identifiant → conflit explicite, sans suppression.
     const conflitSem = await evenement("sem3", "semaine", "semC", "creer", {
-      semestre: "S3",
+      semestre: SEMESTRE,
       numero: 1,
       dateDebut: "2026-10-05",
       dateFin: "2026-10-11",
@@ -128,7 +131,7 @@ describe("B4 — semaines reçues du central", () => {
     expect(conflitSem.status).toBe(200);
     expect((await conflitSem.json()).statut).toBe("conflit");
     const apresConflit = await db.semainePedagogique.findMany({
-      where: { semestre: "S3", numero: 1 },
+      where: { semestre: SEMESTRE, numero: 1 },
     });
     expect(apresConflit.some((s) => s.id === PREFIX + "semA")).toBe(true);
     expect(apresConflit.some((s) => s.id === PREFIX + "semC")).toBe(false);
@@ -141,7 +144,7 @@ describe("B4 — semaines reçues du central", () => {
       version: 1,
       date: "2026-12-29",
       operation: "creer",
-      donnees: { semestre: "S4", numero: 1, dateDebut: "2027-02-08", dateFin: "2027-02-14" },
+      donnees: { semestre: SEMESTRE, numero: 3, dateDebut: "2027-02-08", dateFin: "2027-02-14" },
     });
     const r2 = await recevoirEvenement({
       idEvenement: PREFIX + "semD",
@@ -150,7 +153,7 @@ describe("B4 — semaines reçues du central", () => {
       version: 1,
       date: "2026-12-29",
       operation: "creer",
-      donnees: { semestre: "S4", numero: 1, dateDebut: "2027-02-08", dateFin: "2027-02-14" },
+      donnees: { semestre: SEMESTRE, numero: 3, dateDebut: "2027-02-08", dateFin: "2027-02-14" },
     });
     expect(r1.statut).toBe("applique");
     expect(r2.statut).toBe("doublon");
@@ -164,14 +167,14 @@ describe("B4 — semaines reçues du central", () => {
 
   it("validation stricte : numéro hors bornes ou dates inversées refusés (400)", async () => {
     const numeroZero = await evenement("semBad1", "semaine", "semBad1", "creer", {
-      semestre: "S3",
+      semestre: SEMESTRE,
       numero: 0,
       dateDebut: "2026-10-05",
       dateFin: "2026-10-11",
     });
     expect(numeroZero.status).toBe(400);
     const datesInversees = await evenement("semBad2", "semaine", "semBad2", "creer", {
-      semestre: "S3",
+      semestre: SEMESTRE,
       numero: 1,
       dateDebut: "2026-10-11",
       dateFin: "2026-10-05",

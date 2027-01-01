@@ -8,7 +8,7 @@ import { prochainCours } from "@/lib/prochain-cours";
 import { vocabulaire } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
 import { periodeCouranteEtudiant } from "@/lib/inscription-courante";
-import { getStudentAnnouncements } from "@/lib/announcements";
+import { getPinnedStudentAnnouncement } from "@/lib/announcements";
 import { ANNONCE_ACCENT, ANNONCE_CATEGORY_LABEL } from "../annonces/annonce-style";
 
 export const dynamic = "force-dynamic";
@@ -131,18 +131,16 @@ export default async function DashboardPage() {
     .slice(0, 6);
 
   const semester = grades[0]?.semester ?? periode.semester;
-  const announcements = await getStudentAnnouncements(student);
-  const latestAnnonce = announcements.reduce<(typeof announcements)[number] | null>(
-    (latest, a) => (!latest || a.publishedAt > latest.publishedAt ? a : latest),
-    null,
-  );
+
+  // Annonce épinglée par l'administration : bandeau du haut, absent si aucune.
+  const annonceEpinglee = await getPinnedStudentAnnouncement(student);
   const shortDate = (iso: string) => {
     const d = new Date(iso);
     return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
   };
 
   return (
-    <div className="page bg-white">
+    <div className={`page bg-white student-dash${annonceEpinglee ? " has-pin" : ""}`}>
       {/* Bloc d'accueil : fixe, compact, jamais replié */}
       <section className="dash-hero brand-head shrink-0 px-4 pb-3 pt-3">
         <h1 className="dash-title relative z-10 text-[1.25rem] font-bold leading-tight">
@@ -165,8 +163,47 @@ export default async function DashboardPage() {
       </section>
 
       <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
-        {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
-        <div className="dash-grid grid min-h-0 grid-cols-2 gap-2">
+        {/* Annonce épinglée par l'administration : en haut, juste au-dessus des tuiles. */}
+        {annonceEpinglee && (
+          <div className="dash-bottom dash-bottom-top dash-bottom-pin">
+            <div className="dash-bottom-list">
+              <Link
+                href={`/annonces/${annonceEpinglee.id}`}
+                className="dash-annonce flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+              >
+                <span
+                  className="block w-[3px] shrink-0 self-stretch rounded-full"
+                  style={{ backgroundColor: ANNONCE_ACCENT[annonceEpinglee.category].line }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span
+                    className="block text-[0.6875rem] font-semibold leading-snug"
+                    style={{ color: ANNONCE_ACCENT[annonceEpinglee.category].accent }}
+                  >
+                    À la une · {ANNONCE_CATEGORY_LABEL[annonceEpinglee.category]} · {shortDate(annonceEpinglee.publishedAt)}
+                  </span>
+                  <span className="dash-today-title mt-0.5 line-clamp-1 block text-[0.8125rem] font-bold leading-snug text-[#16202b]">
+                    {annonceEpinglee.title}
+                  </span>
+                </span>
+                <span className="mt-0.5 shrink-0 text-[18px] leading-none text-[#8d9aa8]" aria-hidden="true">
+                  ›
+                </span>
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* 6 tuiles : hauteurs fixes, jamais de défilement */}
+        <div
+          className="dash-grid grid min-h-0 grid-cols-2 gap-2"
+          style={
+            {
+              "--dash-rows-sm": Math.ceil(cartes.length / 2),
+              "--dash-rows-lg": Math.ceil(cartes.length / 3),
+            } as React.CSSProperties
+          }
+        >
           {cartes.map((card) => (
             <Link
               key={card.href}
@@ -197,53 +234,25 @@ export default async function DashboardPage() {
           ))}
         </div>
 
-        {(latestAnnonce || nextSlot) && (
-          <div className="dash-bottom">
-            <div className="dash-bottom-list">
-        {latestAnnonce && (
-          <Link
-            href={`/annonces/${latestAnnonce.id}`}
-            className="dash-annonce flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
-          >
-            <span
-              className="block w-[3px] shrink-0 self-stretch rounded-full"
-              style={{ backgroundColor: ANNONCE_ACCENT[latestAnnonce.category].line }}
-            />
-            <span className="min-w-0 flex-1">
-              <span
-                className="block text-[0.6875rem] font-semibold leading-snug"
-                style={{ color: ANNONCE_ACCENT[latestAnnonce.category].accent }}
-              >
-                Dernière annonce · {ANNONCE_CATEGORY_LABEL[latestAnnonce.category]} · {shortDate(latestAnnonce.publishedAt)}
-              </span>
-              <span className="dash-today-title mt-0.5 line-clamp-1 block text-[0.8125rem] font-bold leading-snug text-[#16202b]">
-                {latestAnnonce.title}
-              </span>
-            </span>
-            <span className="mt-0.5 shrink-0 text-[18px] leading-none text-[#8d9aa8]" aria-hidden="true">
-              ›
-            </span>
-          </Link>
-        )}
-
+        {/* Aujourd'hui : en bas, centré dans la place restante ; masqué sans cours à venir. */}
         {nextSlot && (
-          <Link
-            href="/emploi-du-temps"
-            className="dash-today flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
-          >
-            <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
-            <span className="min-w-0">
-              <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
-              <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
-                Prochain cours : {DAYS_SHORT[nextSlot.day - 1]} {nextSlot.start} — {nextSlot.courseCode} ({nextSlot.room})
-              </span>
-            </span>
-          </Link>
-        )}
+          <div className="dash-bottom dash-bottom-today">
+            <div className="dash-bottom-list">
+              <Link
+                href="/emploi-du-temps"
+                className="dash-today flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+              >
+                <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
+                <span className="min-w-0">
+                  <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
+                  <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
+                    Prochain cours : {DAYS_SHORT[nextSlot.day - 1]} {nextSlot.start} — {nextSlot.courseCode} ({nextSlot.room})
+                  </span>
+                </span>
+              </Link>
             </div>
           </div>
         )}
-
       </div>
       <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
         <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
