@@ -21,6 +21,7 @@ import {
 } from "@/features/etudiants/server/etudiant-service";
 import { createTeacherSession, getCurrentTeacher, revokeCurrentTeacherSession } from "@/lib/teacher-session";
 import { verifyPassword } from "@/lib/password";
+import { ajouterBorne, enregistrerHorodatage } from "@/lib/memoire-bornee";
 import { creerSessionChangement } from "@/features/mot-de-passe/server/session-changement";
 import { provisoireValide } from "@/features/mot-de-passe/server/service";
 import { adapter, type CourseStats } from "@/lib/adapter";
@@ -299,83 +300,86 @@ export async function requestDocumentAction(
   if (inflightDocRequests.has(lockKey)) {
     return { success: false, status: 409, error: "Une demande identique est déjà en attente." };
   }
-  inflightDocRequests.add(lockKey);
+  ajouterBorne(inflightDocRequests, lockKey, 1_000);
+  let created;
+  try {
+    const pending = await getDemandesDocumentEnAttente(student.id, type);
+    if (pending.some((p) => docSignature(p) === signature)) {
+      return { success: false, status: 409, error: "Une demande identique est déjà en attente." };
+    }
 
-  const pending = await getDemandesDocumentEnAttente(student.id, type);
-  if (pending.some((p) => docSignature(p) === signature)) {
+    const detail = documentDetail(
+      { type, academicYear, scope, semesterCode, stageStart, stageEnd },
+      new Date(),
+    );
+
+    // Attestation d'inscription : délivrée immédiatement pour un étudiant inscrit.
+    const auto = type === "ATTESTATION_INSCRIPTION" && student.enrollmentStatus === "INSCRIT";
+    const now = new Date();
+    const serial = auto
+      ? `SA-${now.getUTCFullYear()}-${String(100000 + Math.floor(Math.random() * 900000))}`
+      : null;
+
+    // Référence unique de type DOC-xxx.
+    let reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
+    for (let i = 0; i < 5; i++) {
+      if (!(await referenceDocumentExiste(reference))) break;
+      reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
+    }
+
+    created = await creerDemandeDocument({
+      reference,
+      studentId: student.id,
+      type,
+      period: detail,
+      academicYear,
+      scope,
+      semesterCode,
+      stageStart,
+      stageEnd,
+      status: auto ? "DISPONIBLE" : "EN_ATTENTE",
+      serialNumber: serial,
+      processedAt: auto ? now : null,
+      deliveredAt: auto ? now : null,
+    });
+
+    await createNotification({
+      studentId: student.id,
+      type: "DOCUMENT",
+      title: auto ? "Document prêt" : "Demande enregistrée",
+      body: auto
+        ? `${DOCUMENT_TYPE_LABELS[type] ?? "Document"} : votre document est disponible au téléchargement.`
+        : `${DOCUMENT_TYPE_LABELS[type] ?? "Document"} : votre demande a été transmise à la scolarité.`,
+      link: "/documents",
+    });
+
+    revalidatePath("/documents");
+    revalidatePath("/historique");
+    revalidatePath("/notifications");
+
+    return { success: true, request: toDocumentRow(created) };
+  } finally {
     inflightDocRequests.delete(lockKey);
-    return { success: false, status: 409, error: "Une demande identique est déjà en attente." };
   }
-
-  const detail = documentDetail(
-    { type, academicYear, scope, semesterCode, stageStart, stageEnd },
-    new Date(),
-  );
-
-  // Attestation d'inscription : délivrée immédiatement pour un étudiant inscrit.
-  const auto = type === "ATTESTATION_INSCRIPTION" && student.enrollmentStatus === "INSCRIT";
-  const now = new Date();
-  const serial = auto
-    ? `SA-${now.getUTCFullYear()}-${String(100000 + Math.floor(Math.random() * 900000))}`
-    : null;
-
-  // Référence unique de type DOC-xxx.
-  let reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
-  for (let i = 0; i < 5; i++) {
-    if (!(await referenceDocumentExiste(reference))) break;
-    reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
-  }
-
-  const created = await creerDemandeDocument({
-    reference,
-    studentId: student.id,
-    type,
-    period: detail,
-    academicYear,
-    scope,
-    semesterCode,
-    stageStart,
-    stageEnd,
-    status: auto ? "DISPONIBLE" : "EN_ATTENTE",
-    serialNumber: serial,
-    processedAt: auto ? now : null,
-    deliveredAt: auto ? now : null,
-  });
-
-  inflightDocRequests.delete(lockKey);
-
-  await createNotification({
-    studentId: student.id,
-    type: "DOCUMENT",
-    title: auto ? "Document prêt" : "Demande enregistrée",
-    body: auto
-      ? `${DOCUMENT_TYPE_LABELS[type] ?? "Document"} : votre document est disponible au téléchargement.`
-      : `${DOCUMENT_TYPE_LABELS[type] ?? "Document"} : votre demande a été transmise à la scolarité.`,
-    link: "/documents",
-  });
-
-  revalidatePath("/documents");
-  revalidatePath("/historique");
-  revalidatePath("/notifications");
-
-  return { success: true, request: toDocumentRow(created) };
 }
 
-/** Demandes en cours : bloque le double tap le temps de la création. */
+/** Demandes en cours : bloque le double tap le temps de la création (borné). */
 const inflightDocRequests = new Set<string>();
 
-/** Compteur de demandes par étudiant sur une heure glissante. */
+/** Compteur de demandes par étudiant sur une heure glissante (borné). */
 const docRequestTimes = new Map<string, number[]>();
+
+const FENETRE_DEMANDES_MS = 3_600_000;
+const MAX_DEMANDES_PAR_HEURE = 10;
 
 function allowDocRequest(studentId: string): boolean {
   const now = Date.now();
-  const recent = (docRequestTimes.get(studentId) ?? []).filter((t) => now - t < 3_600_000);
-  if (recent.length >= 10) {
-    docRequestTimes.set(studentId, recent);
+  const recent = (docRequestTimes.get(studentId) ?? []).filter((t) => now - t < FENETRE_DEMANDES_MS);
+  if (recent.length >= MAX_DEMANDES_PAR_HEURE) {
+    enregistrerHorodatage(docRequestTimes, studentId, recent, now, FENETRE_DEMANDES_MS);
     return false;
   }
-  recent.push(now);
-  docRequestTimes.set(studentId, recent);
+  enregistrerHorodatage(docRequestTimes, studentId, [...recent, now], now, FENETRE_DEMANDES_MS);
   return true;
 }
 
@@ -480,7 +484,7 @@ export async function justifyAbsenceAction(formData: FormData) {
     }`,
     link: "/absences",
   });
-  if (guardKey) justifieSent.add(guardKey);
+  if (guardKey) ajouterBorne(justifieSent, guardKey);
   revalidatePath("/absences");
   revalidatePath("/notifications");
   return { success: true, files: entries.length };
