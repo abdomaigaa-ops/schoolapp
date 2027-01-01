@@ -449,6 +449,7 @@ export function DoctorantDocumentsView({
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [infoDialog, setInfoDialog] = useState<{ title: string; message: string } | null>(null);
   const [annonce, setAnnonce] = useState("");
+  const [erreurRafraichir, setErreurRafraichir] = useState<string | null>(null);
 
   const dossiers = data.dossiers;
   const dossierId = data.dossier_courant;
@@ -458,7 +459,12 @@ export function DoctorantDocumentsView({
   const rafraichir = async (cibleId: string | null = dossierId) => {
     const qs = cibleId ? `?dossier=${encodeURIComponent(cibleId)}` : "";
     const res = await callApi(`/api/doctorant/encadrement/documents${qs}`, { method: "GET" });
-    if (res.ok) setData(res.data as EncadrementDocumentsView);
+    if (res.ok) {
+      setData(res.data as EncadrementDocumentsView);
+      setErreurRafraichir(null);
+      return;
+    }
+    setErreurRafraichir(res.message || "Impossible d'actualiser la liste des documents. Réessayez.");
   };
 
   const ouvrirDossier = (folder: EncadrementDossierView) => {
@@ -756,6 +762,18 @@ export function DoctorantDocumentsView({
       <p aria-live="polite" className="sr-only">
         {annonce}
       </p>
+
+      {erreurRafraichir && (
+        <div
+          role="alert"
+          className="mx-4 mb-2 flex flex-col items-center gap-1.5 text-center text-[12px] leading-snug text-[#B42318] md:mx-8"
+        >
+          <p>{erreurRafraichir}</p>
+          <button type="button" className="underline" onClick={() => void rafraichir()}>
+            Réessayer
+          </button>
+        </div>
+      )}
 
       {menu && (
         <ActionMenu
