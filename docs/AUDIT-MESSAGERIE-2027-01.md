@@ -154,7 +154,7 @@ Niveaux : **majeur** (risque réel ou cible non tenue), **mineur** (qualité, de
 
 | Lot | Constat | Branche | État |
 |---|---|---|---|
-| L1 | M4 — vérifier `res.ok` dans les actions de fil, liste et corbeille | à créer | à faire |
+| L1 | M4 — vérifier `res.ok` dans les actions de fil, liste et corbeille | `fix/messagerie-actions-echecs` (`48eb65c`) | **Corrigé** — `mail-thread-screen.tsx` (`archiver`, `corbeille`, `restaurer`, `marquerNonLu`, `supprimerDefinitif`), `mail-threads-screen.tsx` (`supprimerFilDefinitif` retourne un booléen, échecs comptés dans `supprimerSelection` / `viderCorbeille`), `mail-correspondents-screen.tsx` (`viderCorbeille` : `r.ok` contrôlé, `actionFil` contrôlé, message `role="alert"`) ; `tests/messagerie-actions-echecs.test.ts` (10 tests) ; tsc, 33 tests messagerie/frontières et `next build` verts |
 | L2 | M2 + M3 — pagination serveur et recherche `q` transmises aux listes | à créer | à faire |
 | L3 | M1 — charger uniquement le nécessaire (dossiers, messages d'un correspondant, position de fil) | à créer | à faire |
 | L4 | M5 — compteur non lu exact après « Marquer comme non lu » | à créer | à faire |
