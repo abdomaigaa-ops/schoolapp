@@ -148,10 +148,14 @@ réponse par message avec le document joint, pour que le doctorant réponde dans
 | `fix/messagerie-non-lu-exact` | Messagerie L4 (M5) : « Marquer comme non lu » recharge le fil pour afficher le compteur exact ; `tests/messagerie-non-lu-exact.test.ts` (3 tests) | `tsc`, build, 26 tests messagerie/frontières |
 | `fix/messagerie-envoi-programme` | Messagerie L5 (M6) : option « Programmer l'envoi » masquée côté doctorant (prop `envoiProgramme`, activée uniquement par les pages enseignant) ; `tests/messagerie-envoi-programme.test.ts` (7 tests) | `tsc`, build, 30 tests messagerie/frontières |
 | `fix/messagerie-routes-heritees` | Messagerie L6 (M7) : retrait des routes héritées `/api/v1/conversations` non-flux et du code mort associé dans `messaging-service.ts`, flux SSE `/api/v1/conversations/flux` conservé, ligne messagerie de `docs/INTEGRATION-CENTRALE.md` alignée ; `tests/messagerie-routes-heritees.test.ts` (7 tests) | `tsc`, build, 39 tests messagerie/frontières/parcours |
+| `audit/ecrans-2027-01` | Audit des écrans des trois espaces hors messagerie avec preuves (constats E1-E4 : dialogues sans Échap / modale sans nom, statistiques de cours en échec silencieux, rafraîchissement documents silencieux, marquage « lu » sans retour d'échec) ; rapport `docs/AUDIT-ECRANS-2027-01.md` | documentation seule |
+| `fix/dialogues-echap-restants` | Écrans E-L1 (E1) : Échap ferme la confirmation d'abandon du formulaire de réunion et la modale « Tout télécharger » ; modale nommée (`aria-labelledby`) ; `tests/dialogues-echap-restants.test.ts` (4 tests) | `tsc`, build, 16 tests dialogues/messagerie/frontières |
+| `fix/notes-stats-echec-visible` | Écrans E-L2 (E2) : échec du chargement des statistiques de cours signalé dans la fiche (`role="alert"`, « Impossible de charger les statistiques. Réessayez. ») dans les deux vues de notes ; `tests/notes-stats-echec-visible.test.ts` (8 tests) | `tsc`, build, 20 tests notes/frontières/gardes |
+| `fix/documents-rafraichir-echec` | Écrans E-L3 (E3) : échec du rafraîchissement du dossier documents (doctorant) signalé (`role="alert"`) avec bouton « Réessayer » au lieu d'une liste périmée silencieuse ; `tests/documents-rafraichir-echec.test.ts` (3 tests) | `tsc`, build, 16 tests documents/messagerie/frontières |
 
 ## 4. Travaux suivants (ordre prévu)
 
-0. ~~Audit de la messagerie et correctifs L1-L6~~ (fait, `audit/messagerie-2027-01` ; rapports `docs/AUDIT-MESSAGERIE-2027-01.md`). Prochaine étape : étendre l'audit preuve à l'appui aux autres écrans des trois espaces.
+0. ~~Audit de la messagerie et correctifs L1-L6~~ (fait, `audit/messagerie-2027-01`, `docs/AUDIT-MESSAGERIE-2027-01.md`). ~~Extension de l'audit aux autres écrans~~ (fait, `audit/ecrans-2027-01`, `docs/AUDIT-ECRANS-2027-01.md`, lots E-L1 à E-L3 livrés). Reste ouvert : E4 (marquage « lu » sans retour d'échec dans annonces et notifications, mineur).
 
 1. ~~S2~~ (terminé, `fix/central-key-timing`), ~~S3~~ (`fix/password-async`),
    ~~S4~~ (`fix/debit-memoire-borne`).
