@@ -3180,3 +3180,122 @@
   }
 
 }
+
+/* =====================================================================
+   Détail d'un document d'encadrement — onglets, versions, échanges
+   ===================================================================== */
+.docTabs {
+  flex: 0 0 auto;
+  padding: 8px 16px 6px;
+}
+
+.docVersionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--bordure-fine);
+  font-size: 13px;
+}
+
+.docVersionTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-chip);
+  background: var(--gris-fond);
+  color: var(--bleu-principal);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.docVersionMain {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.docVersionNom {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--texte);
+  overflow-wrap: anywhere;
+}
+
+.docVersionMeta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--texte-secondaire);
+  overflow-wrap: anywhere;
+}
+
+.docVersionActions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.docCommentaire {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bordure-fine);
+}
+
+.docCommentaireMeta {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texte-secondaire);
+}
+
+.docCommentaireTexte {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--texte);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.docForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.docFormActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.docConfirm {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bordure-fine);
+}
+
+.docConfirmTexte {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--texte);
+}
+
+.docConfirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.docActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}

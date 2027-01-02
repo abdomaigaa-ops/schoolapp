@@ -6,21 +6,30 @@ import { useEffect, useState } from "react";
 import { EnTetePilote } from "@/components/en-tete-pilote";
 import { EspacePied } from "@/components/espace-pied";
 import { formatTailleFichier } from "@/features/support-cours/domain/rules";
+import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { api } from "../api/client";
 import type { EncadrementDocumentView, StatutDocument } from "../domain/types";
 import { DeposerDocumentDialog } from "./deposer-document-dialog";
 
-function tonStatut(statut: string): string {
-  if (statut === "valide") return "bg-[#e3f4e8] text-[#166534]";
-  if (statut === "commente") return "bg-[#fdf3e0] text-[#8a5a12]";
-  return "bg-[#e8eef7] text-[#1B4B89]";
-}
+type Onglet = "document" | "versions" | "echanges";
+
+const ONGLETS: readonly (readonly [Onglet, string])[] = [
+  ["document", "Document"],
+  ["versions", "Versions"],
+  ["echanges", "Échanges"],
+];
 
 const STATUTS: readonly [StatutDocument, string][] = [
   ["a_relire", "À relire"],
   ["commente", "Commenté"],
   ["valide", "Validé"],
 ];
+
+function classeStatut(statut: StatutDocument): string {
+  if (statut === "valide") return styles.statusChipOk;
+  if (statut === "commente") return styles.statusChipWarn;
+  return "";
+}
 
 export function DocumentDetailScreen({
   doc,
@@ -43,6 +52,7 @@ export function DocumentDetailScreen({
 }) {
   const router = useRouter();
   const [courant, setCourant] = useState(doc);
+  const [onglet, setOnglet] = useState<Onglet>("document");
   const [statutEnvoi, setStatutEnvoi] = useState(false);
   const [erreurStatut, setErreurStatut] = useState<string | null>(null);
   const [confirmerValidation, setConfirmerValidation] = useState(false);
@@ -104,254 +114,299 @@ export function DocumentDetailScreen({
 
   const versionCourante = courant.versions.find((v) => v.numero === courant.version_courante) ?? courant.versions[0];
   const lecteurBase = `/enseignant/encadres/${encodeURIComponent(encadrementId)}/documents/lecteur/${encodeURIComponent(courant.id)}`;
+  const tailleVersionCourante = versionCourante
+    ? formatTailleFichier(versionCourante.taille) || `${versionCourante.taille} o`
+    : "";
 
   return (
-    <section className="page support-page bg-white">
-      <EnTetePilote
-        title={courant.nom}
-        subtitle={`${nomComplet} · ${niveau} · ${nomDossier}`}
-        backHref={retourHref}
-        backParent="Documents"
-      />
+    <section className={`page ${styles.root}`}>
+      <div className={styles.s2Panel}>
+        <EnTetePilote
+          title={courant.nom}
+          subtitle={`${nomComplet} · ${niveau} · ${nomDossier}`}
+          backHref={retourHref}
+          backParent="Documents"
+        />
 
-      <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-8">
-        <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
-          {/* Carte document */}
-          <div className="rounded-[10px] border border-[#dde1e8] bg-white px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex min-h-[22px] items-center rounded-full bg-[#dce8f7] px-2.5 py-0.5 text-[11px] font-medium leading-none text-[#1B4B89]">
-                v{courant.version_courante}
-              </span>
-              <span className={`inline-flex min-h-[22px] items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium leading-none ${tonStatut(courant.statut)}`}>
-                {courant.statut_label}
-              </span>
-              <span className="text-[12px] text-[#5f7083]">{courant.type}</span>
-            </div>
-            <p className="mt-2 break-words text-[13px] leading-snug text-[#26313d]">
-              Document de {nomComplet} ({encadre.matricule}) — déposé le {courant.date_label}
-              {versionCourante ? ` · ${versionCourante.nom_fichier} (${formatTailleFichier(versionCourante.taille) || `${versionCourante.taille} o`})` : ""}
-            </p>
-            {courant.note_version ? (
-              <p className="mt-1 break-words text-[13px] leading-snug text-[#26313d]">
-                Note de la version : {courant.note_version}
-              </p>
-            ) : null}
-            <a
-              href={lecteurBase}
-              className="mt-3 inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#1B4B89] px-4 text-[13px] font-semibold text-white hover:bg-[#163d70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-            >
-              Ouvrir dans le lecteur
-            </a>
-          </div>
-
-          {/* Statut de relecture */}
-          <section aria-labelledby="doc-statut-titre" className="rounded-[10px] border border-[#dde1e8] bg-white px-4 py-3">
-            <h2 id="doc-statut-titre" className="text-[14px] font-bold text-[#16202b]">
-              Statut de relecture
-            </h2>
-            <p className="mt-1 text-[12px] leading-snug text-[#5f7083]">
-              Le statut est visible par le doctorant. « Commenté » est posé automatiquement dès
-              qu&apos;une observation est enregistrée.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {STATUTS.map(([statut, label]) => {
-                const reserve = statut === "valide" && !peutValider;
-                const actif = courant.statut === statut;
-                return (
-                  <button
-                    key={statut}
-                    type="button"
-                    aria-pressed={actif}
-                    disabled={statutEnvoi || actif || reserve}
-                    title={reserve ? "La validation est réservée au directeur de thèse." : undefined}
-                    onClick={() => {
-                      if (statut === "valide") {
-                        setConfirmerValidation(true);
-                        return;
-                      }
-                      void appliquerStatut(statut);
-                    }}
-                    className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89] disabled:cursor-not-allowed disabled:opacity-60 ${
-                      actif
-                        ? "border-[#1B4B89] bg-[#1B4B89] text-white"
-                        : "border-[#b9c6d8] bg-white text-[#1B4B89] hover:bg-[#f5f8fc]"
-                    }`}
-                  >
-                    {actif && (
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    )}
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            {!peutValider && (
-              <p className="mt-2 text-[12px] leading-snug text-[#5f7083]">
-                En tant que co-encadrant, vous ne pouvez pas valider le document : la validation
-                est réservée au directeur de thèse.
-              </p>
-            )}
-            {confirmerValidation && (
-              <div
-                role="group"
-                aria-label="Confirmation de la validation"
-                className="mt-3 rounded-lg border border-[#b9c6d8] bg-[#f5f8fc] px-3 py-2"
+        <div className={styles.docTabs}>
+          <div className={styles.segmented} role="tablist" aria-label="Onglets du document">
+            {ONGLETS.map(([cle, label]) => (
+              <button
+                key={cle}
+                type="button"
+                role="tab"
+                id={`doc-onglet-${cle}`}
+                aria-selected={onglet === cle}
+                aria-controls="doc-panneau"
+                tabIndex={onglet === cle ? 0 : -1}
+                className={`${styles.segmentedBtn} ${onglet === cle ? styles.segmentedBtnActive : ""}`}
+                onClick={() => setOnglet(cle)}
               >
-                <p className="text-[13px] leading-snug text-[#16202b]">
-                  Valider « {courant.nom} » (v{courant.version_courante}) ? Le statut passera à
-                  « Validé » et {nomComplet} sera notifié.
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={statutEnvoi}
-                    onClick={() => void appliquerStatut("valide")}
-                    className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#1B4B89] bg-[#1B4B89] px-3 text-[13px] font-semibold text-white hover:bg-[#153c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89] disabled:opacity-60"
-                  >
-                    {statutEnvoi ? "Validation…" : "Confirmer la validation"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={statutEnvoi}
-                    onClick={() => setConfirmerValidation(false)}
-                    className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#b9c6d8] bg-white px-3 text-[13px] font-semibold text-[#1B4B89] hover:bg-[#f5f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-                  >
-                    Annuler
-                  </button>
-                </div>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.s2Scroll}>
+          <div
+            id="doc-panneau"
+            role="tabpanel"
+            aria-labelledby={`doc-onglet-${onglet}`}
+            className={styles.s2Grid}
+          >
+            {onglet === "document" && (
+              <div>
+                <dl className={styles.keyValueList}>
+                  <div className={styles.keyValueRow}>
+                    <dt className={styles.keyValueLabel}>Statut</dt>
+                    <dd className={styles.keyValueValue}>
+                      <span className={`${styles.statusChip} ${classeStatut(courant.statut)}`}>
+                        {courant.statut_label}
+                      </span>
+                    </dd>
+                  </div>
+                  <div className={styles.keyValueRow}>
+                    <dt className={styles.keyValueLabel}>Version</dt>
+                    <dd className={styles.keyValueValue}>v{courant.version_courante}</dd>
+                  </div>
+                  <div className={styles.keyValueRow}>
+                    <dt className={styles.keyValueLabel}>Type</dt>
+                    <dd className={styles.keyValueValue}>{courant.type}</dd>
+                  </div>
+                  <div className={styles.keyValueRow}>
+                    <dt className={styles.keyValueLabel}>Déposé le</dt>
+                    <dd className={styles.keyValueValue}>{courant.date_label}</dd>
+                  </div>
+                  {versionCourante && (
+                    <div className={styles.keyValueRow}>
+                      <dt className={styles.keyValueLabel}>Fichier</dt>
+                      <dd className={styles.keyValueValue}>
+                        {versionCourante.nom_fichier} · {tailleVersionCourante}
+                      </dd>
+                    </div>
+                  )}
+                  {courant.note_version ? (
+                    <div className={styles.keyValueRow}>
+                      <dt className={styles.keyValueLabel}>Note de la version</dt>
+                      <dd className={styles.keyValueValue}>{courant.note_version}</dd>
+                    </div>
+                  ) : null}
+                  <div className={styles.keyValueRow}>
+                    <dt className={styles.keyValueLabel}>Encadré</dt>
+                    <dd className={styles.keyValueValue}>
+                      {nomComplet} ({encadre.matricule})
+                    </dd>
+                  </div>
+                  <div className={styles.keyValueRow}>
+                    <dt className={styles.keyValueLabel}>Dossier</dt>
+                    <dd className={styles.keyValueValue}>{nomDossier}</dd>
+                  </div>
+                </dl>
               </div>
             )}
-            {erreurStatut && (
-              <p role="alert" className="mt-2 text-[13px] leading-snug text-[#B42318]">
-                {erreurStatut}
-              </p>
-            )}
-          </section>
 
-          {/* Versions */}
-          <section aria-labelledby="doc-versions-titre" className="rounded-[10px] border border-[#dde1e8] bg-white px-4 py-3">
-            <h2 id="doc-versions-titre" className="text-[14px] font-bold text-[#16202b]">
-              Versions
-            </h2>
-            <ul className="mt-1">
-              {courant.versions.map((v) => (
-                <li key={v.id} className="flex flex-wrap items-center gap-3 border-b border-[#e3e8ef] py-2">
-                  <span className="inline-flex min-h-[22px] shrink-0 items-center rounded-full bg-[#EEF1F6] px-2 text-[11px] font-semibold leading-none text-[#1B4B89]">
-                    {v.libelle}
-                  </span>
-                  <div className="min-w-0 flex-1 basis-[200px]">
-                    <p className="break-words text-[14px] font-bold leading-tight text-[#16202b]">{v.nom_fichier}</p>
-                    <p className="mt-0.5 break-words text-[12px] leading-snug text-[#5f7083]">
-                      {v.date_label} · {formatTailleFichier(v.taille) || `${v.taille} o`} ·{" "}
-                      {v.depose_par === "encadre" ? "Déposé par l'encadré" : "Déposé par l'enseignant"}
-                      {v.note_version ? ` — ${v.note_version}` : ""}
-                    </p>
+            {onglet === "versions" && (
+              <section aria-labelledby="doc-versions-titre">
+                <h2 id="doc-versions-titre" className={styles.sectionTitle}>
+                  Versions
+                </h2>
+                <ul className={styles.jalonsList}>
+                  {courant.versions.map((v) => (
+                    <li key={v.id} className={styles.docVersionRow}>
+                      <span className={styles.docVersionTag}>{v.libelle}</span>
+                      <div className={styles.docVersionMain}>
+                        <p className={styles.docVersionNom}>{v.nom_fichier}</p>
+                        <p className={styles.docVersionMeta}>
+                          {v.date_label} · {formatTailleFichier(v.taille) || `${v.taille} o`} ·{" "}
+                          {v.depose_par === "encadre" ? "Déposé par l'encadré" : "Déposé par l'enseignant"}
+                          {v.note_version ? ` — ${v.note_version}` : ""}
+                        </p>
+                      </div>
+                      <span className={styles.docVersionActions}>
+                        <a
+                          href={`${lecteurBase}?v=${v.numero}`}
+                          aria-label={`Ouvrir ${v.nom_fichier} (${v.libelle}) dans le lecteur`}
+                          className={`${styles.btnPrimary} ${styles.btnSmall}`}
+                        >
+                          Ouvrir
+                        </a>
+                        <a
+                          href={`/api/v1/documents/${encodeURIComponent(courant.id)}/versions/${v.numero}/fichier`}
+                          aria-label={`Télécharger ${v.nom_fichier} (${v.libelle})`}
+                          className={`${styles.btnSecondary} ${styles.btnSmall}`}
+                        >
+                          Télécharger
+                        </a>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {onglet === "echanges" && (
+              <>
+                <section aria-labelledby="doc-statut-titre">
+                  <h2 id="doc-statut-titre" className={styles.sectionTitle}>
+                    Statut de relecture
+                  </h2>
+                  <p className={styles.hintText}>
+                    Le statut est visible par le doctorant. « Commenté » est posé automatiquement dès
+                    qu&apos;une observation est enregistrée.
+                  </p>
+                  <div className={styles.docActions}>
+                    {STATUTS.map(([statut, label]) => {
+                      const reserve = statut === "valide" && !peutValider;
+                      const actif = courant.statut === statut;
+                      return (
+                        <button
+                          key={statut}
+                          type="button"
+                          aria-pressed={actif}
+                          disabled={statutEnvoi || actif || reserve}
+                          title={reserve ? "La validation est réservée au directeur de thèse." : undefined}
+                          onClick={() => {
+                            if (statut === "valide") {
+                              setConfirmerValidation(true);
+                              return;
+                            }
+                            void appliquerStatut(statut);
+                          }}
+                          className={`${actif ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSmall}`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
                   </div>
-                  <a
-                    href={`${lecteurBase}?v=${v.numero}`}
-                    aria-label={`Ouvrir ${v.nom_fichier} (${v.libelle}) dans le lecteur`}
-                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#1B4B89] px-3 text-[12px] font-semibold text-white hover:bg-[#163d70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-                  >
-                    Ouvrir
-                  </a>
-                  <a
-                    href={`/api/v1/documents/${encodeURIComponent(courant.id)}/versions/${v.numero}/fichier`}
-                    aria-label={`Télécharger ${v.nom_fichier} (${v.libelle})`}
-                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg border border-[#b9c6d8] bg-white px-3 text-[12px] font-semibold text-[#1B4B89] hover:bg-[#f5f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-                  >
-                    Télécharger
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              onClick={() => setUpload(true)}
-              className="mt-3 inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg border border-[#b9c6d8] bg-white px-3 text-[13px] font-semibold text-[#1B4B89] hover:bg-[#f5f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
-            >
+                  {!peutValider && (
+                    <p className={styles.hintText} style={{ marginTop: 6 }}>
+                      En tant que co-encadrant, vous ne pouvez pas valider le document : la
+                      validation est réservée au directeur de thèse.
+                    </p>
+                  )}
+                  {confirmerValidation && (
+                    <div role="group" aria-label="Confirmation de la validation" className={styles.docConfirm}>
+                      <p className={styles.docConfirmTexte}>
+                        Valider « {courant.nom} » (v{courant.version_courante}) ? Le statut passera à
+                        « Validé » et {nomComplet} sera notifié.
+                      </p>
+                      <div className={styles.docConfirmActions}>
+                        <button
+                          type="button"
+                          disabled={statutEnvoi}
+                          onClick={() => void appliquerStatut("valide")}
+                          className={`${styles.btnPrimary} ${styles.btnSmall}`}
+                        >
+                          {statutEnvoi ? "Validation…" : "Confirmer la validation"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={statutEnvoi}
+                          onClick={() => setConfirmerValidation(false)}
+                          className={`${styles.btnSecondary} ${styles.btnSmall}`}
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {erreurStatut && (
+                    <p role="alert" className={styles.errorText} style={{ marginTop: 6 }}>
+                      {erreurStatut}
+                    </p>
+                  )}
+                </section>
+
+                <section aria-labelledby="doc-observations-titre">
+                  <h2 id="doc-observations-titre" className={styles.sectionTitle}>
+                    Observations de relecture
+                  </h2>
+                  <p className={styles.hintText}>
+                    Les observations sont enregistrées sur le document et notifiées au doctorant, qui
+                    peut y répondre en déposant une nouvelle version.
+                  </p>
+                  {courant.commentaires.length === 0 ? (
+                    <p className={styles.hintText} style={{ marginTop: 6 }}>
+                      Aucune observation pour le moment.
+                    </p>
+                  ) : (
+                    <ul className={styles.jalonsList} style={{ marginTop: 6 }}>
+                      {courant.commentaires.map((c) => (
+                        <li key={c.id} className={styles.docCommentaire}>
+                          <p className={styles.docCommentaireMeta}>
+                            {c.auteur} · {c.date_label}
+                          </p>
+                          <p className={styles.docCommentaireTexte}>{c.texte}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <form onSubmit={(e) => void ajouterObservation(e)} noValidate className={styles.docForm}>
+                    <label htmlFor="encadrement-doc-observation" className={styles.s3Label}>
+                      Ajouter une observation
+                    </label>
+                    <textarea
+                      id="encadrement-doc-observation"
+                      value={commentaire}
+                      maxLength={2000}
+                      onChange={(event) => {
+                        setCommentaire(event.target.value);
+                        if (commentError) setCommentError(null);
+                      }}
+                      placeholder="Observation de relecture à destination du doctorant"
+                      aria-invalid={Boolean(commentError)}
+                      aria-describedby={commentError ? "encadrement-doc-observation-erreur" : undefined}
+                      className={`${styles.textarea} ${commentError ? styles.inputError : ""}`}
+                    />
+                    {commentError && (
+                      <p id="encadrement-doc-observation-erreur" role="alert" className={styles.errorText}>
+                        {commentError}
+                      </p>
+                    )}
+                    <div className={styles.docFormActions}>
+                      <button type="submit" disabled={envoi} className={`${styles.btnPrimary} ${styles.btnSmall}`}>
+                        {envoi ? "Enregistrement…" : "Enregistrer l'observation"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+
+                <p className={styles.hintText}>
+                  « Écrire à {encadre.prenom} » ouvre un nouveau message adressé à {nomComplet} avec la
+                  version courante du document en pièce jointe.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+
+        {onglet === "document" && (
+          <div className={`${styles.actionBar} ${styles.actionBarSingle}`}>
+            <Link href={lecteurBase} className={styles.btnPrimary}>
+              Ouvrir dans le lecteur
+            </Link>
+          </div>
+        )}
+        {onglet === "versions" && (
+          <div className={`${styles.actionBar} ${styles.actionBarSingle}`}>
+            <button type="button" onClick={() => setUpload(true)} className={styles.btnSecondary}>
               Déposer une nouvelle version
             </button>
-          </section>
-
-          {/* Observations de relecture */}
-          <section aria-labelledby="doc-observations-titre" className="rounded-[10px] border border-[#dde1e8] bg-white px-4 py-3">
-            <h2 id="doc-observations-titre" className="text-[14px] font-bold text-[#16202b]">
-              Observations de relecture
-            </h2>
-            <p className="mt-1 text-[12px] leading-snug text-[#5f7083]">
-              Les observations sont enregistrées sur le document et notifiées au doctorant, qui
-              peut y répondre en déposant une nouvelle version.
-            </p>
-            {courant.commentaires.length === 0 ? (
-              <p className="mt-2 text-[13px] text-[#5f7083]">Aucune observation pour le moment.</p>
-            ) : (
-              <ul className="mt-2 space-y-2">
-                {courant.commentaires.map((c) => (
-                  <li key={c.id} className="rounded-lg border border-[#e3e8ef] bg-[#f8fafc] px-3 py-2">
-                    <p className="text-[12px] font-semibold text-[#26313d]">
-                      {c.auteur} · {c.date_label}
-                    </p>
-                    <p className="mt-0.5 break-words whitespace-pre-line text-[13px] leading-snug text-[#26313d]">{c.texte}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <form onSubmit={(e) => void ajouterObservation(e)} noValidate className="mt-4">
-              <label htmlFor="encadrement-doc-observation" className="mb-1 block text-[13px] font-semibold text-[#26313d]">
-                Ajouter une observation
-              </label>
-              <textarea
-                id="encadrement-doc-observation"
-                value={commentaire}
-                maxLength={2000}
-                onChange={(event) => {
-                  setCommentaire(event.target.value);
-                  if (commentError) setCommentError(null);
-                }}
-                placeholder="Observation de relecture à destination du doctorant"
-                aria-invalid={Boolean(commentError)}
-                aria-describedby={commentError ? "encadrement-doc-observation-erreur" : undefined}
-                className={`min-h-[96px] w-full rounded-lg border px-3 py-2 text-base text-[#16202b] outline-none focus:border-[#1B4B89] focus:ring-2 focus:ring-[#1B4B89]/20 ${
-                  commentError ? "border-[#B42318]" : "border-[#cfd8e3]"
-                }`}
-              />
-              {commentError && (
-                <p id="encadrement-doc-observation-erreur" role="alert" className="mt-2 text-[13px] leading-snug text-[#B42318]">
-                  {commentError}
-                </p>
-              )}
-              <div className="mt-3">
-                <button
-                  type="submit"
-                  disabled={envoi}
-                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg border border-[#1B4B89] bg-[#1B4B89] px-3 text-[13px] font-semibold text-white hover:bg-[#153c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89] disabled:opacity-60"
-                >
-                  {envoi ? "Enregistrement…" : "Enregistrer l'observation"}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          {/* Répondre par message */}
-          <section aria-labelledby="doc-reponse-titre" className="rounded-[10px] border border-[#dde1e8] bg-white px-4 py-3">
-            <h2 id="doc-reponse-titre" className="text-[14px] font-bold text-[#16202b]">
-              Répondre au doctorant par message
-            </h2>
-            <p className="mt-1 text-[12px] leading-snug text-[#5f7083]">
-              Ouvre un nouveau message adressé à {nomComplet} avec la version courante du document
-              en pièce jointe. Le doctorant pourra répondre dans le fil, avec une nouvelle version
-              du document s&apos;il y a lieu.
-            </p>
+          </div>
+        )}
+        {onglet === "echanges" && (
+          <div className={`${styles.actionBar} ${styles.actionBarSingle}`}>
             <Link
               href={lienReponse}
-              className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#1B4B89] bg-[#1B4B89] px-3 text-[13px] font-semibold text-white hover:bg-[#153c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+              className={styles.btnPrimary}
+              aria-label={`Écrire à ${nomComplet} avec le document joint`}
             >
-              Écrire à {nomComplet} avec le document joint
+              Écrire à {encadre.prenom}
             </Link>
-          </section>
-        </div>
+          </div>
+        )}
       </div>
 
       <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">

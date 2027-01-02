@@ -33,7 +33,7 @@ export default async function StudentSupportCoursePage({
       rootBackParent="Tableau de bord"
       downloadBase="/api/etudiant/support-de-cours"
       footerText={brand.espaces.etudiant}
-      helpText="Ouvrez un dossier ou téléchargez un fichier."
+      helpText="Touchez un dossier pour l'ouvrir, un fichier pour le lire."
     />
   );
 }
