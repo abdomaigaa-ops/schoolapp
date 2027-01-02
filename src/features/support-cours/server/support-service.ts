@@ -892,3 +892,53 @@ export async function getFileForDoctorantDownload(studentId: string, fileId: str
   if (!file.content) throw invalidElement();
   return file;
 }
+
+// ---------------------------------------------------------------------------
+// Lecteur de documents intégré — fichiers d'une matière (lecture, pas téléchargement)
+// ---------------------------------------------------------------------------
+
+export type SupportCourseFileRef = {
+  id: string;
+  name: string;
+  sizeBytes: number | null;
+};
+
+async function listSupportCourseFiles(courseId: string): Promise<SupportCourseFileRef[]> {
+  return db.supportItem.findMany({
+    where: { courseId, kind: "FILE" },
+    select: { id: true, name: true, sizeBytes: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+/** Fichiers de la matière accessibles à l'enseignant, pour le lecteur intégré. */
+export async function getSupportCourseFilesForTeacher(
+  teacherId: string,
+  courseId: string,
+): Promise<SupportCourseFileRef[] | null> {
+  const modalities = await getModalities(db, teacherId, courseId);
+  if (modalities.length === 0) return null;
+  return listSupportCourseFiles(courseId);
+}
+
+/** Fichiers de la matière accessibles à l'étudiant, pour le lecteur intégré. */
+export async function getSupportCourseFilesForStudent(
+  studentId: string,
+  courseId: string,
+): Promise<SupportCourseFileRef[] | null> {
+  const modalities = await getStudentCourseModalities(studentId, courseId);
+  if (modalities === null) return null;
+  return listSupportCourseFiles(courseId);
+}
+
+/** Fichiers de la matière accessibles au doctorant (UE affectée), pour le lecteur intégré. */
+export async function getSupportCourseFilesForDoctorant(
+  studentId: string,
+  courseId: string,
+): Promise<SupportCourseFileRef[] | null> {
+  const course = await db.course.findUnique({ where: { id: courseId }, select: { code: true } });
+  if (!course) return null;
+  const ues = await getDoctorantAffectationUes(studentId);
+  if (!ues.has(course.code.trim().toUpperCase())) return null;
+  return listSupportCourseFiles(courseId);
+}

@@ -1,6 +1,12 @@
 import "server-only";
 import { getDemandesDocumentEtudiant } from "@/features/documents/server/document-service";
 import { getDocumentsView, getDocumentsViewEtudiant } from "@/features/encadrement/server/documents-service";
+import {
+  getSupportCourseFilesForDoctorant,
+  getSupportCourseFilesForStudent,
+  getSupportCourseFilesForTeacher,
+  type SupportCourseFileRef,
+} from "@/features/support-cours/server/support-service";
 import { piecesJointesDuMessageDeFichier } from "@/features/encadrement/server/mail-service";
 import type { Acteur } from "@/features/encadrement/server/actor";
 import { toDocumentRow } from "@/lib/documents";
@@ -155,4 +161,66 @@ export async function lecteurDocumentsEncadrementEtudiant(
     `/api/doctorant/encadrement/documents/${encodeURIComponent(doc.id)}/fichier`;
   const documents = view.dossiers.flatMap((d) => d.documents.map((doc) => documentDepuisEncadrement(doc, urlDe)));
   return { documents, actifId: docId, conversationId: null };
+}
+
+function documentDepuisSupport(fichier: SupportCourseFileRef, apiBase: string): LecteurDocument {
+  const url = `${apiBase}/fichiers/${encodeURIComponent(fichier.id)}/download`;
+  return {
+    id: fichier.id,
+    nom: fichier.name,
+    kind: kindDeNom(fichier.name),
+    typeLabel: typeLabelDeNom(fichier.name),
+    taille: fichier.sizeBytes ?? 0,
+    url,
+    downloadUrl: url,
+    convertUrl: null,
+  };
+}
+
+function lectureSupport(
+  fichiers: SupportCourseFileRef[] | null,
+  fileId: string,
+  apiBase: string,
+): LectureDocuments | null {
+  if (!fichiers || !fichiers.some((f) => f.id === fileId)) return null;
+  return {
+    documents: fichiers.map((f) => documentDepuisSupport(f, apiBase)),
+    actifId: fileId,
+    conversationId: null,
+  };
+}
+
+/**
+ * Contexte de lecture d'un fichier de support de cours côté enseignant.
+ * Panneau latéral : tous les fichiers de la matière, servis par la route
+ * de téléchargement existante (lue par fetch, jamais ouverte dans l'onglet).
+ * Retourne null si la matière ou le fichier n'est pas accessible.
+ */
+export async function lecteurFichiersSupportEnseignant(
+  teacherId: string,
+  courseId: string,
+  fileId: string,
+): Promise<LectureDocuments | null> {
+  const fichiers = await getSupportCourseFilesForTeacher(teacherId, courseId);
+  return lectureSupport(fichiers, fileId, "/api/enseignant/support-de-cours");
+}
+
+/** Contexte de lecture d'un fichier de support de cours côté étudiant. */
+export async function lecteurFichiersSupportEtudiant(
+  studentId: string,
+  courseId: string,
+  fileId: string,
+): Promise<LectureDocuments | null> {
+  const fichiers = await getSupportCourseFilesForStudent(studentId, courseId);
+  return lectureSupport(fichiers, fileId, "/api/etudiant/support-de-cours");
+}
+
+/** Contexte de lecture d'un fichier de support de cours côté doctorant. */
+export async function lecteurFichiersSupportDoctorant(
+  studentId: string,
+  courseId: string,
+  fileId: string,
+): Promise<LectureDocuments | null> {
+  const fichiers = await getSupportCourseFilesForDoctorant(studentId, courseId);
+  return lectureSupport(fichiers, fileId, "/api/doctorant/support-de-cours");
 }

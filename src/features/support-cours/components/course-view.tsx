@@ -3,6 +3,7 @@
 import { EspacePied } from "@/components/espace-pied";
 
 import { EnTetePilote } from "@/components/en-tete-pilote";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -230,6 +231,8 @@ function FileRow({
   onMenu,
   onRename,
   onDelete,
+  lecteurBase,
+  dossierId = null,
   downloadBase = "/api/enseignant/support-de-cours",
   readOnly = false,
 }: {
@@ -237,21 +240,36 @@ function FileRow({
   onMenu: (file: SupportFileItem, x: number, y: number) => void;
   onRename: (file: SupportFileItem) => void;
   onDelete: (file: SupportFileItem) => void;
+  lecteurBase: string;
+  dossierId?: string | null;
   downloadBase?: string;
   readOnly?: boolean;
 }) {
   const telechargerUrl = `${downloadBase}/fichiers/${file.id}/download`;
+  const lecteurUrl = `${lecteurBase}/${encodeURIComponent(file.id)}`;
+  const lecteurHref = dossierId ? `${lecteurUrl}?dossier=${encodeURIComponent(dossierId)}` : lecteurUrl;
   return (
     <li className="flex items-center gap-3 border-b border-[#e3e8ef] bg-white px-4 py-2 md:px-8">
       <IconeFichier nom={file.name} />
       <div className="min-w-0 flex-1">
-        <p className="break-words text-[15px] font-bold leading-tight text-[#16202b]">{file.name}</p>
+        <Link
+          href={lecteurHref}
+          className="block break-words rounded text-[15px] font-bold leading-tight text-[#16202b] hover:text-[#1B4B89] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+        >
+          {file.name}
+        </Link>
         <p className="mt-0.5 text-[13px] text-[#5f7083]" title={file.dateTimeLabel}>
           {file.dateLabel}
         </p>
       </div>
 
       <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <Link
+          href={lecteurHref}
+          className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#1B4B89] bg-[#1B4B89] px-2.5 text-[12px] font-semibold text-white hover:bg-[#163d70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+        >
+          Ouvrir
+        </Link>
         <a
           href={telechargerUrl}
           className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#b9c6d8] bg-white px-2.5 text-[12px] font-semibold text-[#1B4B89] hover:bg-[#f5f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
@@ -324,6 +342,7 @@ export function TeacherCourseView({
   const router = useRouter();
   const course = view.course;
   const dossier = view.folder;
+  const lecteurBase = `${basePath}/${course.id}/lecteur`;
   const currentParentId = dossier?.id ?? null;
   const destination = cheminDestination(
     course.title,
@@ -649,7 +668,7 @@ export function TeacherCourseView({
                   ))}
                 </ul>
                 <p className="px-4 pb-3 pt-1 text-center text-[12px] leading-snug text-[#4b5c70] md:px-8">
-                  {readOnly ? (helpText || "Ouvrez un dossier ou téléchargez un fichier.") : (
+                  {readOnly ? (helpText || "Touchez un dossier pour l'ouvrir, un fichier pour le lire.") : (
                     <>
                       <span className="md:hidden">{SUPPORT_HINT_TOUCH}</span>
                       <span className="hidden md:inline">{SUPPORT_HINT_DESKTOP}</span>
@@ -676,6 +695,8 @@ export function TeacherCourseView({
                       })
                     }
                     onDelete={demanderSuppressionFichier}
+                    lecteurBase={lecteurBase}
+                    dossierId={dossier?.id ?? null}
                     downloadBase={downloadBase}
                     readOnly={readOnly}
                   />
