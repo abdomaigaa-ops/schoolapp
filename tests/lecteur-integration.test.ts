@@ -21,11 +21,10 @@ const FIL_MESSAGERIE = "src/features/encadrement/components/mail-thread-screen.t
 const DOCUMENTS_ETUDIANT = "src/app/(app)/documents/documents-view.tsx";
 
 describe("lecteur — trois espaces", () => {
-  it("une page lecteur existe pour l'enseignant, le doctorant et l'étudiant", () => {
+  it("une page lecteur existe pour l'enseignant et le doctorant", () => {
     for (const page of [
       "src/app/enseignant/messages/lecteur/[fichierId]/page.tsx",
       "src/app/doctorant/messages/lecteur/[fichierId]/page.tsx",
-      "src/app/(app)/documents/lecteur/[id]/page.tsx",
     ]) {
       expect(fs.existsSync(path.join(RACINE, page)), page).toBe(true);
       const src = lire(page);
@@ -46,19 +45,14 @@ describe("lecteur — trois espaces", () => {
     expect(doc).toMatch(/lecteurPiecesJointesMessage\(\{ role: "etudiant"/);
     expect(doc).toMatch(/DoctorantAppShell/);
     expect(doc).toMatch(/DoctorantFooter/);
-
-    const etu = lire("src/app/(app)/documents/lecteur/[id]/page.tsx");
-    expect(etu).toMatch(/requireStudent\(\)/);
-    expect(etu).toMatch(/lecteurDocumentsOfficielsEtudiant\(student\.id, id\)/);
-    expect(etu).toMatch(/notFound\(\)/);
-    expect(etu).toMatch(/EspacePied espace="etudiant"/);
   });
 
   it("le service ne fait que réutiliser les routes existantes, sans accès nouveau", () => {
     const src = lire(LECTEUR_SERVICE);
     expect(src).toMatch(/^import "server-only";/);
     expect(src).toMatch(/\/api\/v1\/fichiers\/\$\{encodeURIComponent\(piece\.id\)\}\/contenu/);
-    expect(src).toMatch(/\/api\/documents\/\$\{encodeURIComponent\(r\.id\)\}\/pdf/);
+    // Les documents officiels de l'étudiant ne passent plus par le lecteur : téléchargement direct.
+    expect(src).not.toMatch(/\/api\/documents\//);
     // Le lecteur ne modifie pas le central et n'invente aucune conversion locale.
     expect(src).not.toMatch(/convertUrl:\s*["'`]/);
     expect(src).not.toMatch(/fetch\(/);
@@ -81,7 +75,7 @@ describe("lecteur — messagerie : un clic ouvre le lecteur", () => {
 
   it("les autres écrans gardent leurs téléchargements", () => {
     const etu = lire(DOCUMENTS_ETUDIANT);
-    expect(etu).toMatch(/href=\{`\/documents\/lecteur\/\$\{r\.id\}`\}/);
+    expect(etu).not.toMatch(/href=\{`\/documents\/lecteur\/\$\{r\.id\}`\}/);
     expect(etu).toMatch(/href=\{`\/api\/documents\/\$\{r\.id\}\/pdf`\}/);
     expect(etu).toMatch(/aria-label=\{`Télécharger \$\{r\.name\}, \$\{r\.detail\}`\}/);
   });

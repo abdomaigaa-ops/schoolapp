@@ -2,22 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   piecesJointesDuMessageDeFichier: vi.fn(),
-  getDemandesDocumentEtudiant: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/encadrement/server/mail-service", () => ({
   piecesJointesDuMessageDeFichier: m.piecesJointesDuMessageDeFichier,
 }));
-vi.mock("@/features/documents/server/document-service", () => ({
-  getDemandesDocumentEtudiant: m.getDemandesDocumentEtudiant,
-}));
 
 import { ErreurApi } from "@/features/encadrement/server/http";
-import {
-  lecteurDocumentsOfficielsEtudiant,
-  lecteurPiecesJointesMessage,
-} from "@/features/lecteur/server/lecteur-service";
+import { lecteurPiecesJointesMessage } from "@/features/lecteur/server/lecteur-service";
 
 const ACTEUR_ENS = { role: "enseignant" as const, id: "ens-1" };
 
@@ -30,7 +23,6 @@ const PIECES = [
 describe("lecteur — pièces jointes d'un message", () => {
   beforeEach(() => {
     m.piecesJointesDuMessageDeFichier.mockReset();
-    m.getDemandesDocumentEtudiant.mockReset();
   });
 
   it("expose toutes les pièces du même message, servies par la route existante", async () => {
@@ -69,55 +61,5 @@ describe("lecteur — pièces jointes d'un message", () => {
       new ErreurApi(404, "FICHIER_INTROUVABLE", "Ce fichier n'existe plus."),
     );
     await expect(lecteurPiecesJointesMessage(ACTEUR_ENS, "f-inconnu")).rejects.toMatchObject({ status: 404 });
-  });
-});
-
-describe("lecteur — documents officiels de l'étudiant", () => {
-  const DOCUMENT = (id: string, status: string) => ({
-    id,
-    studentId: "etud-1",
-    type: "ATTESTATION_SCOLARITE",
-    status,
-    reference: `REF-${id}`,
-    serialNumber: null,
-    reason: null,
-    deliveredAt: status === "DISPONIBLE" ? new Date("2026-12-01T10:00:00Z") : null,
-    processedAt: null,
-    createdAt: new Date("2026-11-28T10:00:00Z"),
-    semester: "S1",
-    academicYear: "2026/2027",
-  });
-
-  it("liste les documents téléchargeables et ouvre celui demandé", async () => {
-    m.getDemandesDocumentEtudiant.mockResolvedValue([
-      DOCUMENT("d-1", "DISPONIBLE"),
-      DOCUMENT("d-2", "EN_ATTENTE"),
-      DOCUMENT("d-3", "DISPONIBLE"),
-    ]);
-
-    const lecture = await lecteurDocumentsOfficielsEtudiant("etud-1", "d-3");
-    expect(lecture).not.toBeNull();
-    expect(m.getDemandesDocumentEtudiant).toHaveBeenCalledWith("etud-1");
-    expect(lecture!.conversationId).toBeNull();
-    expect(lecture!.actifId).toBe("d-3");
-    // Seuls les documents délivrés (téléchargeables) sont proposés.
-    expect(lecture!.documents.map((d) => d.id)).toEqual(["d-1", "d-3"]);
-    for (const d of lecture!.documents) {
-      expect(d.kind).toBe("pdf");
-      expect(d.typeLabel).toBe("PDF");
-      expect(d.url).toBe(`/api/documents/${encodeURIComponent(d.id)}/pdf`);
-      expect(d.downloadUrl).toBe(d.url);
-      expect(d.convertUrl).toBeNull();
-    }
-  });
-
-  it("retourne null pour un document non téléchargeable ou d'un autre étudiant", async () => {
-    m.getDemandesDocumentEtudiant.mockResolvedValue([
-      DOCUMENT("d-1", "DISPONIBLE"),
-      DOCUMENT("d-2", "EN_ATTENTE"),
-    ]);
-    expect(await lecteurDocumentsOfficielsEtudiant("etud-1", "d-2")).toBeNull();
-    expect(await lecteurDocumentsOfficielsEtudiant("etud-1", "d-autre")).toBeNull();
-    expect(await lecteurDocumentsOfficielsEtudiant("etud-1", "d-1")).not.toBeNull();
   });
 });

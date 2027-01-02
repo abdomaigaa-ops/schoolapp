@@ -1,5 +1,4 @@
 import "server-only";
-import { getDemandesDocumentEtudiant } from "@/features/documents/server/document-service";
 import { getDocumentsView, getDocumentsViewEtudiant } from "@/features/encadrement/server/documents-service";
 import {
   getSupportCourseFilesForDoctorant,
@@ -9,7 +8,6 @@ import {
 } from "@/features/support-cours/server/support-service";
 import { piecesJointesDuMessageDeFichier } from "@/features/encadrement/server/mail-service";
 import type { Acteur } from "@/features/encadrement/server/actor";
-import { toDocumentRow } from "@/lib/documents";
 import { kindDeNom, typeLabelDeNom, type LecteurDocument } from "../domain/lecteur";
 
 export type LectureDocuments = {
@@ -49,34 +47,6 @@ export async function lecteurPiecesJointesMessage(
     actifId: fichierId,
     conversationId: ctx.conversationId,
   };
-}
-
-/**
- * Contexte de lecture des documents officiels de l'étudiant : les demandes
- * délivrées et téléchargeables, servies par la route existante
- * /api/documents/[id]/pdf (copie locale, contrôle d'accès dans la route).
- * Retourne null si l'identifiant n'est pas un document téléchargeable de cet étudiant.
- */
-export async function lecteurDocumentsOfficielsEtudiant(
-  studentId: string,
-  actifId: string,
-): Promise<LectureDocuments | null> {
-  const rows = (await getDemandesDocumentEtudiant(studentId)).map(toDocumentRow).filter((r) => r.canDownload);
-  const documents: LecteurDocument[] = rows.map((r) => {
-    const url = `/api/documents/${encodeURIComponent(r.id)}/pdf`;
-    return {
-      id: r.id,
-      nom: r.detail ? `${r.name} — ${r.detail}` : r.name,
-      kind: "pdf" as const,
-      typeLabel: "PDF",
-      taille: 0,
-      url,
-      downloadUrl: url,
-      convertUrl: null,
-    };
-  });
-  if (!documents.some((d) => d.id === actifId)) return null;
-  return { documents, actifId, conversationId: null };
 }
 
 type DocumentEncadrementBrut = {

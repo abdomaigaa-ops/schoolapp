@@ -104,11 +104,11 @@ try {
     await contexte.close();
   }
 
-  // Vérifications rapides des deux autres espaces (doctorant, étudiant) à 375 px.
+  // Vérification rapide du lecteur côté doctorant à 375 px (les documents
+  // officiels de l'étudiant se téléchargent, ils n'ont pas de lecteur).
   if (ETU) {
     for (const espace of [
       { nom: "doctorant", identifiant: "DOC-MATRICE", href: "/doctorant/messages/lecteur/demo-lecteur-pdf", cible: /\/doctorant/, cle: "pdf" },
-      { nom: "etudiant", identifiant: "2201485", href: "/documents/lecteur/cmyczjx3w002megpoq51kym7q", cible: /\/tableau-de-bord|\/documents/, cle: "pdf" },
     ]) {
       const contexte = await navigateur.newContext({ viewport: { width: 375, height: 812 }, locale: "fr-FR" });
       const page = await contexte.newPage();
